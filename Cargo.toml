@@ -1,0 +1,12 @@
+[package]
+name = "creative-studio-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Foundational mathematics and document engine for Creative Studio"
+
+[lib]
+name = "creative_studio_engine"
+path = "src/lib.rs"
+
+[dependencies]
