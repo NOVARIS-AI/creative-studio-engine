@@ -1,61 +1,58 @@
 # Creative Studio — Mathematical Foundation
 
-This is a capability map, not a claim that every domain is implemented. Each area advances through research, specification, implementation, numerical tests, benchmarks and integration into real editing workflows.
+The mathematics programme is a first-class engine workstream. Every area advances through formal definitions, numerical contracts, reference tests, adversarial cases, benchmarks and real editor integration. Implemented primitives are distinguished from future research.
 
-## Implemented in this expansion
-- Numerical tolerances, stable quadratic roots, compensated summation and Simpson integration.
-- Polygon area, centroid, bounds, convexity, even-odd point containment and segment intersection.
-- Cubic Bézier subdivision, tight bounds and sampled arc-length estimation.
-- sRGB transfer functions, RGB/XYZ/CIELAB, HSL conversion and linear-light source-over compositing.
-- 3D vectors, homogeneous 4x4 transforms, pivoted Gauss-Jordan inverse and quaternion rotation.
+## Implemented modules on this branch
+- 2D vectors, affine matrices, cubic Bézier evaluation and curve subdivision.
+- Numerical tolerances, stable quadratic roots, compensated summation and composite Simpson integration.
+- Polygon metrics, containment, segment intersection, convex hull, convex clipping and simple-polygon ear clipping.
+- Four-point 2D homography fitting and projective point mapping.
+- Finite-difference derivatives, Newton root finding and adaptive Simpson integration.
+- Box-constrained projected gradient descent and even distribution of layout items.
+- Single-channel image-plane convolution, bilinear resampling and radix-2 1D FFT.
+- sRGB/linear RGB, XYZ D65, CIELAB, HSL, source-over compositing and CIE76 colour difference.
+- Font metric scaling, glyph-advance line breaking and baseline generation.
+- 3D vectors, 4x4 transforms, quaternions, look-at view matrix, perspective and orthographic projection.
 
-## Full mathematical programme
+## Eight workstreams and their next layers
 
-### A. Linear algebra and transformations
-Vector spaces, basis changes, dot/cross products, matrix products, determinants, inverses, condition numbers, eigenvalues/eigenvectors, SVD, affine decomposition, 2D homographies, 3D transforms, quaternions, dual quaternions, camera projection and coordinate-space graphs.
+### 1. Projective mathematics
+Implemented: four-correspondence homography solve, projective mapping and inverse.
+Next: overdetermined least-squares fitting, conditioning diagnostics, camera calibration, vanishing points and image warping.
 
-### B. Computational geometry
-Robust orientation predicates, line/segment/ray intersections, polygon clipping, Boolean path operations, offset curves, triangulation, convex hulls, Voronoi/Delaunay structures, spatial indexes (R-tree/BVH), collision and hit testing, signed-distance fields and geometric tolerances.
+### 2. Computational geometry
+Implemented: convex hull, convex polygon clipping and ear clipping for simple polygons.
+Next: robust adaptive predicates, polygon Boolean operations with holes, constrained triangulation, Voronoi/Delaunay, offsets and R-tree/BVH spatial indexes. Current clipping is convex-only; triangulation assumes a simple non-self-intersecting contour.
 
-### C. Curves and surfaces
-Quadratic/cubic/rational Bézier curves, de Casteljau subdivision, extrema, arc length, curvature, spline interpolation, Catmull–Rom, B-splines/NURBS, path flattening with error bounds, adaptive tessellation and mesh parameterization.
+### 3. Calculus and numerical methods
+Implemented: finite-difference first/second derivatives, Newton iteration and adaptive Simpson quadrature.
+Next: automatic differentiation, bracketed root solvers, least squares, iterative linear systems, conditioning and uncertainty propagation.
 
-### D. Numerical analysis
-Floating-point error budgets, stable polynomial solvers, adaptive quadrature, root finding, Newton and quasi-Newton methods, least squares, iterative solvers, automatic differentiation, finite differences, robust statistics and uncertainty propagation.
+### 4. Optimisation and design intelligence
+Implemented: box constraints, projected gradient descent and equal distribution.
+Next: general constraint graphs, linear/quadratic programming, packing, snapping, responsive layout and multi-objective Pareto methods. Current optimiser is a basic primitive, not a general solver.
 
-### E. Optimisation and design intelligence
-Linear/quadratic programming, constrained optimisation, gradient methods, multi-objective/Pareto optimisation, packing, alignment, spacing, snapping, responsive layout and constraint satisfaction. Aesthetic evaluation remains multi-dimensional, never a single universal score.
+### 5. Image and signal mathematics
+Implemented: single-channel convolution with clamped edges, bilinear resampling and radix-2 1D FFT.
+Next: 2D/multi-channel FFT, morphology, mipmaps, Lanczos reconstruction, denoising, edge operators, integral images and colour-managed filtering.
 
-### F. Signal and image mathematics
-Convolution/correlation, separable filters, FFT, resampling, reconstruction filters, mipmaps, morphology, integral images, denoising, edge operators, histograms, tone curves, colour transforms, alpha compositing, blend functions and frequency-domain analysis.
+### 6. Colour science
+Implemented: sRGB transfer, XYZ D65, CIELAB, HSL, CIE76 and XYZ-to-linear-sRGB conversion.
+Next: CIEDE2000, chromatic adaptation, ICC profile transforms, HDR transfer functions and perceptual gamut mapping. Channel clipping is only a preview utility, not perceptual gamut mapping.
 
-### G. Colour science
-sRGB and linear RGB, XYZ, CIELAB/CIELCh, HSL/HSV, chromatic adaptation, gamut mapping, ICC profile transforms, perceptual colour difference (Delta E), HDR transfer functions and wide-gamut workflows.
+### 7. Typography mathematics
+Implemented: font-unit scaling, ascender/descender/line-height calculation, glyph-advance wrapping and baselines.
+Next: Unicode shaping integration, kerning tables, language-aware line breaking, hyphenation, paragraph composition, text-on-path and optical alignment. Current wrapping assumes pre-shaped glyph advances.
 
-### H. Typography and layout mathematics
-Font units and em scaling, baseline/leading metrics, kerning and tracking, line breaking, shaping integration, text-on-path, optical alignment, grid systems, modular scales, constraint-based layout and collision-aware text fitting.
+### 8. 3D and spatial mathematics
+Implemented: 3D vectors, 4x4 homogeneous transforms, quaternion rotation, look-at view matrix, perspective and orthographic projections.
+Next: ray casting, frustum extraction, mesh topology, normals/tangents, lighting and physically based shading.
 
-### I. Animation and motion
-Interpolation families, easing curves, Hermite/Catmull–Rom splines, spring-damper systems, Bézier timing functions, keyframe evaluation, motion paths, transforms over time and temporal sampling.
-
-### J. 3D and spatial design
-Camera models, view/projection matrices, perspective and orthographic projection, ray-plane intersection, depth ordering, mesh transforms, normals, lighting mathematics and physically based shading foundations.
-
-## Engineering policy
+## Numerical engineering rules
 - Use f64 for authoritative CPU geometry where practical; define explicit conversions at GPU boundaries.
 - Use scale-aware tolerances and robust predicates for topology-sensitive operations.
 - Keep colour-space and alpha conventions explicit at every API boundary.
 - Check GPU implementations against deterministic CPU reference implementations.
-- Every algorithm documents complexity, input domain, failure modes and numeric limits.
+- Document algorithm complexity, valid input domain, failure modes and numeric limits.
 - Require reference cases, adversarial tests and benchmarks, not merely successful compilation.
-- Third-party libraries require licence, security, maintenance and platform review; core semantics remain owned by this project.
-
-## Next mathematical milestones
-1. Robust matrix inversion/decomposition and 2D projective homographies.
-2. Polygon Boolean operations, clipping and triangulation.
-3. Adaptive Bézier flattening and arc-length parameterization.
-4. Image convolution, resampling and colour-profile architecture.
-5. Constraint solving for layout, snapping and smart spacing.
-6. Typography metrics and line-layout primitives.
-7. Camera/projection and advanced 3D mathematics.
-8. Numerical robustness and performance benchmark suite.
+- Review dependencies for licence, security, maintenance and platform fit before integration.
