@@ -93,7 +93,7 @@ where
     if start == end {
         return Some(0.0);
     }
-    let n = if intervals % 2 == 0 {
+    let n = if intervals & 1 == 0 {
         intervals
     } else {
         intervals + 1
