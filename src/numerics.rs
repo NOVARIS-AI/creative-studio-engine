@@ -133,7 +133,7 @@ mod tests {
         assert!((integrate_simpson(|x| x * x * x, 0.0, 1.0, 100).unwrap() - 0.25).abs() < 1e-12);
     }
     #[test]
-    fn compensated_sum() {
+    fn compensated_sum_rejects_non_finite() {
         assert_eq!(compensated_sum([1.0, 2.0, 3.0]), Some(6.0));
         assert_eq!(compensated_sum([1.0, f64::NAN]), None);
     }
