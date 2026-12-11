@@ -121,14 +121,15 @@ impl Mat4 {
             }
             a.swap(c, p);
             let d = a[c][c];
-            for j in 0..8 {
-                a[c][j] /= d;
+            for value in &mut a[c] {
+                *value /= d;
             }
-            for r in 0..4 {
+            let pivot_row = a[c];
+            for (r, row) in a.iter_mut().enumerate() {
                 if r != c {
-                    let f = a[r][c];
-                    for j in 0..8 {
-                        a[r][j] -= f * a[c][j];
+                    let factor = row[c];
+                    for (value, pivot_value) in row.iter_mut().zip(pivot_row.iter()) {
+                        *value -= factor * pivot_value;
                     }
                 }
             }
