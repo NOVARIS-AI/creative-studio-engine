@@ -48,6 +48,12 @@ Next: Unicode shaping integration, kerning tables, language-aware line breaking,
 Implemented: 3D vectors, 4x4 homogeneous transforms, quaternion rotation, look-at view matrix, perspective and orthographic projections.
 Next: ray casting, frustum extraction, mesh topology, normals/tangents, lighting and physically based shading.
 
+## Advanced second-layer primitives
+- Scale-aware orientation, point-on-segment, winding-number point location and segment intersection predicates. These are floating-point predicates with scale-aware tolerances, not exact-arithmetic guarantees.
+- Forward-mode automatic differentiation with dual numbers and elementary derivative operations.
+- Separable 2D radix-2 FFT built on the 1D reference transform, plus rectangular grayscale erosion and dilation.
+- CIEDE2000 perceptual colour difference with a published reference-pair regression test; callers must supply Lab values in a consistent adapted reference-white space.
+
 ## Numerical engineering rules
 - Use f64 for authoritative CPU geometry where practical; define explicit conversions at GPU boundaries.
 - Use scale-aware tolerances and robust predicates for topology-sensitive operations.
