@@ -339,7 +339,9 @@ impl WgpuCompositor {
             .ok_or(WgpuComputeError::UnsupportedBufferSize)?;
         if pixel_bytes > self.max_storage_buffer_binding_size
             || shape_bytes > self.max_storage_buffer_binding_size
+            || shape_bytes > self.device.limits().max_buffer_size
             || pixel_bytes > self.device.limits().max_buffer_size
+            || shapes.len() > u32::MAX as usize
         {
             return Err(WgpuComputeError::UnsupportedBufferSize);
         }
@@ -357,7 +359,7 @@ impl WgpuCompositor {
         let output_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("primitive raster output"),
             size: pixel_bytes,
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
         let to_linear = |v: f64| {
