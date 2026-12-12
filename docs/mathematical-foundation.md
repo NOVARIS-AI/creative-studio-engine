@@ -64,6 +64,9 @@ The first headless editing slice now connects the math primitives to document op
 
 This is an engine-level foundation, not a complete visual editor or renderer. The current document model is a flat ordered object list without nested groups/layers, text/image resource management, raster rendering, GPU dispatch, serialization/version migration or UI pointer tools. Ellipse bounds are conservative transformed AABBs; hit testing itself is performed in local coordinates. Those are subsequent integration stages.
 
+### CPU rendering layer
+The reference CPU raster renderer now draws visible rectangles, ellipses and polygons from the headless document model into an 8-bit RGBA render target. It applies affine transforms, clips raster work to canvas bounds, respects object order and opacity, and supports per-object solid-fill styles. Pixel-centre sampling and deterministic tests provide a baseline for future GPU implementations. This first renderer does not yet include strokes, gradients, text/image resources, antialiasing, colour-profile management, GPU acceleration or a graphical UI.
+
 ## Numerical engineering rules
 - Use f64 for authoritative CPU geometry where practical; define explicit conversions at GPU boundaries.
 - Use scale-aware tolerances and robust predicates for topology-sensitive operations.
