@@ -1380,20 +1380,14 @@ mod tests {
             GraphicObject::new(
                 ObjectId(1),
                 "parity rectangle",
-                Geometry::Rectangle(
-                    Rect::new(Vec2::new(3.0, 4.0), Vec2::new(15.0, 16.0)).unwrap(),
-                ),
+                Geometry::Rectangle(Rect::new(Vec2::new(3.0, 4.0), Vec2::new(15.0, 16.0)).unwrap()),
             )
             .unwrap(),
         );
         let options = RenderOptions::default();
         let reference = render_document(&document, &options).unwrap();
-        let candidate = crate::gpu::render_with_fallback(
-            &document,
-            &options,
-            Some(&mut compositor),
-        )
-        .unwrap();
+        let candidate =
+            crate::gpu::render_with_fallback(&document, &options, Some(&mut compositor)).unwrap();
         let report = crate::gpu_conformance::compare_targets(&reference, &candidate, 1).unwrap();
         assert!(report.within_tolerance, "GPU/CPU parity failed: {report:?}");
     }
