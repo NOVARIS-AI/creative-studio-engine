@@ -935,19 +935,58 @@ impl WgpuCompositor {
             padding: [0; 3],
         };
         let layout = self.blur_pipeline.get_bind_group_layout(0);
-        let vertical_dimensions = BlurDimensions { axis: 1, ..dimensions };
-        let horizontal_dimensions_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Gaussian blur horizontal dimensions"),
-            contents: bytemuck::bytes_of(&dimensions),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let vertical_dimensions = BlurDimensions {
+            axis: 1,
+            ..dimensions
+        };
+        let horizontal_dimensions_buffer =
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Gaussian blur horizontal dimensions"),
+                    contents: bytemuck::bytes_of(&dimensions),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
+        let vertical_dimensions_buffer =
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Gaussian blur vertical dimensions"),
+                    contents: bytemuck::bytes_of(&vertical_dimensions),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
         let horizontal_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Gaussian blur horizontal immutable bind group"),
+            label: Some("Gaussian blur horizontal bind group"),
             layout: &layout,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: input_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: intermediate_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: horizontal_dimensions_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: input_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: intermediate_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: horizontal_dimensions_buffer.as_entire_binding(),
+                },
+            ],
+        });
+        let vertical_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Gaussian blur vertical bind group"),
+            layout: &layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: intermediate_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: output_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: vertical_dimensions_buffer.as_entire_binding(),
+                },
             ],
         });
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
