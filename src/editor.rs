@@ -158,6 +158,7 @@ impl Document {
             EditCommand::Batch(commands)=>{
                 let mut inverses=Vec::new();
                 for item in commands { match self.apply(item) { Ok(inv)=>inverses.push(inv), Err(e)=>{ for inv in inverses.into_iter().rev(){let _=self.apply(inv);} return Err(e); } } }
+                inverses.reverse();
                 Ok(EditCommand::Batch(inverses))
             }
             EditCommand::Reorder{id,index}=>{
