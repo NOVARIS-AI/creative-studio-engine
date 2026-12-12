@@ -62,9 +62,14 @@ does not yet replace every CPU renderer feature. Per-object shadows, blur and
 non-normal blend modes are explicitly rejected with `UnsupportedEffect`
 rather than silently ignored. The CPU renderer remains the complete reference
 path for those effects, including text/image resources and advanced stroke joins.
-The current GPU triangle path also uses CPU-side geometry preparation and readback;
-platform surface presentation and a persistent GPU-resident scene graph remain
-future integration work.
+The WebGPU compositor implements the shared `GpuRenderBackend`
+contract, so hosts can use the existing `render_with_fallback` policy: try the
+GPU when its capabilities fit, then fall back to the deterministic CPU renderer
+if GPU submission fails. A hardware-conditional CPU/GPU parity test covers the
+solid axis-aligned document path. The current GPU triangle path still uses
+CPU-side geometry preparation and readback; native Web/Android/Desktop surface
+presentation and a persistent GPU-resident scene graph remain future integration
+work.
 
 ## Development
 
