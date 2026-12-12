@@ -13,8 +13,12 @@ pub mod editor;
 pub mod geometry;
 pub mod geometry_robust;
 pub mod gpu;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_blend;
 pub mod gpu_compute;
 pub mod gpu_conformance;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_shadow;
 pub mod image_2d;
 pub mod image_math;
 pub mod interaction;
@@ -28,10 +32,6 @@ pub mod render_advanced;
 pub mod snapping;
 pub mod spatial;
 pub mod typography_math;
-#[cfg(feature = "wgpu-backend")]
-pub mod gpu_blend;
-#[cfg(feature = "wgpu-backend")]
-pub mod gpu_shadow;
 #[cfg(feature = "wgpu-backend")]
 pub mod wgpu_backend;
 pub use geometry::{CubicBezier, Rect};
