@@ -265,18 +265,20 @@ pub fn render_document(
         rasterize_object(
             &mut target,
             object,
-            style.fill,
-            gradient,
-            options.object_strokes.get(&object.id).copied(),
-            options.object_shadows.get(&object.id).copied(),
-            options.object_blurs.get(&object.id).copied().unwrap_or(0.0),
-            options
-                .object_blend_modes
-                .get(&object.id)
-                .copied()
-                .unwrap_or_default(),
-            object.opacity,
-            options.antialias_samples,
+            ObjectRenderConfig {
+                fill: style.fill,
+                gradient,
+                stroke: options.object_strokes.get(&object.id).copied(),
+                shadow: options.object_shadows.get(&object.id).copied(),
+                blur_radius: options.object_blurs.get(&object.id).copied().unwrap_or(0.0),
+                blend_mode: options
+                    .object_blend_modes
+                    .get(&object.id)
+                    .copied()
+                    .unwrap_or_default(),
+                opacity: object.opacity,
+                samples: options.antialias_samples,
+            },
         );
     }
     for path in &options.bezier_paths {
@@ -285,18 +287,32 @@ pub fn render_document(
     Ok(target)
 }
 
-fn rasterize_object(
-    target: &mut RenderTarget,
-    object: &GraphicObject,
+struct ObjectRenderConfig<'a> {
     fill: Rgba,
-    gradient: Option<&LinearGradient>,
+    gradient: Option<&'a LinearGradient>,
     stroke: Option<StrokeStyle>,
     shadow: Option<ShadowStyle>,
     blur_radius: f64,
     blend_mode: BlendMode,
     opacity: f64,
     samples: u8,
+}
+
+fn rasterize_object(
+    target: &mut RenderTarget,
+    object: &GraphicObject,
+    config: ObjectRenderConfig<'_>,
 ) {
+    let ObjectRenderConfig {
+        fill,
+        gradient,
+        stroke,
+        shadow,
+        blur_radius,
+        blend_mode,
+        opacity,
+        samples,
+    } = config;
     let Some(bounds) = object.world_bounds() else {
         return;
     };
@@ -721,8 +737,10 @@ mod tests {
     #[test]
     fn rejects_invalid_gradient_and_sample_count() {
         let state = EditorState::new(Document::new(2, 2).unwrap());
-        let mut options = RenderOptions::default();
-        options.antialias_samples = 3;
+        let options = RenderOptions {
+            antialias_samples: 3,
+            ..RenderOptions::default()
+        };
         assert_eq!(
             render_document(&state.document, &options),
             Err(RenderError::InvalidColour)
