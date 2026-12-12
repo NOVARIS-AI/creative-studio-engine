@@ -20,6 +20,8 @@ pub mod optimisation;
 pub mod polygon;
 pub mod projective;
 pub mod render;
+pub mod render_advanced;
+pub mod gpu;
 pub mod snapping;
 pub mod spatial;
 pub mod typography_math;
