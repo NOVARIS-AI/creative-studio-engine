@@ -2,7 +2,7 @@
 // Host contract: two tightly packed vec4<f32> storage buffers, one output pixel
 // per invocation, dimensions uniform, and ceil(width/8) x ceil(height/8) groups.
 struct PixelBuffer { values: array<vec4<f32>> };
-struct Dimensions { width: u32, height: u32 };
+struct Dimensions { width: u32, height: u32, padding: vec2<u32> };
 @group(0) @binding(0) var<storage, read> source: PixelBuffer;
 @group(0) @binding(1) var<storage, read_write> destination: PixelBuffer;
 @group(0) @binding(2) var<uniform> dimensions: Dimensions;
