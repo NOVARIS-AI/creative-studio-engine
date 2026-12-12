@@ -133,14 +133,6 @@ impl GpuShadowCompositor {
         {
             return Err("render target exceeds GPU storage-buffer limits".into());
         }
-        let to_linear = |value: f64| {
-            let channel = value.clamp(0.0, 1.0) as f32;
-            if channel <= 0.04045 {
-                channel / 12.92
-            } else {
-                ((channel + 0.055) / 1.055).powf(2.4)
-            }
-        };
         let convert = |target: &RenderTarget| -> Vec<[f32; 4]> {
             target
                 .pixels()
@@ -222,22 +214,22 @@ impl GpuShadowCompositor {
         });
         let vertical_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow vertical bindings"),
-            layout: &self.vertical.get_bind_group_layout(1),
+            layout: &self.vertical.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: horizontal_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: blurred_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: horizontal_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: blurred_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 5, resource: params_buffer.as_entire_binding() },
             ],
         });
         let composite_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow composite bindings"),
-            layout: &self.composite.get_bind_group_layout(2),
+            layout: &self.composite.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: source_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: destination_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: blurred_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 3, resource: output_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 4, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 6, resource: source_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 7, resource: destination_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 8, resource: blurred_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 9, resource: output_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 10, resource: params_buffer.as_entire_binding() },
             ],
         });
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -264,7 +256,7 @@ impl GpuShadowCompositor {
                 timestamp_writes: None,
             });
             pass.set_pipeline(&self.vertical);
-            pass.set_bind_group(1, &vertical_group, &[]);
+            pass.set_bind_group(0, &vertical_group, &[]);
             pass.dispatch_workgroups(groups_x, groups_y, 1);
         }
         {
@@ -273,7 +265,7 @@ impl GpuShadowCompositor {
                 timestamp_writes: None,
             });
             pass.set_pipeline(&self.composite);
-            pass.set_bind_group(2, &composite_group, &[]);
+            pass.set_bind_group(0, &composite_group, &[]);
             pass.dispatch_workgroups(groups_x, groups_y, 1);
         }
         encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, pixel_bytes);
