@@ -288,7 +288,9 @@ fn rasterize_object(
     };
 
     let stroke_pad = stroke.map_or(0.0, |value| value.width * 0.5 + 1.0);
-    let shadow_pad = shadow.map_or(0.0, |value| value.blur_radius * 2.5 + 1.0);
+    let shadow_pad = shadow.map_or(0.0, |value| {
+        value.blur_radius * 2.5 + value.offset.x.abs().max(value.offset.y.abs()) + 1.0
+    });
     let pad = stroke_pad.max(shadow_pad);
     let min_x = (bounds.min.x - pad).floor().max(0.0).min(f64::from(target.width)) as u32;
     let min_y = (bounds.min.y - pad).floor().max(0.0).min(f64::from(target.height)) as u32;
