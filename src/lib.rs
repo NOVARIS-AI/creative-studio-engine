@@ -1,11 +1,39 @@
 //! Foundational library for the Creative Studio editing engine.
-//!
-//! This crate starts with deterministic, dependency-free 2D mathematics.
-//! Higher-level document, command, rendering, and platform systems will build
-//! on these tested primitives.
-
+//! The mathematical core is deliberately independent of UI and platform code.
+pub mod adaptive_stroke;
+pub mod advanced_geometry;
+pub mod autodiff;
+pub mod calculus;
+pub mod camera;
+pub mod colour;
+pub mod colour_difference;
+pub mod colour_science;
+pub mod curves;
+pub mod editor;
 pub mod geometry;
+pub mod geometry_robust;
+pub mod gpu;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_blend;
+pub mod gpu_compute;
+pub mod gpu_conformance;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_shadow;
+pub mod image_2d;
+pub mod image_math;
+pub mod interaction;
 pub mod math;
-
+pub mod numerics;
+pub mod optimisation;
+pub mod polygon;
+pub mod projective;
+pub mod render;
+pub mod render_advanced;
+pub mod snapping;
+pub mod spatial;
+pub mod typography_math;
+#[cfg(feature = "wgpu-backend")]
+pub mod wgpu_backend;
 pub use geometry::{CubicBezier, Rect};
 pub use math::{Mat3, Vec2};
+pub use spatial::{Mat4, Quaternion, Vec3};

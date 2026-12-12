@@ -171,14 +171,20 @@ mod tests {
     #[test]
     fn affine_transform_applies_scale_then_translation() {
         let transform = Mat3::translation(10.0, -2.0) * Mat3::scale(2.0, 3.0);
-        assert_eq!(transform.transform_point(Vec2::new(4.0, 2.0)), Vec2::new(18.0, 4.0));
-        assert_eq!(transform.transform_vector(Vec2::new(4.0, 2.0)), Vec2::new(8.0, 6.0));
+        assert_eq!(
+            transform.transform_point(Vec2::new(4.0, 2.0)),
+            Vec2::new(18.0, 4.0)
+        );
+        assert_eq!(
+            transform.transform_vector(Vec2::new(4.0, 2.0)),
+            Vec2::new(8.0, 6.0)
+        );
     }
 
     #[test]
     fn rotation_preserves_vector_length() {
-        let rotated = Mat3::rotation(core::f64::consts::FRAC_PI_2)
-            .transform_vector(Vec2::new(3.0, 0.0));
+        let rotated =
+            Mat3::rotation(core::f64::consts::FRAC_PI_2).transform_vector(Vec2::new(3.0, 0.0));
         assert!(rotated.x.abs() < 1e-10);
         assert!((rotated.y - 3.0).abs() < 1e-10);
     }
