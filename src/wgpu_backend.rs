@@ -1140,6 +1140,48 @@ mod tests {
             "later ellipse should composite over rectangle"
         );
         assert_eq!(centre.a, 255);
+
+        use crate::{
+            editor::{Document, Geometry, GraphicObject, ObjectId},
+            geometry::Rect,
+            math::{Mat3, Vec2},
+            render::{GradientStop, LinearGradient, RenderOptions},
+        };
+        let mut document = Document::new(32, 32).unwrap();
+        let mut rotated = GraphicObject::new(
+            ObjectId(1),
+            "rotated rectangle",
+            Geometry::Rectangle(Rect::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 6.0)).unwrap()),
+        ).unwrap();
+        rotated.transform = Mat3::translation(10.0, 8.0) * Mat3::rotation(0.4);
+        document.objects.push(rotated);
+        let polygon = GraphicObject::new(
+            ObjectId(2),
+            "concave polygon",
+            Geometry::Polygon(vec![
+                Vec2::new(18.0, 8.0), Vec2::new(29.0, 8.0),
+                Vec2::new(24.0, 13.0), Vec2::new(29.0, 20.0),
+                Vec2::new(18.0, 20.0),
+            ]),
+        ).unwrap();
+        document.objects.push(polygon);
+        let mut options = RenderOptions::default();
+        options.antialias_samples = 4;
+        options.object_gradients.insert(ObjectId(1), LinearGradient {
+            start: Vec2::new(0.0, 0.0),
+            end: Vec2::new(10.0, 0.0),
+            stops: vec![
+                GradientStop { position: 0.0, color: Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 } },
+                GradientStop { position: 1.0, color: Rgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 } },
+            ],
+        });
+        let scene = compositor.render_document_basic(&document, &options).unwrap();
+        assert_eq!(scene.width, 32);
+        assert_eq!(scene.height, 32);
+        assert!(scene.pixels().iter().any(|pixel| pixel.r != 255 || pixel.g != 255 || pixel.b != 255));
+
+        options.object_blurs.insert(ObjectId(1), 2.0);
+        assert_eq!(compositor.render_document_basic(&document, &options), Err(WgpuComputeError::UnsupportedEffect));
     }
 
     #[test]
