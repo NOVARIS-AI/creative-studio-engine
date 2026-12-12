@@ -211,6 +211,62 @@ pub struct WgpuCompositor {
     max_storage_buffer_binding_size: u64,
 }
 
+
+fn append_gpu_stroke(
+    triangles: &mut Vec<GpuTriangle>,
+    points: &[crate::math::Vec2],
+    style: crate::render_advanced::StrokeStyle,
+    opacity: f64,
+) {
+    use crate::{colour::Rgba, math::Vec2, render_advanced::StrokeCap};
+    if points.len() < 2 || !style.validate() { return; }
+    let colour = Rgba { a: style.color.a * opacity, ..style.color };
+    let half = style.width * 0.5;
+    let vertex = |position: Vec2| GpuVertex { position, color: colour };
+    for pair in points.windows(2) {
+        let delta = pair[1] - pair[0];
+        let length = delta.length();
+        if length <= 1e-10 { continue; }
+        let normal = Vec2::new(-delta.y / length * half, delta.x / length * half);
+        let a = pair[0] + normal;
+        let b = pair[1] + normal;
+        let c = pair[1] - normal;
+        let d = pair[0] - normal;
+        triangles.push(GpuTriangle::new(vertex(a), vertex(b), vertex(c)));
+        triangles.push(GpuTriangle::new(vertex(a), vertex(c), vertex(d)));
+    }
+    if style.cap == StrokeCap::Round {
+        for centre in [points[0], *points.last().unwrap()] {
+            append_gpu_disc(triangles, centre, half, colour);
+        }
+    }
+    if style.join == crate::render_advanced::StrokeJoin::Round {
+        for centre in points.iter().skip(1).take(points.len().saturating_sub(2)) {
+            append_gpu_disc(triangles, *centre, half, colour);
+        }
+    }
+}
+
+fn append_gpu_disc(
+    triangles: &mut Vec<GpuTriangle>,
+    centre: crate::math::Vec2,
+    radius: f64,
+    colour: crate::colour::Rgba,
+) {
+    use crate::math::Vec2;
+    let vertex = |position| GpuVertex { position, color: colour };
+    let count = 24;
+    for i in 0..count {
+        let a = std::f64::consts::TAU * i as f64 / count as f64;
+        let b = std::f64::consts::TAU * (i + 1) as f64 / count as f64;
+        triangles.push(GpuTriangle::new(
+            vertex(centre),
+            vertex(centre + Vec2::new(radius * a.cos(), radius * a.sin())),
+            vertex(centre + Vec2::new(radius * b.cos(), radius * b.sin())),
+        ));
+    }
+}
+
 impl WgpuCompositor {
     /// Request a high-performance adapter, falling back to a software adapter if needed.
     pub async fn new() -> Result<Self, WgpuComputeError> {
@@ -766,6 +822,39 @@ impl WgpuCompositor {
                 }
                 triangles.push(GpuTriangle::new(vertices[0], vertices[1], vertices[2]));
             }
+        }
+        // Convert vector strokes into triangle strips before GPU submission.
+        for object in &document.objects {
+            if !object.visible || object.opacity <= 0.0 { continue; }
+            let Some(stroke) = options.object_strokes.get(&object.id).copied() else { continue; };
+            let local_points: Vec<Vec2> = match &object.geometry {
+                Geometry::Rectangle(rect) => vec![
+                    rect.min,
+                    Vec2::new(rect.max.x, rect.min.y),
+                    rect.max,
+                    Vec2::new(rect.min.x, rect.max.y),
+                    rect.min,
+                ],
+                Geometry::Ellipse(rect) => {
+                    let centre = (rect.min + rect.max) * 0.5;
+                    (0..97).map(|i| {
+                        let angle = std::f64::consts::TAU * i as f64 / 96.0;
+                        centre + Vec2::new(rect.width() * 0.5 * angle.cos(), rect.height() * 0.5 * angle.sin())
+                    }).collect()
+                }
+                Geometry::Polygon(points) => {
+                    let mut ring = points.clone();
+                    if let Some(first) = ring.first().copied() { ring.push(first); }
+                    ring
+                }
+            };
+            let world_points: Vec<Vec2> = local_points.into_iter()
+                .map(|point| object.transform.transform_point(point)).collect();
+            append_gpu_stroke(&mut triangles, &world_points, stroke, object.opacity);
+        }
+        for path in &options.bezier_paths {
+            let points = crate::adaptive_stroke::flatten_path(path, 0.35, 12);
+            append_gpu_stroke(&mut triangles, &points, path.stroke, 1.0);
         }
         self.rasterize_triangles(
             document.width,
