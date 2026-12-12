@@ -159,7 +159,7 @@ impl WgpuCompositor {
                 contents: cast_slice(&destination_values),
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             });
-        let dimensions = Dimensions { width, height };
+        let dimensions = Dimensions {\n            width,\n            height,\n            padding: [0; 2],\n        };
         let dimensions_buffer = self.device.create_buffer_init(
             &wgpu::util::BufferInitDescriptor {
                 label: Some("image dimensions"),
