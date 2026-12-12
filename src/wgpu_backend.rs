@@ -33,14 +33,30 @@ struct Dimensions {
 impl std::fmt::Display for WgpuComputeError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::AdapterUnavailable => write!(formatter, "no compatible WebGPU adapter was found"),
-            Self::DeviceRequestFailed(message) => {\n                write!(formatter, "GPU device request failed: {message}")\n            }
-            Self::InvalidDimensions => write!(\n                formatter,\n                "image dimensions exceed supported dispatch limits"\n            ),
-            Self::MismatchedInputLength => write!(\n                formatter,\n                "pixel buffers do not match the requested dimensions"\n            ),
-            Self::InvalidPixel => write!(\n                formatter,\n                "input contains an invalid premultiplied RGBA pixel"\n            ),
-            Self::UnsupportedBufferSize => write!(\n                formatter,\n                "pixel buffer exceeds the device storage-buffer limit"\n            ),
-            Self::MappingFailed(message) => {\n                write!(formatter, "GPU readback mapping failed: {message}")\n            }
-            Self::PollFailed => write!(\n                formatter,\n                "GPU device polling failed before readback completed"\n            ),
+            Self::AdapterUnavailable => {
+                write!(formatter, "no compatible WebGPU adapter was found")
+            }
+            Self::DeviceRequestFailed(message) => {
+                write!(formatter, "GPU device request failed: {message}")
+            }
+            Self::InvalidDimensions => {
+                write!(formatter, "image dimensions exceed supported dispatch limits")
+            }
+            Self::MismatchedInputLength => {
+                write!(formatter, "pixel buffers do not match the requested dimensions")
+            }
+            Self::InvalidPixel => {
+                write!(formatter, "input contains an invalid premultiplied RGBA pixel")
+            }
+            Self::UnsupportedBufferSize => {
+                write!(formatter, "pixel buffer exceeds the device storage-buffer limit")
+            }
+            Self::MappingFailed(message) => {
+                write!(formatter, "GPU readback mapping failed: {message}")
+            }
+            Self::PollFailed => {
+                write!(formatter, "GPU device polling failed before readback completed")
+            }
         }
     }
 }
