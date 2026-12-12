@@ -408,9 +408,7 @@ mod tests {
             };
             17 * 9
         ];
-        let output = compositor
-            .composite(17, 9, &source, &destination)
-            .unwrap();
+        let output = compositor.composite(17, 9, &source, &destination).unwrap();
         let expected = source[0].source_over(destination[0]).unwrap();
         assert_eq!(output.len(), 17 * 9);
         for pixel in output {
