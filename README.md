@@ -50,11 +50,21 @@ Example API (inside a program built with `wgpu-backend`):
         ],
     )?;
 
-This is deliberately a first scene-rasterization slice, not a full GPU renderer.
-It currently supports axis-aligned rectangles and ellipses; affine transforms,
-polygons, paths, strokes, gradients, shadows, blur, text/image resources and
-frontend surface presentation still need dedicated GPU pipelines. The CPU renderer
-remains the complete reference path for those features.
+The triangle scene path now also supports transformed rectangles, tessellated
+ellipses, simple concave polygons (ear-clipped), local linear-gradient vertex
+colour interpolation, multisample antialiasing, object opacity, object outline
+strokes and flattened Bézier-path strokes. It converts scene geometry into a
+triangle list, then performs coverage, interpolation and source-over compositing
+in the GPU compute shader.
+
+The GPU scene API is intentionally named `render_document_basic` because it
+does not yet replace every CPU renderer feature. Per-object shadows, blur and
+non-normal blend modes are explicitly rejected with `UnsupportedEffect`
+rather than silently ignored. The CPU renderer remains the complete reference
+path for those effects, including text/image resources and advanced stroke joins.
+The current GPU triangle path also uses CPU-side geometry preparation and readback;
+platform surface presentation and a persistent GPU-resident scene graph remain
+future integration work.
 
 ## Development
 
