@@ -18,6 +18,7 @@ pub enum WgpuComputeError {
     MismatchedInputLength,
     InvalidPixel,
     InvalidShape,
+    UnsupportedEffect,
     UnsupportedBufferSize,
     MappingFailed(String),
     PollFailed,
@@ -182,6 +183,7 @@ impl std::fmt::Display for WgpuComputeError {
                 "input contains an invalid premultiplied RGBA pixel"
             ),
             Self::InvalidShape => write!(formatter, "GPU primitive has invalid bounds or colour"),
+            Self::UnsupportedEffect => write!(formatter, "this document uses an effect not yet supported by the GPU scene path"),
             Self::UnsupportedBufferSize => write!(
                 formatter,
                 "pixel buffer exceeds the device storage-buffer limit"
@@ -767,8 +769,27 @@ impl WgpuCompositor {
         options: &crate::render::RenderOptions,
     ) -> Result<crate::render::RenderTarget, WgpuComputeError> {
         use crate::{editor::Geometry, math::Vec2};
-        if !document.validate() {
+        if !document.validate()
+            || ![options.default_style.fill.r, options.default_style.fill.g,
+                options.default_style.fill.b, options.default_style.fill.a]
+                .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+            || options.object_styles.values().any(|style| {
+                ![style.fill.r, style.fill.g, style.fill.b, style.fill.a]
+                    .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+            })
+            || options.object_gradients.values().any(|gradient| !gradient.validate())
+            || options.object_strokes.values().any(|stroke| !stroke.validate())
+            || options.bezier_paths.iter().any(|path| !path.validate())
+        {
             return Err(WgpuComputeError::InvalidShape);
+        }
+        if !options.object_shadows.is_empty()
+            || options.object_blurs.values().any(|radius| *radius > 0.0)
+            || options.object_blend_modes.values().any(|mode| {
+                *mode != crate::render_advanced::BlendMode::Normal
+            })
+        {
+            return Err(WgpuComputeError::UnsupportedEffect);
         }
         let mut triangles = Vec::new();
         for object in &document.objects {
