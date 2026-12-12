@@ -19,7 +19,12 @@ pub struct Pixel {
 }
 
 impl Pixel {
-    pub const TRANSPARENT: Self = Self { r: 0, g: 0, b: 0, a: 0 };
+    pub const TRANSPARENT: Self = Self {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    };
 
     fn from_rgba(color: Rgba) -> Self {
         Self {
@@ -73,13 +78,17 @@ impl RenderTarget {
         if x >= self.width || y >= self.height {
             return None;
         }
-        self.pixels.get(y as usize * self.width as usize + x as usize).copied()
+        self.pixels
+            .get(y as usize * self.width as usize + x as usize)
+            .copied()
     }
 
     fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba) {
         let index = y as usize * self.width as usize + x as usize;
         if let Some(destination) = self.pixels.get_mut(index) {
-            let blended = source.source_over(destination.to_rgba()).unwrap_or(destination.to_rgba());
+            let blended = source
+                .source_over(destination.to_rgba())
+                .unwrap_or(destination.to_rgba());
             *destination = Pixel::from_rgba(blended);
         }
     }
@@ -106,8 +115,18 @@ pub struct RenderOptions {
 impl Default for RenderOptions {
     fn default() -> Self {
         Self {
-            background: Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
-            default_style: RenderStyle::solid(Rgba { r: 0.12, g: 0.42, b: 0.86, a: 1.0 }),
+            background: Rgba {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+            default_style: RenderStyle::solid(Rgba {
+                r: 0.12,
+                g: 0.42,
+                b: 0.86,
+                a: 1.0,
+            }),
             object_styles: HashMap::new(),
         }
     }
@@ -121,13 +140,19 @@ pub enum RenderError {
 }
 
 /// Rasterize visible document objects in document order (back to front).
-pub fn render_document(document: &Document, options: &RenderOptions) -> Result<RenderTarget, RenderError> {
+pub fn render_document(
+    document: &Document,
+    options: &RenderOptions,
+) -> Result<RenderTarget, RenderError> {
     if !document.validate() {
         return Err(RenderError::InvalidDocument);
     }
     if !valid_color(options.background)
         || !valid_color(options.default_style.fill)
-        || options.object_styles.values().any(|style| !valid_color(style.fill))
+        || options
+            .object_styles
+            .values()
+            .any(|style| !valid_color(style.fill))
     {
         return Err(RenderError::InvalidColour);
     }
@@ -138,23 +163,35 @@ pub fn render_document(document: &Document, options: &RenderOptions) -> Result<R
         if !object.visible || object.opacity <= 0.0 {
             continue;
         }
-        let style = options.object_styles.get(&object.id).unwrap_or(&options.default_style);
+        let style = options
+            .object_styles
+            .get(&object.id)
+            .unwrap_or(&options.default_style);
         rasterize_object(&mut target, object, style.fill, object.opacity);
     }
     Ok(target)
 }
 
 fn rasterize_object(target: &mut RenderTarget, object: &GraphicObject, fill: Rgba, opacity: f64) {
-    let Some(bounds) = object.world_bounds() else { return; };
-    let Some(inverse) = inverse_affine(object.transform) else { return; };
+    let Some(bounds) = object.world_bounds() else {
+        return;
+    };
+    let Some(inverse) = inverse_affine(object.transform) else {
+        return;
+    };
 
     let min_x = bounds.min.x.floor().max(0.0).min(f64::from(target.width)) as u32;
     let min_y = bounds.min.y.floor().max(0.0).min(f64::from(target.height)) as u32;
     let max_x = bounds.max.x.ceil().max(0.0).min(f64::from(target.width)) as u32;
     let max_y = bounds.max.y.ceil().max(0.0).min(f64::from(target.height)) as u32;
-    if min_x >= max_x || min_y >= max_y { return; }
+    if min_x >= max_x || min_y >= max_y {
+        return;
+    }
 
-    let source = Rgba { a: fill.a * opacity, ..fill };
+    let source = Rgba {
+        a: fill.a * opacity,
+        ..fill
+    };
     for y in min_y..max_y {
         for x in min_x..max_x {
             let world = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
@@ -172,7 +209,9 @@ fn contains_local(geometry: &Geometry, point: Vec2) -> bool {
         Geometry::Ellipse(rect) => {
             let rx = rect.width() * 0.5;
             let ry = rect.height() * 0.5;
-            if rx <= 0.0 || ry <= 0.0 { return false; }
+            if rx <= 0.0 || ry <= 0.0 {
+                return false;
+            }
             let centre = (rect.min + rect.max) * 0.5;
             let x = (point.x - centre.x) / rx;
             let y = (point.y - centre.y) / ry;
@@ -184,14 +223,18 @@ fn contains_local(geometry: &Geometry, point: Vec2) -> bool {
 
 fn point_in_polygon(vertices: &[Vec2], point: Vec2) -> bool {
     let mut inside = false;
-    if vertices.len() < 3 { return false; }
+    if vertices.len() < 3 {
+        return false;
+    }
     let mut previous = vertices.len() - 1;
     for current in 0..vertices.len() {
         let a = vertices[current];
         let b = vertices[previous];
         if (a.y > point.y) != (b.y > point.y) {
             let crossing_x = (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x;
-            if point.x < crossing_x { inside = !inside; }
+            if point.x < crossing_x {
+                inside = !inside;
+            }
         }
         previous = current;
     }
@@ -207,9 +250,14 @@ fn valid_color(color: Rgba) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{editor::{EditCommand, EditorState}, geometry::Rect};
+    use crate::{
+        editor::{EditCommand, EditorState},
+        geometry::Rect,
+    };
 
-    fn rgba(r: f64, g: f64, b: f64, a: f64) -> Rgba { Rgba { r, g, b, a } }
+    fn rgba(r: f64, g: f64, b: f64, a: f64) -> Rgba {
+        Rgba { r, g, b, a }
+    }
 
     fn add_shape(state: &mut EditorState, geometry: Geometry, opacity: f64) -> ObjectId {
         let id = state.document.allocate_id();
@@ -222,50 +270,121 @@ mod tests {
     #[test]
     fn renders_rectangle_at_pixel_centres() {
         let mut state = EditorState::new(Document::new(8, 8).unwrap());
-        let id = add_shape(&mut state, Geometry::Rectangle(Rect::from_origin_size(
-            Vec2::new(2.0, 1.0), Vec2::new(3.0, 4.0)).unwrap()), 1.0);
-        let mut options = RenderOptions { background: rgba(1.0, 1.0, 1.0, 1.0), ..RenderOptions::default() };
-        options.object_styles.insert(id, RenderStyle::solid(rgba(1.0, 0.0, 0.0, 1.0)));
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(
+                Rect::from_origin_size(Vec2::new(2.0, 1.0), Vec2::new(3.0, 4.0)).unwrap(),
+            ),
+            1.0,
+        );
+        let mut options = RenderOptions {
+            background: rgba(1.0, 1.0, 1.0, 1.0),
+            ..RenderOptions::default()
+        };
+        options
+            .object_styles
+            .insert(id, RenderStyle::solid(rgba(1.0, 0.0, 0.0, 1.0)));
         let image = render_document(&state.document, &options).unwrap();
-        assert_eq!(image.get_pixel(2, 1), Some(Pixel { r: 255, g: 0, b: 0, a: 255 }));
-        assert_eq!(image.get_pixel(1, 1), Some(Pixel { r: 255, g: 255, b: 255, a: 255 }));
+        assert_eq!(
+            image.get_pixel(2, 1),
+            Some(Pixel {
+                r: 255,
+                g: 0,
+                b: 0,
+                a: 255
+            })
+        );
+        assert_eq!(
+            image.get_pixel(1, 1),
+            Some(Pixel {
+                r: 255,
+                g: 255,
+                b: 255,
+                a: 255
+            })
+        );
     }
 
     #[test]
     fn transformed_ellipse_renders_and_clips_to_target() {
         let mut state = EditorState::new(Document::new(10, 10).unwrap());
-        let id = add_shape(&mut state, Geometry::Ellipse(Rect::from_origin_size(
-            Vec2::ZERO, Vec2::new(8.0, 6.0)).unwrap()), 1.0);
-        state.execute(EditCommand::Transform { id, transform: crate::math::Mat3::translation(6.0, 2.0) }).unwrap();
+        let id = add_shape(
+            &mut state,
+            Geometry::Ellipse(Rect::from_origin_size(Vec2::ZERO, Vec2::new(8.0, 6.0)).unwrap()),
+            1.0,
+        );
+        state
+            .execute(EditCommand::Transform {
+                id,
+                transform: crate::math::Mat3::translation(6.0, 2.0),
+            })
+            .unwrap();
         let image = render_document(&state.document, &RenderOptions::default()).unwrap();
         assert!(image.get_pixel(6, 4).unwrap().b > 0);
-        assert_eq!(image.get_pixel(9, 9).unwrap(), Pixel { r: 255, g: 255, b: 255, a: 255 });
+        assert_eq!(
+            image.get_pixel(9, 9).unwrap(),
+            Pixel {
+                r: 255,
+                g: 255,
+                b: 255,
+                a: 255
+            }
+        );
     }
 
     #[test]
     fn objects_composite_in_document_order_and_respect_opacity() {
         let mut state = EditorState::new(Document::new(4, 4).unwrap());
-        let red = add_shape(&mut state, Geometry::Rectangle(Rect::from_origin_size(
-            Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap()), 1.0);
-        let blue = add_shape(&mut state, Geometry::Rectangle(Rect::from_origin_size(
-            Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap()), 0.5);
+        let red = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap()),
+            1.0,
+        );
+        let blue = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap()),
+            0.5,
+        );
         let mut options = RenderOptions::default();
-        options.object_styles.insert(red, RenderStyle::solid(rgba(1.0, 0.0, 0.0, 1.0)));
-        options.object_styles.insert(blue, RenderStyle::solid(rgba(0.0, 0.0, 1.0, 1.0)));
-        let pixel = render_document(&state.document, &options).unwrap().get_pixel(1, 1).unwrap();
+        options
+            .object_styles
+            .insert(red, RenderStyle::solid(rgba(1.0, 0.0, 0.0, 1.0)));
+        options
+            .object_styles
+            .insert(blue, RenderStyle::solid(rgba(0.0, 0.0, 1.0, 1.0)));
+        let pixel = render_document(&state.document, &options)
+            .unwrap()
+            .get_pixel(1, 1)
+            .unwrap();
         assert!(pixel.b > 180 && pixel.r > 180 && pixel.a == 255);
     }
 
     #[test]
     fn polygon_fill_uses_inside_test() {
         let mut state = EditorState::new(Document::new(8, 8).unwrap());
-        let id = add_shape(&mut state, Geometry::Polygon(vec![
-            Vec2::new(1.0, 1.0), Vec2::new(7.0, 1.0), Vec2::new(4.0, 7.0),
-        ]), 1.0);
+        let id = add_shape(
+            &mut state,
+            Geometry::Polygon(vec![
+                Vec2::new(1.0, 1.0),
+                Vec2::new(7.0, 1.0),
+                Vec2::new(4.0, 7.0),
+            ]),
+            1.0,
+        );
         let mut options = RenderOptions::default();
-        options.object_styles.insert(id, RenderStyle::solid(rgba(0.0, 1.0, 0.0, 1.0)));
+        options
+            .object_styles
+            .insert(id, RenderStyle::solid(rgba(0.0, 1.0, 0.0, 1.0)));
         let image = render_document(&state.document, &options).unwrap();
         assert_eq!(image.get_pixel(4, 2).unwrap().g, 255);
-        assert_eq!(image.get_pixel(1, 6).unwrap(), Pixel { r: 255, g: 255, b: 255, a: 255 });
+        assert_eq!(
+            image.get_pixel(1, 6).unwrap(),
+            Pixel {
+                r: 255,
+                g: 255,
+                b: 255,
+                a: 255
+            }
+        );
     }
 }
