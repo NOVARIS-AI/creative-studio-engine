@@ -75,3 +75,7 @@ The reference CPU raster renderer now draws visible rectangles, ellipses and pol
 - Document algorithm complexity, valid input domain, failure modes and numeric limits.
 - Require reference cases, adversarial tests and benchmarks, not merely successful compilation.
 - Review dependencies for licence, security, maintenance and platform fit before integration.
+
+
+### Advanced CPU rendering layer
+The reference renderer now supports per-object local-space linear gradients with ordered colour stops and deterministic interpolation. Configurable supersampling (1x, 2x, 4x or 8x per axis) provides coverage antialiasing for transformed shapes and polygon edges. Solid fills remain the default and gradient fills override them only for explicitly configured objects. Invalid gradient definitions and unsupported sample counts are rejected. These additions remain CPU-only; strokes, path resources, shadows, blend modes, colour-profile transforms and GPU acceleration are separate follow-up work.
