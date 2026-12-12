@@ -152,7 +152,7 @@ impl LinearGradient {
                 .all(|pair| pair[0].position <= pair[1].position)
     }
 
-    fn sample(&self, point: Vec2) -> Rgba {
+    pub(crate) fn sample(&self, point: Vec2) -> Rgba {
         let axis = self.end - self.start;
         let relative = point - self.start;
         let t =
