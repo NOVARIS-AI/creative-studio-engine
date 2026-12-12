@@ -3,7 +3,10 @@
 //! The core crate intentionally has no mandatory graphics dependency. A WebGPU/wgpu
 //! frontend can implement this trait while the deterministic CPU renderer remains the
 //! fallback and conformance oracle.
-use crate::{editor::Document, render::{RenderError, RenderOptions, RenderTarget}};
+use crate::{
+    editor::Document,
+    render::{RenderError, RenderOptions, RenderTarget},
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GpuCapabilities {
@@ -40,7 +43,9 @@ pub fn render_with_fallback(
 ) -> Result<RenderTarget, RenderError> {
     if let Some(backend) = gpu {
         let caps = backend.capabilities();
-        if caps.compute_shaders && caps.storage_buffers && caps.rgba8_render_target
+        if caps.compute_shaders
+            && caps.storage_buffers
+            && caps.rgba8_render_target
             && document.width <= caps.max_texture_dimension_2d
             && document.height <= caps.max_texture_dimension_2d
         {
