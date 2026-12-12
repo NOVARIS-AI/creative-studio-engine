@@ -1,7 +1,9 @@
 // GPU triangle scene rasterizer with interpolated straight-alpha sRGB vertex colours.
 struct Triangle {
     p0_rg: vec4<f32>, // position.xy, colour.rg
-    p1_ba: vec4<f32>, // position.xy, colour.ba
+    p0_ba: vec4<f32>, // colour.ba, padding
+    p1_rg: vec4<f32>, // position.xy, colour.rg
+    p1_ba: vec4<f32>, // colour.ba, padding
     p2_rg: vec4<f32>, // position.xy, colour.rg
     p2_ba: vec4<f32>, // colour.ba, padding
 };
@@ -24,7 +26,7 @@ fn edge(a: vec2<f32>, b: vec2<f32>, p: vec2<f32>) -> f32 {
 
 fn shade(point: vec2<f32>, tri: Triangle) -> vec4<f32> {
     let a = tri.p0_rg.xy;
-    let b = tri.p1_ba.xy;
+    let b = tri.p1_rg.xy;
     let c = tri.p2_rg.xy;
     let area = edge(a, b, c);
     if (abs(area) <= 1e-8) { return vec4<f32>(0.0); }
@@ -32,10 +34,8 @@ fn shade(point: vec2<f32>, tri: Triangle) -> vec4<f32> {
     let wb = edge(c, a, point) / area;
     let wc = edge(a, b, point) / area;
     if (wa < -1e-5 || wb < -1e-5 || wc < -1e-5) { return vec4<f32>(0.0); }
-    let ca = vec4<f32>(tri.p0_rg.zw, tri.p1_ba.zw);
-    let cb = vec4<f32>(tri.p2_rg.zw, tri.p2_ba.xy);
-    let colour = ca * wa + cb * wb + cb * 0.0 + ca * 0.0;
-    // All vertices carry independent colour in the packed fields below.
+    let ca = vec4<f32>(tri.p0_rg.zw, tri.p0_ba.xy);
+    let cb = vec4<f32>(tri.p1_rg.zw, tri.p1_ba.xy);
     let cc = vec4<f32>(tri.p2_rg.zw, tri.p2_ba.xy);
     let result = ca * wa + cb * wb + cc * wc;
     let alpha = clamp(result.a, 0.0, 1.0);
