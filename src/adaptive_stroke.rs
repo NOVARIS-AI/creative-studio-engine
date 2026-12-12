@@ -1,7 +1,7 @@
 //! Adaptive curve flattening and explicit polyline stroke geometry.
 use crate::{
     geometry::CubicBezier,
-    math::{Mat3, Vec2},
+    math::Vec2,
     render_advanced::{BezierPath, StrokeCap, StrokeJoin},
 };
 
