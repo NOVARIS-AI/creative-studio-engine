@@ -232,8 +232,14 @@ pub fn render_document(
             .object_gradients
             .values()
             .any(|gradient| !gradient.validate())
-        || options.object_strokes.values().any(|stroke| !stroke.validate())
-        || options.object_shadows.values().any(|shadow| !shadow.validate())
+        || options
+            .object_strokes
+            .values()
+            .any(|stroke| !stroke.validate())
+        || options
+            .object_shadows
+            .values()
+            .any(|shadow| !shadow.validate())
         || options.bezier_paths.iter().any(|path| !path.validate())
     {
         return Err(RenderError::InvalidColour);
@@ -257,14 +263,17 @@ pub fn render_document(
             gradient,
             options.object_strokes.get(&object.id).copied(),
             options.object_shadows.get(&object.id).copied(),
-            options.object_blend_modes.get(&object.id).copied().unwrap_or_default(),
+            options
+                .object_blend_modes
+                .get(&object.id)
+                .copied()
+                .unwrap_or_default(),
             object.opacity,
             options.antialias_samples,
         );
     }
     for path in &options.bezier_paths {
         rasterize_bezier_path(&mut target, path);
-
     }
     Ok(target)
 }
@@ -292,10 +301,22 @@ fn rasterize_object(
         value.blur_radius * 2.5 + value.offset.x.abs().max(value.offset.y.abs()) + 1.0
     });
     let pad = stroke_pad.max(shadow_pad);
-    let min_x = (bounds.min.x - pad).floor().max(0.0).min(f64::from(target.width)) as u32;
-    let min_y = (bounds.min.y - pad).floor().max(0.0).min(f64::from(target.height)) as u32;
-    let max_x = (bounds.max.x + pad).ceil().max(0.0).min(f64::from(target.width)) as u32;
-    let max_y = (bounds.max.y + pad).ceil().max(0.0).min(f64::from(target.height)) as u32;
+    let min_x = (bounds.min.x - pad)
+        .floor()
+        .max(0.0)
+        .min(f64::from(target.width)) as u32;
+    let min_y = (bounds.min.y - pad)
+        .floor()
+        .max(0.0)
+        .min(f64::from(target.height)) as u32;
+    let max_x = (bounds.max.x + pad)
+        .ceil()
+        .max(0.0)
+        .min(f64::from(target.width)) as u32;
+    let max_y = (bounds.max.y + pad)
+        .ceil()
+        .max(0.0)
+        .min(f64::from(target.height)) as u32;
     if min_x >= max_x || min_y >= max_y {
         return;
     }
@@ -305,9 +326,10 @@ fn rasterize_object(
         for x in min_x..max_x {
             if let Some(shadow_style) = shadow {
                 let world_center = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
-                let coverage = render_advanced::gaussian_coverage(world_center, shadow_style, |sample| {
-                    contains_local(&object.geometry, inverse.transform_point(sample))
-                });
+                let coverage =
+                    render_advanced::gaussian_coverage(world_center, shadow_style, |sample| {
+                        contains_local(&object.geometry, inverse.transform_point(sample))
+                    });
                 if coverage > 0.0 {
                     let shadow_color = Rgba {
                         a: shadow_style.color.a * coverage * opacity,
@@ -355,7 +377,11 @@ fn rasterize_object(
                             f64::from(x) + (f64::from(sx) + 0.5) / f64::from(samples),
                             f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples),
                         );
-                        if on_stroke(&object.geometry, inverse.transform_point(world), stroke_style.width) {
+                        if on_stroke(
+                            &object.geometry,
+                            inverse.transform_point(world),
+                            stroke_style.width,
+                        ) {
                             coverage += 1.0;
                         }
                     }
@@ -385,21 +411,29 @@ fn on_stroke(geometry: &Geometry, point: Vec2, width: f64) -> bool {
                 render_advanced::point_segment_distance(point, b, c),
                 render_advanced::point_segment_distance(point, c, d),
                 render_advanced::point_segment_distance(point, d, a),
-            ].iter().any(|distance| *distance <= half)
+            ]
+            .iter()
+            .any(|distance| *distance <= half)
         }
         Geometry::Ellipse(rect) => {
             let rx = rect.width() * 0.5;
             let ry = rect.height() * 0.5;
-            if rx <= 0.0 || ry <= 0.0 { return false; }
+            if rx <= 0.0 || ry <= 0.0 {
+                return false;
+            }
             let centre = (rect.min + rect.max) * 0.5;
             let normalized = Vec2::new((point.x - centre.x) / rx, (point.y - centre.y) / ry);
             ((normalized.length() - 1.0).abs() * rx.min(ry)) <= half
         }
         Geometry::Polygon(vertices) => {
-            if vertices.len() < 2 { return false; }
+            if vertices.len() < 2 {
+                return false;
+            }
             (0..vertices.len()).any(|index| {
                 render_advanced::point_segment_distance(
-                    point, vertices[index], vertices[(index + 1) % vertices.len()]
+                    point,
+                    vertices[index],
+                    vertices[(index + 1) % vertices.len()],
                 ) <= half
             })
         }
@@ -408,22 +442,32 @@ fn on_stroke(geometry: &Geometry, point: Vec2, width: f64) -> bool {
 
 fn rasterize_bezier_path(target: &mut RenderTarget, path: &BezierPath) {
     let points = path.flatten(32);
-    if points.len() < 2 { return; }
+    if points.len() < 2 {
+        return;
+    }
     let half = path.stroke.width * 0.5;
     let min_x = (points.iter().map(|p| p.x).fold(f64::INFINITY, f64::min) - half - 1.0)
-        .floor().max(0.0).min(f64::from(target.width)) as u32;
+        .floor()
+        .max(0.0)
+        .min(f64::from(target.width)) as u32;
     let min_y = (points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min) - half - 1.0)
-        .floor().max(0.0).min(f64::from(target.height)) as u32;
+        .floor()
+        .max(0.0)
+        .min(f64::from(target.height)) as u32;
     let max_x = (points.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max) + half + 1.0)
-        .ceil().max(0.0).min(f64::from(target.width)) as u32;
+        .ceil()
+        .max(0.0)
+        .min(f64::from(target.width)) as u32;
     let max_y = (points.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max) + half + 1.0)
-        .ceil().max(0.0).min(f64::from(target.height)) as u32;
+        .ceil()
+        .max(0.0)
+        .min(f64::from(target.height)) as u32;
     for y in min_y..max_y {
         for x in min_x..max_x {
             let p = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
-            let hit = points.windows(2).any(|pair| {
-                render_advanced::point_segment_distance(p, pair[0], pair[1]) <= half
-            });
+            let hit = points
+                .windows(2)
+                .any(|pair| render_advanced::point_segment_distance(p, pair[0], pair[1]) <= half);
             if hit {
                 target.blend_pixel(x, y, path.stroke.color, BlendMode::Normal);
             }
@@ -656,14 +700,15 @@ mod tests {
         let mut state = EditorState::new(Document::new(12, 12).unwrap());
         let id = add_shape(
             &mut state,
-            Geometry::Rectangle(Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(5.0, 5.0)).unwrap()),
+            Geometry::Rectangle(
+                Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(5.0, 5.0)).unwrap(),
+            ),
             1.0,
         );
         let mut options = RenderOptions::default();
-        options.object_strokes.insert(
-            id,
-            StrokeStyle::new(rgba(1.0, 0.0, 0.0, 1.0), 2.0),
-        );
+        options
+            .object_strokes
+            .insert(id, StrokeStyle::new(rgba(1.0, 0.0, 0.0, 1.0), 2.0));
         let image = render_document(&state.document, &options).unwrap();
         assert!(image.get_pixel(3, 5).unwrap().r > 200);
         assert!(image.get_pixel(5, 5).unwrap().b > 0);
@@ -674,7 +719,9 @@ mod tests {
         let mut state = EditorState::new(Document::new(16, 12).unwrap());
         let id = add_shape(
             &mut state,
-            Geometry::Rectangle(Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(4.0, 4.0)).unwrap()),
+            Geometry::Rectangle(
+                Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(4.0, 4.0)).unwrap(),
+            ),
             1.0,
         );
         let mut options = RenderOptions::default();
@@ -699,7 +746,9 @@ mod tests {
             1.0,
         );
         let mut options = RenderOptions::default();
-        options.object_styles.insert(id, RenderStyle::solid(rgba(0.5, 0.5, 0.5, 1.0)));
+        options
+            .object_styles
+            .insert(id, RenderStyle::solid(rgba(0.5, 0.5, 0.5, 1.0)));
         options.object_blend_modes.insert(id, BlendMode::Multiply);
         let image = render_document(&state.document, &options).unwrap();
         let pixel = image.get_pixel(1, 1).unwrap();
