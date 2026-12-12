@@ -14,6 +14,7 @@ pub mod geometry;
 pub mod geometry_robust;
 pub mod gpu;
 pub mod gpu_conformance;
+pub mod gpu_compute;
 pub mod image_2d;
 pub mod image_math;
 pub mod interaction;
