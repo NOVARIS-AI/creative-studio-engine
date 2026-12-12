@@ -121,17 +121,17 @@ impl WgpuCompositor {
         source: &[PremultipliedRgba],
         destination: &[PremultipliedRgba],
     ) -> Result<Vec<PremultipliedRgba>, WgpuComputeError> {
-        let plan = GpuDispatchPlan::composite(
-            width,
-            height,
-            self.max_workgroups_per_axis,
-        )
-        .map_err(|_| WgpuComputeError::InvalidDimensions)?;
+        let plan = GpuDispatchPlan::composite(width, height, self.max_workgroups_per_axis)
+            .map_err(|_| WgpuComputeError::InvalidDimensions)?;
         let pixel_count = (u64::from(width) * u64::from(height)) as usize;
         if source.len() != pixel_count || destination.len() != pixel_count {
             return Err(WgpuComputeError::MismatchedInputLength);
         }
-        if source.iter().chain(destination).any(|pixel| !pixel.validate()) {
+        if source
+            .iter()
+            .chain(destination)
+            .any(|pixel| !pixel.validate())
+        {
             return Err(WgpuComputeError::InvalidPixel);
         }
         let byte_size = plan
@@ -152,29 +152,33 @@ impl WgpuCompositor {
             .map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a])
             .collect();
 
-        let source_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("source pixels"),
-            contents: cast_slice(&source_values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let destination_buffer =
-            self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("destination and output pixels"),
-                contents: cast_slice(&destination_values),
-                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        let source_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("source pixels"),
+                contents: cast_slice(&source_values),
+                usage: wgpu::BufferUsages::STORAGE,
             });
+        let destination_buffer =
+            self
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("destination and output pixels"),
+                    contents: cast_slice(&destination_values),
+                    usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+                });
         let dimensions = Dimensions {
             width,
             height,
             padding: [0; 2],
         };
-        let dimensions_buffer = self.device.create_buffer_init(
-            &wgpu::util::BufferInitDescriptor {
+        let dimensions_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("image dimensions"),
                 contents: bytemuck::bytes_of(&dimensions),
                 usage: wgpu::BufferUsages::UNIFORM,
-            },
-        );
+            });
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("source-over bind group"),
             layout: &self.pipeline.get_bind_group_layout(0),
@@ -200,9 +204,11 @@ impl WgpuCompositor {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("source-over command encoder"),
-        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("source-over command encoder"),
+            });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("source-over compute pass"),
@@ -271,9 +277,7 @@ mod tests {
             };
             17 * 9
         ];
-        let output = compositor
-            .composite(17, 9, &source, &destination)
-            .unwrap();
+        let output = compositor.composite(17, 9, &source, &destination).unwrap();
         let expected = source[0].source_over(destination[0]).unwrap();
         assert_eq!(output.len(), 17 * 9);
         for pixel in output {
