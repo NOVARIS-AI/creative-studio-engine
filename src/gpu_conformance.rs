@@ -1,8 +1,8 @@
 //! GPU backend conformance checks against the deterministic CPU reference.
 use crate::{
     editor::Document,
-    render::{render_document, RenderError, RenderOptions, RenderTarget},
     gpu::GpuRenderBackend,
+    render::{render_document, RenderError, RenderOptions, RenderTarget},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -166,8 +166,7 @@ mod tests {
         let expected =
             crate::render::render_document(&document, &RenderOptions::default()).unwrap();
         let mut backend = TestBackend { target: expected };
-        let report =
-            verify_backend(&document, &RenderOptions::default(), &mut backend, 0).unwrap();
+        let report = verify_backend(&document, &RenderOptions::default(), &mut backend, 0).unwrap();
         assert!(report.within_tolerance);
     }
 }
