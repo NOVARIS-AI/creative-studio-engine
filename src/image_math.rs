@@ -31,8 +31,8 @@ impl Plane {
 pub fn convolve(input: &Plane, kernel: &[f32], kw: usize, kh: usize) -> Option<Plane> {
     if kw == 0
         || kh == 0
-        || kw % 2 == 0
-        || kh % 2 == 0
+        || kw & 1 == 0
+        || kh & 1 == 0
         || kw.checked_mul(kh)? != kernel.len()
         || kernel.iter().any(|v| !v.is_finite())
     {
