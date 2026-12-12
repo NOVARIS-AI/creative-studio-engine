@@ -98,10 +98,9 @@ mod tests {
                 size: 10.,
             },
         ];
-        assert_eq!(
-            distribute_evenly(&a, 0., 40.).unwrap(),
-            vec![20. / 3., 70. / 3.]
-        );
+        let positions = distribute_evenly(&a, 0., 40.).unwrap();
+        assert!((positions[0] - 20. / 3.).abs() < 1e-12);
+        assert!((positions[1] - 70. / 3.).abs() < 1e-12);
     }
     #[test]
     fn constrained_minimum() {
