@@ -546,11 +546,17 @@ mod tests {
     fn resize_preserves_pointer_offset_from_handle_centre() {
         let (mut editor, id) = state();
         let mut input = CanvasInteraction::default();
-        input.pointer_down(&mut editor, Vec2::new(30.0, 30.0), false).unwrap();
+        input
+            .pointer_down(&mut editor, Vec2::new(30.0, 30.0), false)
+            .unwrap();
         input.pointer_up(&mut editor).unwrap();
         // Start four pixels inside and three pixels above the south-east handle.
-        input.pointer_down(&mut editor, Vec2::new(56.0, 53.0), false).unwrap();
-        input.pointer_move(&mut editor, Vec2::new(76.0, 63.0)).unwrap();
+        input
+            .pointer_down(&mut editor, Vec2::new(56.0, 53.0), false)
+            .unwrap();
+        input
+            .pointer_move(&mut editor, Vec2::new(76.0, 63.0))
+            .unwrap();
         input.pointer_up(&mut editor).unwrap();
         let bounds = editor.document.get(id).unwrap().world_bounds().unwrap();
         assert_eq!(bounds.max, Vec2::new(80.0, 60.0));
