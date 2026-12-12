@@ -143,6 +143,97 @@ impl WgpuCompositor {
         &self.adapter_name
     }
 
+
+    /// Composite two CPU render targets using the GPU compute kernel.
+    ///
+    /// RenderTarget pixels are straight-alpha sRGB8. This adapter converts them
+    /// to linear-light premultiplied RGBA32F for the shader and converts the
+    /// readback to straight-alpha sRGB8. This matches the colour contract of
+    /// Rgba::source_over while moving the per-pixel compositing to the GPU.
+    pub fn composite_render_targets(
+        &self,
+        source: &crate::render::RenderTarget,
+        destination: &crate::render::RenderTarget,
+    ) -> Result<crate::render::RenderTarget, WgpuComputeError> {
+        use crate::render::{Pixel, RenderTarget};
+
+        if source.width != destination.width || source.height != destination.height {
+            return Err(WgpuComputeError::InvalidDimensions);
+        }
+        let to_linear = |value: u8| {
+            let channel = f32::from(value) / 255.0;
+            if channel <= 0.04045 {
+                channel / 12.92
+            } else {
+                ((channel + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let source_pixels: Vec<PremultipliedRgba> = source
+            .pixels()
+            .iter()
+            .map(|pixel| {
+                let alpha = f32::from(pixel.a) / 255.0;
+                PremultipliedRgba {
+                    r: to_linear(pixel.r) * alpha,
+                    g: to_linear(pixel.g) * alpha,
+                    b: to_linear(pixel.b) * alpha,
+                    a: alpha,
+                }
+            })
+            .collect();
+        let destination_pixels: Vec<PremultipliedRgba> = destination
+            .pixels()
+            .iter()
+            .map(|pixel| {
+                let alpha = f32::from(pixel.a) / 255.0;
+                PremultipliedRgba {
+                    r: to_linear(pixel.r) * alpha,
+                    g: to_linear(pixel.g) * alpha,
+                    b: to_linear(pixel.b) * alpha,
+                    a: alpha,
+                }
+            })
+            .collect();
+        let output = self.composite(
+            source.width,
+            source.height,
+            &source_pixels,
+            &destination_pixels,
+        )?;
+        let to_srgb8 = |value: f32| {
+            let value = value.clamp(0.0, 1.0);
+            let encoded = if value <= 0.0031308 {
+                value * 12.92
+            } else {
+                1.055 * value.powf(1.0 / 2.4) - 0.055
+            };
+            (encoded * 255.0).round() as u8
+        };
+        let pixels = output
+            .iter()
+            .map(|pixel| {
+                let alpha = pixel.a.clamp(0.0, 1.0);
+                let (red, green, blue) = if alpha <= f32::EPSILON {
+                    (0, 0, 0)
+                } else {
+                    (
+                        to_srgb8(pixel.r / alpha),
+                        to_srgb8(pixel.g / alpha),
+                        to_srgb8(pixel.b / alpha),
+                    )
+                };
+                Pixel {
+                    r: red,
+                    g: green,
+                    b: blue,
+                    a: (alpha * 255.0).round() as u8,
+                }
+            })
+            .collect();
+        RenderTarget::from_pixels(source.width, source.height, pixels)
+            .ok_or(WgpuComputeError::InvalidDimensions)
+    }
+
     /// Composite source over destination on the GPU.
     ///
     /// Inputs and output are linear-light premultiplied RGBA32F. The returned
