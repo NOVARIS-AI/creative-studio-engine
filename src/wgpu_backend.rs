@@ -1,0 +1,265 @@
+//! Optional concrete WebGPU compute backend.
+//!
+//! Enable with the `wgpu-backend` Cargo feature. This executes the WGSL
+//! source-over kernel on a real wgpu adapter and reads the result back.
+//! It is a GPU compositing primitive, not yet a complete GPU scene rasterizer.
+use std::sync::mpsc;
+
+use bytemuck::{cast_slice, Pod, Zeroable};
+use wgpu::util::DeviceExt;
+
+use crate::gpu_compute::{GpuDispatchPlan, PremultipliedRgba};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WgpuComputeError {
+    AdapterUnavailable,
+    DeviceRequestFailed(String),
+    InvalidDimensions,
+    MismatchedInputLength,
+    InvalidPixel,
+    UnsupportedBufferSize,
+    MappingFailed(String),
+    PollFailed,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct Dimensions {
+    width: u32,
+    height: u32,
+}
+
+/// A reusable device, compute pipeline and queue for RGBA source-over compositing.
+pub struct WgpuCompositor {
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    pipeline: wgpu::ComputePipeline,
+    adapter_name: String,
+    max_workgroups_per_axis: u32,
+    max_storage_buffer_binding_size: u64,
+}
+
+impl WgpuCompositor {
+    /// Request a high-performance adapter, falling back to a software adapter if needed.
+    pub async fn new() -> Result<Self, WgpuComputeError> {
+        let instance = wgpu::Instance::default();
+        let options = wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            compatible_surface: None,
+            force_fallback_adapter: false,
+        };
+        let adapter = match instance.request_adapter(&options).await {
+            Some(adapter) => adapter,
+            None => {
+                let fallback = wgpu::RequestAdapterOptions {
+                    force_fallback_adapter: true,
+                    ..options
+                };
+                instance
+                    .request_adapter(&fallback)
+                    .await
+                    .ok_or(WgpuComputeError::AdapterUnavailable)?
+            }
+        };
+        let info = adapter.get_info();
+        let limits = adapter.limits();
+        let (device, queue) = adapter
+            .request_device(
+                &wgpu::DeviceDescriptor {
+                    label: Some("Creative Studio compute device"),
+                    required_features: wgpu::Features::empty(),
+                    required_limits: wgpu::Limits::downlevel_defaults()
+                        .using_resolution(limits.clone()),
+                },
+                None,
+            )
+            .await
+            .map_err(|error| WgpuComputeError::DeviceRequestFailed(error.to_string()))?;
+
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Creative Studio source-over shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/composite.wgsl").into()),
+        });
+        let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Creative Studio source-over pipeline"),
+            layout: None,
+            module: &shader,
+            entry_point: "main",
+        });
+
+        Ok(Self {
+            device,
+            queue,
+            pipeline,
+            adapter_name: format!("{} ({:?})", info.name, info.backend),
+            max_workgroups_per_axis: limits.max_compute_workgroups_per_dimension,
+            max_storage_buffer_binding_size: u64::from(limits.max_storage_buffer_binding_size),
+        })
+    }
+
+    /// Blocking convenience constructor for native applications and tests.
+    pub fn new_blocking() -> Result<Self, WgpuComputeError> {
+        pollster::block_on(Self::new())
+    }
+
+    pub fn adapter_name(&self) -> &str {
+        &self.adapter_name
+    }
+
+    /// Composite source over destination on the GPU.
+    ///
+    /// Inputs and output are linear-light premultiplied RGBA32F. The returned
+    /// vector is read back from GPU memory; no CPU compositing fallback occurs.
+    pub fn composite(
+        &self,
+        width: u32,
+        height: u32,
+        source: &[PremultipliedRgba],
+        destination: &[PremultipliedRgba],
+    ) -> Result<Vec<PremultipliedRgba>, WgpuComputeError> {
+        let plan = GpuDispatchPlan::composite(
+            width,
+            height,
+            self.max_workgroups_per_axis,
+        )
+        .map_err(|_| WgpuComputeError::InvalidDimensions)?;
+        let pixel_count = (u64::from(width) * u64::from(height)) as usize;
+        if source.len() != pixel_count || destination.len() != pixel_count {
+            return Err(WgpuComputeError::MismatchedInputLength);
+        }
+        if source.iter().chain(destination).any(|pixel| !pixel.validate()) {
+            return Err(WgpuComputeError::InvalidPixel);
+        }
+        let byte_size = plan
+            .rgba32f_buffer_bytes()
+            .map_err(|_| WgpuComputeError::UnsupportedBufferSize)?;
+        if byte_size > self.max_storage_buffer_binding_size
+            || byte_size > self.device.limits().max_buffer_size
+        {
+            return Err(WgpuComputeError::UnsupportedBufferSize);
+        }
+
+        let source_values: Vec<[f32; 4]> = source
+            .iter()
+            .map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a])
+            .collect();
+        let destination_values: Vec<[f32; 4]> = destination
+            .iter()
+            .map(|pixel| [pixel.r, pixel.g, pixel.b, pixel.a])
+            .collect();
+
+        let source_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("source pixels"),
+            contents: cast_slice(&source_values),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let destination_buffer =
+            self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("destination and output pixels"),
+                contents: cast_slice(&destination_values),
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            });
+        let dimensions = Dimensions { width, height };
+        let dimensions_buffer = self.device.create_buffer_init(
+            &wgpu::util::BufferInitDescriptor {
+                label: Some("image dimensions"),
+                contents: bytemuck::bytes_of(&dimensions),
+                usage: wgpu::BufferUsages::UNIFORM,
+            },
+        );
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("source-over bind group"),
+            layout: &self.pipeline.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: source_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: destination_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: dimensions_buffer.as_entire_binding(),
+                },
+            ],
+        });
+
+        let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("source-over readback"),
+            size: byte_size,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("source-over command encoder"),
+        });
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("source-over compute pass"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &bind_group, &[]);
+            pass.dispatch_workgroups(plan.workgroups_x, plan.workgroups_y, 1);
+        }
+        encoder.copy_buffer_to_buffer(&destination_buffer, 0, &readback, 0, byte_size);
+        self.queue.submit(Some(encoder.finish()));
+
+        let slice = readback.slice(..);
+        let (sender, receiver) = mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        self.device.poll(wgpu::Maintain::Wait);
+        receiver
+            .recv()
+            .map_err(|_| WgpuComputeError::PollFailed)?
+            .map_err(|error| WgpuComputeError::MappingFailed(error.to_string()))?;
+
+        let mapped = slice.get_mapped_range();
+        let values: &[[f32; 4]] = cast_slice(&mapped);
+        let output = values
+            .iter()
+            .map(|pixel| PremultipliedRgba {
+                r: pixel[0],
+                g: pixel[1],
+                b: pixel[2],
+                a: pixel[3],
+            })
+            .collect();
+        drop(mapped);
+        readback.unmap();
+        Ok(output)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn real_gpu_compositor_matches_cpu_reference_when_adapter_is_available() {
+        let compositor = match WgpuCompositor::new_blocking() {
+            Ok(compositor) => compositor,
+            Err(_) => return,
+        };
+        let source = vec![
+            PremultipliedRgba { r: 0.5, g: 0.0, b: 0.0, a: 0.5 };
+            17 * 9
+        ];
+        let destination = vec![
+            PremultipliedRgba { r: 0.0, g: 0.0, b: 0.25, a: 0.5 };
+            17 * 9
+        ];
+        let output = compositor.composite(17, 9, &source, &destination).unwrap();
+        let expected = source[0].source_over(destination[0]).unwrap();
+        assert_eq!(output.len(), 17 * 9);
+        for pixel in output {
+            assert!((pixel.r - expected.r).abs() < 1e-5);
+            assert!((pixel.b - expected.b).abs() < 1e-5);
+            assert!((pixel.a - expected.a).abs() < 1e-5);
+        }
+    }
+}
