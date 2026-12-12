@@ -1373,7 +1373,7 @@ mod tests {
             math::Vec2,
             render::{render_document, RenderOptions},
         };
-        let mut compositor = match WgpuCompositor::new_blocking() {
+        let compositor = match WgpuCompositor::new_blocking() {
             Ok(compositor) => compositor,
             Err(_) => return,
         };
