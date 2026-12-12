@@ -1317,8 +1317,10 @@ mod tests {
         )
         .unwrap();
         document.objects.push(polygon);
-        let mut options = RenderOptions::default();
-        options.antialias_samples = 4;
+        let mut options = RenderOptions {
+            antialias_samples: 4,
+            ..RenderOptions::default()
+        };
         options.object_gradients.insert(
             ObjectId(1),
             LinearGradient {
