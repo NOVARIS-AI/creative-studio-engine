@@ -520,6 +520,8 @@ mod tests {
             editor.document.get(id).unwrap().world_bounds().unwrap().min,
             Vec2::new(20.0, 20.0)
         );
+        assert!(editor.undo().unwrap());
+        assert!(editor.document.get(id).is_none());
         assert!(!editor.undo().unwrap());
     }
 
@@ -559,7 +561,8 @@ mod tests {
             .unwrap();
         input.pointer_up(&mut editor).unwrap();
         let bounds = editor.document.get(id).unwrap().world_bounds().unwrap();
-        assert_eq!(bounds.max, Vec2::new(80.0, 60.0));
+        assert!((bounds.max.x - 80.0).abs() < 1e-9);
+        assert!((bounds.max.y - 60.0).abs() < 1e-9);
     }
 
     #[test]
