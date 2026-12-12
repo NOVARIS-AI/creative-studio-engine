@@ -53,12 +53,9 @@ pub fn delta_e_2000(a: Lab, b: Lab) -> Option<f64> {
     let sl = 1.0 + 0.015 * (lbar - 50.0).powi(2) / (20.0 + (lbar - 50.0).powi(2)).sqrt();
     let sc = 1.0 + 0.045 * cpbar;
     let sh = 1.0 + 0.015 * cpbar * t;
-    let rt = -2.0
-        * (cpbar.powi(7) / (cpbar.powi(7) + 25.0_f64.powi(7))).sqrt()
-        * (-(((hpbar - 275.0) / 25.0).powi(2))).exp()
-        * (60.0 * (-((hpbar - 275.0) / 25.0).powi(2)).exp())
-            .to_radians()
-            .sin();
+    let delta_theta = 30.0 * (-(((hpbar - 275.0) / 25.0).powi(2))).exp();
+    let rc = 2.0 * (cpbar.powi(7) / (cpbar.powi(7) + 25.0_f64.powi(7))).sqrt();
+    let rt = -rc * (2.0 * delta_theta).to_radians().sin();
     let x = dl / sl;
     let y = dc / sc;
     let z = d_h / sh;
