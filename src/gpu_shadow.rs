@@ -133,6 +133,14 @@ impl GpuShadowCompositor {
         {
             return Err("render target exceeds GPU storage-buffer limits".into());
         }
+        let to_linear = |value: f64| {
+            let channel = value.clamp(0.0, 1.0) as f32;
+            if channel <= 0.04045 {
+                channel / 12.92
+            } else {
+                ((channel + 0.055) / 1.055).powf(2.4)
+            }
+        };
         let convert = |target: &RenderTarget| -> Vec<[f32; 4]> {
             target
                 .pixels()
