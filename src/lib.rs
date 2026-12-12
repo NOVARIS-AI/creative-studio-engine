@@ -13,6 +13,7 @@ pub mod geometry;
 pub mod geometry_robust;
 pub mod image_2d;
 pub mod image_math;
+pub mod interaction;
 pub mod math;
 pub mod numerics;
 pub mod optimisation;
