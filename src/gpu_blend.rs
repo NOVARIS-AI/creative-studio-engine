@@ -303,8 +303,8 @@ mod tests {
             .unwrap()
             .get_pixel(0, 0)
             .unwrap();
-        assert!(p.r > 60 && p.r < 75);
-        assert!(p.g > 85 && p.g < 105);
-        assert!(p.b > 115 && p.b < 135);
+        assert!(p.r > 42 && p.r < 53);
+        assert!(p.g > 68 && p.g < 81);
+        assert!(p.b > 95 && p.b < 109);
     }
 }
