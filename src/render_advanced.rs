@@ -135,6 +135,9 @@ pub fn point_segment_distance(point: Vec2, a: Vec2, b: Vec2) -> f64 {
 }
 
 pub fn blend(source: Rgba, destination: Rgba, mode: BlendMode) -> Rgba {
+    if mode == BlendMode::Normal {
+        return source.source_over(destination).unwrap_or(destination);
+    }
     let blend_channel = |s: f64, d: f64| match mode {
         BlendMode::Normal => s,
         BlendMode::Multiply => s * d,
