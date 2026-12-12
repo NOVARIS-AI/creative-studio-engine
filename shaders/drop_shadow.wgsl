@@ -35,9 +35,9 @@ fn horizontal(@builtin(global_invocation_id) id: vec3<u32>) {
     horizontal_mask.values[id.y * params.width + id.x] = sum / max(total, 1e-8);
 }
 
-@group(1) @binding(0) var<storage, read> horizontal_input: ScalarBuffer;
-@group(1) @binding(1) var<storage, read_write> blurred_mask: ScalarBuffer;
-@group(1) @binding(2) var<uniform> vertical_params: ShadowParams;
+@group(0) @binding(3) var<storage, read> horizontal_input: ScalarBuffer;
+@group(0) @binding(4) var<storage, read_write> blurred_mask: ScalarBuffer;
+@group(0) @binding(5) var<uniform> vertical_params: ShadowParams;
 
 @compute @workgroup_size(8, 8, 1)
 fn vertical(@builtin(global_invocation_id) id: vec3<u32>) {
@@ -57,11 +57,11 @@ fn vertical(@builtin(global_invocation_id) id: vec3<u32>) {
     blurred_mask.values[id.y * vertical_params.width + id.x] = sum / max(total, 1e-8);
 }
 
-@group(2) @binding(0) var<storage, read> foreground_pixels: PixelBuffer;
-@group(2) @binding(1) var<storage, read> destination_pixels: PixelBuffer;
-@group(2) @binding(2) var<storage, read> shadow_mask: ScalarBuffer;
-@group(2) @binding(3) var<storage, read_write> output_pixels: PixelBuffer;
-@group(2) @binding(4) var<uniform> composite_params: ShadowParams;
+@group(0) @binding(6) var<storage, read> foreground_pixels: PixelBuffer;
+@group(0) @binding(7) var<storage, read> destination_pixels: PixelBuffer;
+@group(0) @binding(8) var<storage, read> shadow_mask: ScalarBuffer;
+@group(0) @binding(9) var<storage, read_write> output_pixels: PixelBuffer;
+@group(0) @binding(10) var<uniform> composite_params: ShadowParams;
 
 @compute @workgroup_size(8, 8, 1)
 fn composite(@builtin(global_invocation_id) id: vec3<u32>) {
