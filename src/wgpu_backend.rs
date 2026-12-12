@@ -879,12 +879,10 @@ impl WgpuCompositor {
         if sigma <= 0.0001 {
             return Ok(source.clone());
         }
-        let plan = GpuDispatchPlan::composite(
-            source.width,
-            source.height,
-            self.max_workgroups_per_axis,
-        )
-        .map_err(|_| WgpuComputeError::InvalidDimensions)?;
+
+        let plan =
+            GpuDispatchPlan::composite(source.width, source.height, self.max_workgroups_per_axis)
+                .map_err(|_| WgpuComputeError::InvalidDimensions)?;
         let byte_size = plan
             .rgba32f_buffer_bytes()
             .map_err(|_| WgpuComputeError::UnsupportedBufferSize)?;
@@ -896,23 +894,32 @@ impl WgpuCompositor {
 
         let decode = |value: u8| {
             let value = f32::from(value) / 255.0;
-            if value <= 0.04045 { value / 12.92 }
-            else { ((value + 0.055) / 1.055).powf(2.4) }
+            if value <= 0.04045 {
+                value / 12.92
+            } else {
+                ((value + 0.055) / 1.055).powf(2.4)
+            }
         };
-        let input: Vec<[f32; 4]> = source.pixels().iter().map(|pixel| {
-            let alpha = f32::from(pixel.a) / 255.0;
-            [
-                decode(pixel.r) * alpha,
-                decode(pixel.g) * alpha,
-                decode(pixel.b) * alpha,
-                alpha,
-            ]
-        }).collect();
-        let input_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Gaussian blur input"),
-            contents: cast_slice(&input),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let input: Vec<[f32; 4]> = source
+            .pixels()
+            .iter()
+            .map(|pixel| {
+                let alpha = f32::from(pixel.a) / 255.0;
+                [
+                    decode(pixel.r) * alpha,
+                    decode(pixel.g) * alpha,
+                    decode(pixel.b) * alpha,
+                    alpha,
+                ]
+            })
+            .collect();
+        let input_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Gaussian blur input"),
+                contents: cast_slice(&input),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
         let intermediate_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Gaussian blur horizontal intermediate"),
             size: byte_size,
@@ -925,20 +932,20 @@ impl WgpuCompositor {
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
-        let radius = (sigma * 3.0).ceil().clamp(1.0, 24.0) as u32;
+
         let dimensions = BlurDimensions {
             width: source.width,
             height: source.height,
-            radius,
+            radius: (sigma * 3.0).ceil().clamp(1.0, 24.0) as u32,
             axis: 0,
             sigma,
             padding: [0; 3],
         };
-        let layout = self.blur_pipeline.get_bind_group_layout(0);
         let vertical_dimensions = BlurDimensions {
             axis: 1,
             ..dimensions
         };
+        let layout = self.blur_pipeline.get_bind_group_layout(0);
         let horizontal_dimensions_buffer =
             self.device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -995,9 +1002,12 @@ impl WgpuCompositor {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("Gaussian blur command encoder"),
-        });
+
+        let mut encoder =
+            self.device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("Gaussian blur command encoder"),
+                });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("Gaussian blur horizontal pass"),
@@ -1018,26 +1028,50 @@ impl WgpuCompositor {
         }
         encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, byte_size);
         self.queue.submit(Some(encoder.finish()));
+
         let slice = readback.slice(..);
         let (sender, receiver) = mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
         self.device.poll(wgpu::Maintain::Wait);
-        receiver.recv().map_err(|_| WgpuComputeError::PollFailed)?
+        receiver
+            .recv()
+            .map_err(|_| WgpuComputeError::PollFailed)?
             .map_err(|error| WgpuComputeError::MappingFailed(error.to_string()))?;
+
         let mapped = slice.get_mapped_range();
         let values: &[[f32; 4]] = cast_slice(&mapped);
         let encode = |value: f32| {
             let value = value.clamp(0.0, 1.0);
-            let encoded = if value <= 0.0031308 { value * 12.92 }
-                else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
+            let encoded = if value <= 0.0031308 {
+                value * 12.92
+            } else {
+                1.055 * value.powf(1.0 / 2.4) - 0.055
+            };
             (encoded * 255.0).round() as u8
         };
-        let pixels = values.iter().map(|value| {
-            let alpha = value[3].clamp(0.0, 1.0);
-            let (r, g, b) = if alpha <= f32::EPSILON { (0, 0, 0) }
-                else { (encode(value[0] / alpha), encode(value[1] / alpha), encode(value[2] / alpha)) };
-            Pixel { r, g, b, a: (alpha * 255.0).round() as u8 }
-        }).collect();
+        let pixels = values
+            .iter()
+            .map(|value| {
+                let alpha = value[3].clamp(0.0, 1.0);
+                let (r, g, b) = if alpha <= f32::EPSILON {
+                    (0, 0, 0)
+                } else {
+                    (
+                        encode(value[0] / alpha),
+                        encode(value[1] / alpha),
+                        encode(value[2] / alpha),
+                    )
+                };
+                Pixel {
+                    r,
+                    g,
+                    b,
+                    a: (alpha * 255.0).round() as u8,
+                }
+            })
+            .collect();
         drop(mapped);
         readback.unmap();
         RenderTarget::from_pixels(source.width, source.height, pixels)
@@ -1611,6 +1645,7 @@ mod tests {
     #[test]
     fn gpu_gaussian_blur_preserves_identity_and_softens_edges() {
         use crate::render::{Pixel, RenderTarget};
+
         let compositor = match WgpuCompositor::new_blocking() {
             Ok(compositor) => compositor,
             Err(_) => return,
@@ -1618,26 +1653,51 @@ mod tests {
         let source = RenderTarget::from_pixels(
             9,
             9,
-            (0..81).map(|index| {
-                if index == 40 {
-                    Pixel { r: 255, g: 255, b: 255, a: 255 }
-                } else {
-                    Pixel { r: 0, g: 0, b: 0, a: 255 }
-                }
-            }).collect(),
-        ).unwrap();
-        assert_eq!(compositor.gaussian_blur_render_target(&source, 0.0).unwrap(), source);
+            (0..81)
+                .map(|index| {
+                    if index == 40 {
+                        Pixel {
+                            r: 255,
+                            g: 255,
+                            b: 255,
+                            a: 255,
+                        }
+                    } else {
+                        Pixel {
+                            r: 0,
+                            g: 0,
+                            b: 0,
+                            a: 255,
+                        }
+                    }
+                })
+                .collect(),
+        )
+        .unwrap();
+        assert_eq!(
+            compositor
+                .gaussian_blur_render_target(&source, 0.0)
+                .unwrap(),
+            source
+        );
         assert_eq!(
             compositor.gaussian_blur_render_target(&source, f32::NAN),
             Err(WgpuComputeError::InvalidShape)
         );
-        let blurred = compositor.gaussian_blur_render_target(&source, 1.5).unwrap();
+        let blurred = compositor
+            .gaussian_blur_render_target(&source, 1.5)
+            .unwrap();
         let centre = blurred.get_pixel(4, 4).unwrap();
         let neighbour = blurred.get_pixel(4, 3).unwrap();
-        assert!(centre.r > neighbour.r, "blur should retain a brighter centre");
-        assert!(neighbour.r > 0, "blur should spread energy to adjacent pixels");
+        assert!(
+            centre.r > neighbour.r,
+            "blur should retain a brighter centre"
+        );
+        assert!(
+            neighbour.r > 0,
+            "blur should spread energy to adjacent pixels"
+        );
         assert_eq!(blurred.get_pixel(0, 0).unwrap().a, 255);
     }
-
 
 }
