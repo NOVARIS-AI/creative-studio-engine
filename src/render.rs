@@ -137,8 +137,8 @@ impl LinearGradient {
     fn sample(&self, point: Vec2) -> Rgba {
         let axis = self.end - self.start;
         let relative = point - self.start;
-        let t = ((relative.x * axis.x + relative.y * axis.y) / axis.length_squared())
-            .clamp(0.0, 1.0);
+        let t =
+            ((relative.x * axis.x + relative.y * axis.y) / axis.length_squared()).clamp(0.0, 1.0);
         let upper = self.stops.partition_point(|stop| stop.position < t);
         if upper == 0 {
             return self.stops[0].color;
@@ -149,7 +149,11 @@ impl LinearGradient {
         let left = self.stops[upper - 1];
         let right = self.stops[upper];
         let span = right.position - left.position;
-        let amount = if span <= f64::EPSILON { 1.0 } else { (t - left.position) / span };
+        let amount = if span <= f64::EPSILON {
+            1.0
+        } else {
+            (t - left.position) / span
+        };
         Rgba {
             r: left.color.r + (right.color.r - left.color.r) * amount,
             g: left.color.g + (right.color.g - left.color.g) * amount,
@@ -214,7 +218,10 @@ pub fn render_document(
             .object_styles
             .values()
             .any(|style| !valid_color(style.fill))
-        || options.object_gradients.values().any(|gradient| !gradient.validate())
+        || options
+            .object_gradients
+            .values()
+            .any(|gradient| !gradient.validate())
     {
         return Err(RenderError::InvalidColour);
     }
@@ -230,7 +237,14 @@ pub fn render_document(
             .get(&object.id)
             .unwrap_or(&options.default_style);
         let gradient = options.object_gradients.get(&object.id);
-        rasterize_object(&mut target, object, style.fill, gradient, object.opacity, options.antialias_samples);
+        rasterize_object(
+            &mut target,
+            object,
+            style.fill,
+            gradient,
+            object.opacity,
+            options.antialias_samples,
+        );
     }
     Ok(target)
 }
@@ -243,19 +257,30 @@ fn rasterize_object(
     opacity: f64,
     samples: u8,
 ) {
-    let Some(bounds) = object.world_bounds() else { return; };
-    let Some(inverse) = inverse_affine(object.transform) else { return; };
+    let Some(bounds) = object.world_bounds() else {
+        return;
+    };
+    let Some(inverse) = inverse_affine(object.transform) else {
+        return;
+    };
 
     let min_x = bounds.min.x.floor().max(0.0).min(f64::from(target.width)) as u32;
     let min_y = bounds.min.y.floor().max(0.0).min(f64::from(target.height)) as u32;
     let max_x = bounds.max.x.ceil().max(0.0).min(f64::from(target.width)) as u32;
     let max_y = bounds.max.y.ceil().max(0.0).min(f64::from(target.height)) as u32;
-    if min_x >= max_x || min_y >= max_y { return; }
+    if min_x >= max_x || min_y >= max_y {
+        return;
+    }
 
     let count = f64::from(samples) * f64::from(samples);
     for y in min_y..max_y {
         for x in min_x..max_x {
-            let mut accumulated = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+            let mut accumulated = Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            };
             for sy in 0..samples {
                 for sx in 0..samples {
                     let world = Vec2::new(
@@ -450,14 +475,23 @@ mod tests {
             1.0,
         );
         let mut options = RenderOptions::default();
-        options.object_gradients.insert(id, LinearGradient {
-            start: Vec2::new(0.0, 0.0),
-            end: Vec2::new(8.0, 0.0),
-            stops: vec![
-                GradientStop { position: 0.0, color: rgba(1.0, 0.0, 0.0, 1.0) },
-                GradientStop { position: 1.0, color: rgba(0.0, 0.0, 1.0, 1.0) },
-            ],
-        });
+        options.object_gradients.insert(
+            id,
+            LinearGradient {
+                start: Vec2::new(0.0, 0.0),
+                end: Vec2::new(8.0, 0.0),
+                stops: vec![
+                    GradientStop {
+                        position: 0.0,
+                        color: rgba(1.0, 0.0, 0.0, 1.0),
+                    },
+                    GradientStop {
+                        position: 1.0,
+                        color: rgba(0.0, 0.0, 1.0, 1.0),
+                    },
+                ],
+            },
+        );
         let image = render_document(&state.document, &options).unwrap();
         let left = image.get_pixel(0, 0).unwrap();
         let right = image.get_pixel(7, 0).unwrap();
@@ -478,7 +512,9 @@ mod tests {
             1.0,
         );
         let mut options = RenderOptions::default();
-        options.object_styles.insert(id, RenderStyle::solid(rgba(0.0, 0.0, 0.0, 1.0)));
+        options
+            .object_styles
+            .insert(id, RenderStyle::solid(rgba(0.0, 0.0, 0.0, 1.0)));
         options.antialias_samples = 4;
         let image = render_document(&state.document, &options).unwrap();
         assert!(image.get_pixel(0, 0).unwrap().r < 255);
@@ -490,7 +526,10 @@ mod tests {
         let state = EditorState::new(Document::new(2, 2).unwrap());
         let mut options = RenderOptions::default();
         options.antialias_samples = 3;
-        assert_eq!(render_document(&state.document, &options), Err(RenderError::InvalidColour));
+        assert_eq!(
+            render_document(&state.document, &options),
+            Err(RenderError::InvalidColour)
+        );
     }
 
     #[test]
