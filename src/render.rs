@@ -491,7 +491,7 @@ fn on_stroke(geometry: &Geometry, point: Vec2, width: f64) -> bool {
 }
 
 fn rasterize_bezier_path(target: &mut RenderTarget, path: &BezierPath) {
-    let points = path.flatten(32);
+    let points = crate::adaptive_stroke::flatten_path(path, 0.35, 12);
     if points.len() < 2 {
         return;
     }
@@ -515,9 +515,15 @@ fn rasterize_bezier_path(target: &mut RenderTarget, path: &BezierPath) {
     for y in min_y..max_y {
         for x in min_x..max_x {
             let p = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
-            let hit = points
-                .windows(2)
-                .any(|pair| render_advanced::point_segment_distance(p, pair[0], pair[1]) <= half);
+            let hit = crate::adaptive_stroke::stroke_contains(
+                p,
+                &points,
+                path.closed,
+                path.stroke.width,
+                path.stroke.cap,
+                path.stroke.join,
+                4.0,
+            );
             if hit {
                 target.blend_pixel(x, y, path.stroke.color, BlendMode::Normal);
             }
