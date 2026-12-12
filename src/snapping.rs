@@ -18,7 +18,7 @@ impl SnapSettings {
   if !p.is_finite() || !self.tolerance.is_finite() || self.tolerance<0.0{return None;}
   if !self.enabled{return Some(SnapResult{point:p,snapped_x:false,snapped_y:false});}
   let mut out=p;let mut sx=false;let mut sy=false;
-  let mut choose=|value:f64,guides:&[f64],grid:Option<f64>|->Option<(f64,bool)>{
+  let choose=|value:f64,guides:&[f64],grid:Option<f64>|->Option<(f64,bool)>{
    let mut best=(value,self.tolerance);
    for g in guides.iter().copied().filter(|v|v.is_finite()){
     let d=(g-value).abs();if d<=best.1{best=(g,d);}
