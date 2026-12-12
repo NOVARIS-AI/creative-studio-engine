@@ -209,3 +209,51 @@ impl EditorState {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn rect_object(id:u64,x:f64)->GraphicObject {
+        GraphicObject::new(ObjectId(id),format!("Rectangle {id}"),
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::new(x,0.0),Vec2::new(10.0,10.0)).unwrap())).unwrap()
+    }
+    #[test]
+    fn hit_testing_respects_transform_and_topmost_order() {
+        let mut d=Document::new(100,100).unwrap();
+        let a=rect_object(1,0.0);let b=rect_object(2,0.0);
+        d.apply(EditCommand::Add(a)).unwrap();d.apply(EditCommand::Add(b)).unwrap();
+        assert_eq!(d.hit_test(Vec2::new(5.0,5.0)),Some(ObjectId(2)));
+        d.apply(EditCommand::Transform{id:ObjectId(2),transform:Mat3::translation(20.0,0.0)}).unwrap();
+        assert_eq!(d.hit_test(Vec2::new(5.0,5.0)),Some(ObjectId(1)));
+        assert_eq!(d.hit_test(Vec2::new(25.0,5.0)),Some(ObjectId(2)));
+    }
+    #[test]
+    fn undo_redo_restores_object_transform() {
+        let mut d=Document::new(100,100).unwrap();let object=rect_object(1,0.0);
+        let id=object.id;let mut state=EditorState::new(d);
+        state.execute(EditCommand::Add(object)).unwrap();
+        state.execute(EditCommand::Transform{id,transform:Mat3::translation(12.0,4.0)}).unwrap();
+        assert_eq!(state.document.get(id).unwrap().world_bounds().unwrap().min,Vec2::new(12.0,4.0));
+        assert!(state.undo().unwrap());
+        assert_eq!(state.document.get(id).unwrap().world_bounds().unwrap().min,Vec2::ZERO);
+        assert!(state.redo().unwrap());
+        assert_eq!(state.document.get(id).unwrap().world_bounds().unwrap().min,Vec2::new(12.0,4.0));
+    }
+    #[test]
+    fn selection_transform_is_atomic_when_one_object_is_locked() {
+        let mut d=Document::new(100,100).unwrap();
+        let a=rect_object(1,0.0);let b=rect_object(2,20.0);
+        d.apply(EditCommand::Add(a)).unwrap();d.apply(EditCommand::Add(b)).unwrap();
+        d.get_mut(ObjectId(2)).unwrap().locked=true;
+        let mut state=EditorState::new(d);state.select(vec![ObjectId(1),ObjectId(2)]);
+        assert_eq!(state.transform_selection(Mat3::translation(5.0,0.0)),Err(EditError::LockedObject));
+        assert_eq!(state.document.get(ObjectId(1)).unwrap().world_bounds().unwrap().min,Vec2::ZERO);
+    }
+    #[test]
+    fn ellipse_hit_testing_uses_ellipse_not_its_bounding_box() {
+        let geometry=Geometry::Ellipse(Rect::from_origin_size(Vec2::ZERO,Vec2::new(20.0,10.0)).unwrap());
+        let object=GraphicObject::new(ObjectId(1),"Ellipse",geometry).unwrap();
+        assert!(object.hit_test(Vec2::new(10.0,5.0)));
+        assert!(!object.hit_test(Vec2::new(0.0,0.0)));
+    }
+}
