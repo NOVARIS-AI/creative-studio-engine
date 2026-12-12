@@ -173,6 +173,17 @@ struct ShapeDimensions {
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
+struct BlurDimensions {
+    width: u32,
+    height: u32,
+    radius: u32,
+    axis: u32,
+    sigma: f32,
+    padding: [u32; 3],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
 struct Dimensions {
     width: u32,
     height: u32,
@@ -229,6 +240,7 @@ pub struct WgpuCompositor {
     pipeline: wgpu::ComputePipeline,
     shape_pipeline: wgpu::ComputePipeline,
     triangle_pipeline: wgpu::ComputePipeline,
+    blur_pipeline: wgpu::ComputePipeline,
     adapter_name: String,
     max_workgroups_per_axis: u32,
     max_storage_buffer_binding_size: u64,
@@ -371,6 +383,16 @@ impl WgpuCompositor {
             module: &triangle_shader,
             entry_point: "main",
         });
+        let blur_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Creative Studio separable Gaussian blur shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/gaussian_blur.wgsl").into()),
+        });
+        let blur_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Creative Studio separable Gaussian blur pipeline"),
+            layout: None,
+            module: &blur_shader,
+            entry_point: "main",
+        });
         let device_limits = device.limits();
 
         Ok(Self {
@@ -379,6 +401,7 @@ impl WgpuCompositor {
             pipeline,
             shape_pipeline,
             triangle_pipeline,
+            blur_pipeline,
             adapter_name: format!("{} ({:?})", info.name, info.backend),
             max_workgroups_per_axis: device_limits.max_compute_workgroups_per_dimension,
             max_storage_buffer_binding_size: u64::from(
@@ -835,6 +858,151 @@ impl WgpuCompositor {
         drop(mapped);
         readback.unmap();
         RenderTarget::from_pixels(width, height, result).ok_or(WgpuComputeError::InvalidDimensions)
+    }
+
+    /// Apply a separable Gaussian blur to a render target on the GPU.
+    ///
+    /// Input/output pixels use straight-alpha sRGB8 at the API boundary. The
+    /// compute passes operate on linear-light premultiplied RGBA32F, avoiding
+    /// colour fringes around transparent edges. Sigma is expressed in pixels
+    /// and limited to 8 to keep the bounded kernel predictable.
+    pub fn gaussian_blur_render_target(
+        &self,
+        source: &crate::render::RenderTarget,
+        sigma: f32,
+    ) -> Result<crate::render::RenderTarget, WgpuComputeError> {
+        use crate::render::{Pixel, RenderTarget};
+
+        if !sigma.is_finite() || !(0.0..=8.0).contains(&sigma) {
+            return Err(WgpuComputeError::InvalidShape);
+        }
+        if sigma <= 0.0001 {
+            return Ok(source.clone());
+        }
+        let plan = GpuDispatchPlan::composite(
+            source.width,
+            source.height,
+            self.max_workgroups_per_axis,
+        )
+        .map_err(|_| WgpuComputeError::InvalidDimensions)?;
+        let byte_size = plan
+            .rgba32f_buffer_bytes()
+            .map_err(|_| WgpuComputeError::UnsupportedBufferSize)?;
+        if byte_size > self.max_storage_buffer_binding_size
+            || byte_size > self.device.limits().max_buffer_size
+        {
+            return Err(WgpuComputeError::UnsupportedBufferSize);
+        }
+
+        let decode = |value: u8| {
+            let value = f32::from(value) / 255.0;
+            if value <= 0.04045 { value / 12.92 }
+            else { ((value + 0.055) / 1.055).powf(2.4) }
+        };
+        let input: Vec<[f32; 4]> = source.pixels().iter().map(|pixel| {
+            let alpha = f32::from(pixel.a) / 255.0;
+            [
+                decode(pixel.r) * alpha,
+                decode(pixel.g) * alpha,
+                decode(pixel.b) * alpha,
+                alpha,
+            ]
+        }).collect();
+        let input_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Gaussian blur input"),
+            contents: cast_slice(&input),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let intermediate_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Gaussian blur horizontal intermediate"),
+            size: byte_size,
+            usage: wgpu::BufferUsages::STORAGE,
+            mapped_at_creation: false,
+        });
+        let output_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Gaussian blur vertical output"),
+            size: byte_size,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let radius = (sigma * 3.0).ceil().clamp(1.0, 24.0) as u32;
+        let dimensions = BlurDimensions {
+            width: source.width,
+            height: source.height,
+            radius,
+            axis: 0,
+            sigma,
+            padding: [0; 3],
+        };
+        let layout = self.blur_pipeline.get_bind_group_layout(0);
+        let vertical_dimensions = BlurDimensions { axis: 1, ..dimensions };
+        let horizontal_dimensions_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("Gaussian blur horizontal dimensions"),
+            contents: bytemuck::bytes_of(&dimensions),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let horizontal_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("Gaussian blur horizontal immutable bind group"),
+            layout: &layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: input_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: intermediate_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: horizontal_dimensions_buffer.as_entire_binding() },
+            ],
+        });
+        let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("Gaussian blur readback"),
+            size: byte_size,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("Gaussian blur command encoder"),
+        });
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("Gaussian blur horizontal pass"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(&self.blur_pipeline);
+            pass.set_bind_group(0, &horizontal_group, &[]);
+            pass.dispatch_workgroups(plan.workgroups_x, plan.workgroups_y, 1);
+        }
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("Gaussian blur vertical pass"),
+                timestamp_writes: None,
+            });
+            pass.set_pipeline(&self.blur_pipeline);
+            pass.set_bind_group(0, &vertical_group, &[]);
+            pass.dispatch_workgroups(plan.workgroups_x, plan.workgroups_y, 1);
+        }
+        encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, byte_size);
+        self.queue.submit(Some(encoder.finish()));
+        let slice = readback.slice(..);
+        let (sender, receiver) = mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
+        self.device.poll(wgpu::Maintain::Wait);
+        receiver.recv().map_err(|_| WgpuComputeError::PollFailed)?
+            .map_err(|error| WgpuComputeError::MappingFailed(error.to_string()))?;
+        let mapped = slice.get_mapped_range();
+        let values: &[[f32; 4]] = cast_slice(&mapped);
+        let encode = |value: f32| {
+            let value = value.clamp(0.0, 1.0);
+            let encoded = if value <= 0.0031308 { value * 12.92 }
+                else { 1.055 * value.powf(1.0 / 2.4) - 0.055 };
+            (encoded * 255.0).round() as u8
+        };
+        let pixels = values.iter().map(|value| {
+            let alpha = value[3].clamp(0.0, 1.0);
+            let (r, g, b) = if alpha <= f32::EPSILON { (0, 0, 0) }
+                else { (encode(value[0] / alpha), encode(value[1] / alpha), encode(value[2] / alpha)) };
+            Pixel { r, g, b, a: (alpha * 255.0).round() as u8 }
+        }).collect();
+        drop(mapped);
+        readback.unmap();
+        RenderTarget::from_pixels(source.width, source.height, pixels)
+            .ok_or(WgpuComputeError::InvalidDimensions)
     }
 
     /// Convert the engine's basic document geometry to GPU triangles and render it.
