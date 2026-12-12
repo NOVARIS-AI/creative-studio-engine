@@ -352,7 +352,7 @@ fn handle_points(bounds: Rect) -> [(ResizeHandle, Vec2); 8] {
 }
 
 fn resize_delta(
-    _start: Vec2,
+    start: Vec2,
     current: Vec2,
     handle: ResizeHandle,
     bounds: Rect,
@@ -385,6 +385,9 @@ fn resize_delta(
             Vec2::new(bounds.min.x, (bounds.min.y + bounds.max.y) * 0.5),
         ),
     };
+    // Preserve the pointer's original offset from the handle to avoid a jump
+    // when the user presses near (rather than exactly on) the handle centre.
+    let current = current + (moving - start);
     let mut sx = 1.0;
     let mut sy = 1.0;
     if matches!(
@@ -537,6 +540,20 @@ mod tests {
         input.pointer_up(&mut editor).unwrap();
         let bounds = editor.document.get(id).unwrap().world_bounds().unwrap();
         assert_eq!(bounds.max, Vec2::new(80.0, 70.0));
+    }
+
+    #[test]
+    fn resize_preserves_pointer_offset_from_handle_centre() {
+        let (mut editor, id) = state();
+        let mut input = CanvasInteraction::default();
+        input.pointer_down(&mut editor, Vec2::new(30.0, 30.0), false).unwrap();
+        input.pointer_up(&mut editor).unwrap();
+        // Start four pixels inside and three pixels above the south-east handle.
+        input.pointer_down(&mut editor, Vec2::new(56.0, 53.0), false).unwrap();
+        input.pointer_move(&mut editor, Vec2::new(76.0, 63.0)).unwrap();
+        input.pointer_up(&mut editor).unwrap();
+        let bounds = editor.document.get(id).unwrap().world_bounds().unwrap();
+        assert_eq!(bounds.max, Vec2::new(80.0, 60.0));
     }
 
     #[test]
