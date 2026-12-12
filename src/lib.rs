@@ -18,6 +18,7 @@ pub mod numerics;
 pub mod optimisation;
 pub mod polygon;
 pub mod projective;
+pub mod render;
 pub mod snapping;
 pub mod spatial;
 pub mod typography_math;
