@@ -32,10 +32,29 @@ RGBA inputs, dispatches the WGSL kernel, and reads the RGBA32F result back.
     cargo test --all-targets --all-features
     cargo run --features wgpu-backend --example gpu_composite
 
-The current GPU implementation accelerates the RGBA compositing primitive only.
-The document's shape rasterization, gradients, strokes, shadows, blur and other
-scene operations still use the deterministic CPU renderer. A complete GPU scene
-renderer and platform surface presentation remain future work.
+The backend now also includes a first GPU-native primitive rasterizer for
+axis-aligned rectangles and ellipses. It composites ordered shapes in linear-light,
+premultiplied RGBA, initializes from a supplied background, and reads the result
+back into the engine's `RenderTarget`.
+
+Example API (inside a program built with `wgpu-backend`):
+
+    let gpu = WgpuCompositor::new_blocking()?;
+    let frame = gpu.rasterize_primitives(
+        640,
+        480,
+        Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+        &[
+            GpuPrimitive::rectangle([40.0, 40.0, 300.0, 220.0], [0.1, 0.4, 0.9, 1.0]),
+            GpuPrimitive::ellipse([180.0, 100.0, 420.0, 340.0], [0.9, 0.2, 0.3, 0.8]),
+        ],
+    )?;
+
+This is deliberately a first scene-rasterization slice, not a full GPU renderer.
+It currently supports axis-aligned rectangles and ellipses; affine transforms,
+polygons, paths, strokes, gradients, shadows, blur, text/image resources and
+frontend surface presentation still need dedicated GPU pipelines. The CPU renderer
+remains the complete reference path for those features.
 
 ## Development
 
