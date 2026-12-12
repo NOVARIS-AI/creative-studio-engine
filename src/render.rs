@@ -105,11 +105,69 @@ impl RenderStyle {
     }
 }
 
+/// A colour stop in a local-space linear gradient. Positions are in [0, 1].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GradientStop {
+    pub position: f64,
+    pub color: Rgba,
+}
+
+/// Linear gradient evaluated in the object's local coordinate system.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LinearGradient {
+    pub start: Vec2,
+    pub end: Vec2,
+    pub stops: Vec<GradientStop>,
+}
+
+impl LinearGradient {
+    pub fn validate(&self) -> bool {
+        self.start.is_finite()
+            && self.end.is_finite()
+            && (self.end - self.start).length_squared() > 1e-18
+            && self.stops.len() >= 2
+            && self.stops.iter().all(|stop| {
+                stop.position.is_finite()
+                    && (0.0..=1.0).contains(&stop.position)
+                    && valid_color(stop.color)
+            })
+            && self.stops.windows(2).all(|pair| pair[0].position <= pair[1].position)
+    }
+
+    fn sample(&self, point: Vec2) -> Rgba {
+        let axis = self.end - self.start;
+        let relative = point - self.start;
+        let t = ((relative.x * axis.x + relative.y * axis.y) / axis.length_squared())
+            .clamp(0.0, 1.0);
+        let upper = self.stops.partition_point(|stop| stop.position < t);
+        if upper == 0 {
+            return self.stops[0].color;
+        }
+        if upper >= self.stops.len() {
+            return self.stops[self.stops.len() - 1].color;
+        }
+        let left = self.stops[upper - 1];
+        let right = self.stops[upper];
+        let span = right.position - left.position;
+        let amount = if span <= f64::EPSILON { 1.0 } else { (t - left.position) / span };
+        Rgba {
+            r: left.color.r + (right.color.r - left.color.r) * amount,
+            g: left.color.g + (right.color.g - left.color.g) * amount,
+            b: left.color.b + (right.color.b - left.color.b) * amount,
+            a: left.color.a + (right.color.a - left.color.a) * amount,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RenderOptions {
     pub background: Rgba,
     pub default_style: RenderStyle,
     pub object_styles: HashMap<ObjectId, RenderStyle>,
+    /// Optional per-object local-space gradients; these override that object's solid fill.
+    pub object_gradients: HashMap<ObjectId, LinearGradient>,
+    /// Samples per axis: 1 (off), 2, 4, or 8.
+    pub antialias_samples: u8,
 }
 
 impl Default for RenderOptions {
@@ -128,6 +186,8 @@ impl Default for RenderOptions {
                 a: 1.0,
             }),
             object_styles: HashMap::new(),
+            object_gradients: HashMap::new(),
+            antialias_samples: 1,
         }
     }
 }
@@ -147,12 +207,14 @@ pub fn render_document(
     if !document.validate() {
         return Err(RenderError::InvalidDocument);
     }
-    if !valid_color(options.background)
+    if !matches!(options.antialias_samples, 1 | 2 | 4 | 8)
+        || !valid_color(options.background)
         || !valid_color(options.default_style.fill)
         || options
             .object_styles
             .values()
             .any(|style| !valid_color(style.fill))
+        || options.object_gradients.values().any(|gradient| !gradient.validate())
     {
         return Err(RenderError::InvalidColour);
     }
@@ -167,36 +229,56 @@ pub fn render_document(
             .object_styles
             .get(&object.id)
             .unwrap_or(&options.default_style);
-        rasterize_object(&mut target, object, style.fill, object.opacity);
+        let gradient = options.object_gradients.get(&object.id);
+        rasterize_object(&mut target, object, style.fill, gradient, object.opacity, options.antialias_samples);
     }
     Ok(target)
 }
 
-fn rasterize_object(target: &mut RenderTarget, object: &GraphicObject, fill: Rgba, opacity: f64) {
-    let Some(bounds) = object.world_bounds() else {
-        return;
-    };
-    let Some(inverse) = inverse_affine(object.transform) else {
-        return;
-    };
+fn rasterize_object(
+    target: &mut RenderTarget,
+    object: &GraphicObject,
+    fill: Rgba,
+    gradient: Option<&LinearGradient>,
+    opacity: f64,
+    samples: u8,
+) {
+    let Some(bounds) = object.world_bounds() else { return; };
+    let Some(inverse) = inverse_affine(object.transform) else { return; };
 
     let min_x = bounds.min.x.floor().max(0.0).min(f64::from(target.width)) as u32;
     let min_y = bounds.min.y.floor().max(0.0).min(f64::from(target.height)) as u32;
     let max_x = bounds.max.x.ceil().max(0.0).min(f64::from(target.width)) as u32;
     let max_y = bounds.max.y.ceil().max(0.0).min(f64::from(target.height)) as u32;
-    if min_x >= max_x || min_y >= max_y {
-        return;
-    }
+    if min_x >= max_x || min_y >= max_y { return; }
 
-    let source = Rgba {
-        a: fill.a * opacity,
-        ..fill
-    };
+    let count = f64::from(samples) * f64::from(samples);
     for y in min_y..max_y {
         for x in min_x..max_x {
-            let world = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
-            let local = inverse.transform_point(world);
-            if contains_local(&object.geometry, local) {
+            let mut accumulated = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+            for sy in 0..samples {
+                for sx in 0..samples {
+                    let world = Vec2::new(
+                        f64::from(x) + (f64::from(sx) + 0.5) / f64::from(samples),
+                        f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples),
+                    );
+                    let local = inverse.transform_point(world);
+                    if contains_local(&object.geometry, local) {
+                        let color = gradient.map_or(fill, |value| value.sample(local));
+                        accumulated.r += color.r;
+                        accumulated.g += color.g;
+                        accumulated.b += color.b;
+                        accumulated.a += color.a;
+                    }
+                }
+            }
+            if accumulated.a > 0.0 {
+                let source = Rgba {
+                    r: accumulated.r / count,
+                    g: accumulated.g / count,
+                    b: accumulated.b / count,
+                    a: accumulated.a / count * opacity,
+                };
                 target.blend_pixel(x, y, source);
             }
         }
@@ -357,6 +439,58 @@ mod tests {
             .get_pixel(1, 1)
             .unwrap();
         assert!(pixel.b > 180 && pixel.r > 180 && pixel.a == 255);
+    }
+
+    #[test]
+    fn linear_gradient_interpolates_in_local_coordinates() {
+        let mut state = EditorState::new(Document::new(8, 2).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(8.0, 2.0)).unwrap()),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_gradients.insert(id, LinearGradient {
+            start: Vec2::new(0.0, 0.0),
+            end: Vec2::new(8.0, 0.0),
+            stops: vec![
+                GradientStop { position: 0.0, color: rgba(1.0, 0.0, 0.0, 1.0) },
+                GradientStop { position: 1.0, color: rgba(0.0, 0.0, 1.0, 1.0) },
+            ],
+        });
+        let image = render_document(&state.document, &options).unwrap();
+        let left = image.get_pixel(0, 0).unwrap();
+        let right = image.get_pixel(7, 0).unwrap();
+        assert!(left.r > left.b);
+        assert!(right.b > right.r);
+    }
+
+    #[test]
+    fn supersampling_antialiases_polygon_edges() {
+        let mut state = EditorState::new(Document::new(4, 4).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Polygon(vec![
+                Vec2::new(0.2, 0.2),
+                Vec2::new(3.8, 0.2),
+                Vec2::new(0.2, 3.8),
+            ]),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_styles.insert(id, RenderStyle::solid(rgba(0.0, 0.0, 0.0, 1.0)));
+        options.antialias_samples = 4;
+        let image = render_document(&state.document, &options).unwrap();
+        assert!(image.get_pixel(0, 0).unwrap().r < 255);
+        assert!(image.get_pixel(0, 0).unwrap().r > 0);
+    }
+
+    #[test]
+    fn rejects_invalid_gradient_and_sample_count() {
+        let state = EditorState::new(Document::new(2, 2).unwrap());
+        let mut options = RenderOptions::default();
+        options.antialias_samples = 3;
+        assert_eq!(render_document(&state.document, &options), Err(RenderError::InvalidColour));
     }
 
     #[test]
