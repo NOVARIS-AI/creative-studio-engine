@@ -131,7 +131,10 @@ impl LinearGradient {
                     && (0.0..=1.0).contains(&stop.position)
                     && valid_color(stop.color)
             })
-            && self.stops.windows(2).all(|pair| pair[0].position <= pair[1].position)
+            && self
+                .stops
+                .windows(2)
+                .all(|pair| pair[0].position <= pair[1].position)
     }
 
     fn sample(&self, point: Vec2) -> Rgba {
