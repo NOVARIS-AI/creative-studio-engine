@@ -30,6 +30,24 @@ struct Dimensions {
     padding: [u32; 2],
 }
 
+
+impl std::fmt::Display for WgpuComputeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::AdapterUnavailable => write!(formatter, "no compatible WebGPU adapter was found"),
+            Self::DeviceRequestFailed(message) => write!(formatter, "GPU device request failed: {message}"),
+            Self::InvalidDimensions => write!(formatter, "image dimensions exceed supported dispatch limits"),
+            Self::MismatchedInputLength => write!(formatter, "pixel buffers do not match the requested dimensions"),
+            Self::InvalidPixel => write!(formatter, "input contains an invalid premultiplied RGBA pixel"),
+            Self::UnsupportedBufferSize => write!(formatter, "pixel buffer exceeds the device storage-buffer limit"),
+            Self::MappingFailed(message) => write!(formatter, "GPU readback mapping failed: {message}"),
+            Self::PollFailed => write!(formatter, "GPU device polling failed before readback completed"),
+        }
+    }
+}
+
+impl std::error::Error for WgpuComputeError {}
+
 /// A reusable device, compute pipeline and queue for RGBA source-over compositing.
 pub struct WgpuCompositor {
     device: wgpu::Device,
