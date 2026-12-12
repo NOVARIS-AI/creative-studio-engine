@@ -67,9 +67,7 @@ impl GpuBlendCompositor {
             .map_err(|e| e.to_string())?;
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Creative Studio blend modes"),
-            source: wgpu::ShaderSource::Wgsl(
-                include_str!("../shaders/blend_modes.wgsl").into(),
-            ),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/blend_modes.wgsl").into()),
         });
         let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("GPU blend pipeline"),
