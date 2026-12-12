@@ -372,17 +372,26 @@ fn rasterize_object(
             if blur_radius > 0.05 {
                 let world_center = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
                 let blur_mask = ShadowStyle {
-                    color: Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+                    color: Rgba {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: 1.0,
+                    },
                     offset: Vec2::ZERO,
                     blur_radius,
                 };
-                let coverage = render_advanced::gaussian_coverage(world_center, blur_mask, |sample| {
-                    contains_local(&object.geometry, inverse.transform_point(sample))
-                });
+                let coverage =
+                    render_advanced::gaussian_coverage(world_center, blur_mask, |sample| {
+                        contains_local(&object.geometry, inverse.transform_point(sample))
+                    });
                 if coverage > 0.0 {
                     let local = inverse.transform_point(world_center);
                     let color = gradient.map_or(fill, |value| value.sample(local));
-                    let source = Rgba { a: color.a * coverage * opacity, ..color };
+                    let source = Rgba {
+                        a: color.a * coverage * opacity,
+                        ..color
+                    };
                     target.blend_pixel(x, y, source, blend_mode);
                 }
             } else if accumulated.a > 0.0 {
