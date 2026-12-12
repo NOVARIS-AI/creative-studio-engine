@@ -1364,6 +1364,41 @@ mod tests {
     }
 
     #[test]
+    fn gpu_backend_contract_matches_cpu_for_axis_aligned_solid_document() {
+        use crate::{
+            editor::{Document, Geometry, GraphicObject, ObjectId},
+            geometry::Rect,
+            math::Vec2,
+            render::{render_document, RenderOptions},
+        };
+        let mut compositor = match WgpuCompositor::new_blocking() {
+            Ok(compositor) => compositor,
+            Err(_) => return,
+        };
+        let mut document = Document::new(20, 20).unwrap();
+        document.objects.push(
+            GraphicObject::new(
+                ObjectId(1),
+                "parity rectangle",
+                Geometry::Rectangle(
+                    Rect::new(Vec2::new(3.0, 4.0), Vec2::new(15.0, 16.0)).unwrap(),
+                ),
+            )
+            .unwrap(),
+        );
+        let options = RenderOptions::default();
+        let reference = render_document(&document, &options).unwrap();
+        let candidate = crate::gpu::render_with_fallback(
+            &document,
+            &options,
+            Some(&mut compositor),
+        )
+        .unwrap();
+        let report = crate::gpu_conformance::compare_targets(&reference, &candidate, 1).unwrap();
+        assert!(report.within_tolerance, "GPU/CPU parity failed: {report:?}");
+    }
+
+    #[test]
     fn gpu_primitive_validation_rejects_invalid_bounds_and_colour() {
         assert!(!GpuPrimitive::rectangle([2.0, 0.0, 1.0, 4.0], [1.0, 0.0, 0.0, 1.0]).validate());
         assert!(!GpuPrimitive::ellipse([0.0, 0.0, 2.0, 2.0], [1.0, f32::NAN, 0.0, 1.0]).validate());
