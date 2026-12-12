@@ -654,5 +654,26 @@ mod tests {
         assert!((i16::from(pixel.g) - (expected_target.g * 255.0).round() as i16).abs() <= 1);
         assert!((i16::from(pixel.b) - (expected_target.b * 255.0).round() as i16).abs() <= 1);
         assert!((i16::from(pixel.a) - (expected_target.a * 255.0).round() as i16).abs() <= 1);
+
+        let rasterized = compositor.rasterize_primitives(
+            8,
+            8,
+            Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+            &[
+                GpuPrimitive::rectangle([1.0, 1.0, 7.0, 7.0], [1.0, 0.0, 0.0, 1.0]),
+                GpuPrimitive::ellipse([2.0, 2.0, 6.0, 6.0], [0.0, 0.0, 1.0, 0.5]),
+            ],
+        ).unwrap();
+        assert_eq!(rasterized.get_pixel(0, 0).unwrap(), Pixel { r: 255, g: 255, b: 255, a: 255 });
+        let centre = rasterized.get_pixel(4, 4).unwrap();
+        assert!(centre.b > centre.r, "later ellipse should composite over rectangle");
+        assert_eq!(centre.a, 255);
+    }
+
+    #[test]
+    fn gpu_primitive_validation_rejects_invalid_bounds_and_colour() {
+        assert!(!GpuPrimitive::rectangle([2.0, 0.0, 1.0, 4.0], [1.0, 0.0, 0.0, 1.0]).validate());
+        assert!(!GpuPrimitive::ellipse([0.0, 0.0, 2.0, 2.0], [1.0, f32::NAN, 0.0, 1.0]).validate());
+        assert!(GpuPrimitive::rectangle([0.0, 0.0, 2.0, 2.0], [0.2, 0.3, 0.4, 1.0]).validate());
     }
 }
