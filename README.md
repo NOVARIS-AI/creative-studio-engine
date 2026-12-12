@@ -106,6 +106,11 @@ Requires a stable Rust toolchain.
 This repository is in active foundation development. The roadmap describes intended work; it does not imply that unimplemented systems already exist.
 
 
+### GPU blend-mode compositing
+- Added a standalone WebGPU blend compositor for Normal, Multiply, Screen, Overlay, Darken, Lighten and Difference.
+- Uses linear-light premultiplied RGBA32F, transparent-pixel-safe channel recovery, and checked dispatch/storage limits.
+- This render-target operation is separate from per-object document blend-mode integration.
+
 ### GPU image filtering
 - Added a separable two-pass Gaussian blur compute pipeline for existing render targets, operating in linear-light premultiplied RGBA to avoid transparent-edge colour fringes.
 - The filter validates sigma and GPU buffer limits, clamps samples at image edges, and preserves the source unchanged for a zero-radius request.
