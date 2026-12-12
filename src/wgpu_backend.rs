@@ -1147,6 +1147,31 @@ impl WgpuCompositor {
     }
 }
 
+impl crate::gpu::GpuRenderBackend for WgpuCompositor {
+    fn backend_name(&self) -> &'static str {
+        "wgpu-compute"
+    }
+
+    fn capabilities(&self) -> crate::gpu::GpuCapabilities {
+        let limits = self.device.limits();
+        crate::gpu::GpuCapabilities {
+            compute_shaders: true,
+            storage_buffers: true,
+            rgba8_render_target: true,
+            max_texture_dimension_2d: limits.max_texture_dimension_2d,
+        }
+    }
+
+    fn render(
+        &mut self,
+        document: &crate::editor::Document,
+        options: &crate::render::RenderOptions,
+    ) -> Result<crate::render::RenderTarget, crate::gpu::GpuBackendError> {
+        self.render_document_basic(document, options)
+            .map_err(|_| crate::gpu::GpuBackendError::SubmissionFailed)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
