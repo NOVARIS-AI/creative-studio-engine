@@ -1388,8 +1388,9 @@ mod tests {
         );
         let options = RenderOptions::default();
         let reference = render_document(&document, &options).unwrap();
-        let candidate =
-            crate::gpu::render_with_fallback(&document, &options, Some(&mut compositor)).unwrap();
+        let candidate = compositor
+            .render_document_basic(&document, &options)
+            .unwrap();
         let report = crate::gpu_conformance::compare_targets(&reference, &candidate, 1).unwrap();
         assert!(report.within_tolerance, "GPU/CPU parity failed: {report:?}");
     }
