@@ -17,6 +17,7 @@ pub struct GpuParityReport {
 pub enum GpuConformanceError {
     Render(RenderError),
     DimensionMismatch,
+    BackendFailure,
 }
 
 /// Compare two straight-alpha RGBA targets channel-by-channel.
@@ -63,7 +64,7 @@ pub fn verify_backend(
     let reference = render_document(document, options).map_err(GpuConformanceError::Render)?;
     let candidate = backend
         .render(document, options)
-        .map_err(|_| GpuConformanceError::Render(RenderError::InvalidDocument))?;
+        .map_err(|_| GpuConformanceError::BackendFailure)?;
     compare_targets(&reference, &candidate, channel_tolerance)
 }
 
