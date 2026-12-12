@@ -29,6 +29,10 @@ pub mod snapping;
 pub mod spatial;
 pub mod typography_math;
 #[cfg(feature = "wgpu-backend")]
+pub mod gpu_blend;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_shadow;
+#[cfg(feature = "wgpu-backend")]
 pub mod wgpu_backend;
 pub use geometry::{CubicBezier, Rect};
 pub use math::{Mat3, Vec2};
