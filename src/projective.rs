@@ -73,8 +73,8 @@ impl Homography {
             }
             a.swap(c, p);
             let d = a[c][c];
-            for j in c..9 {
-                a[c][j] /= d;
+            for value in a[c].iter_mut().skip(c) {
+                *value /= d;
             }
             let pivot = a[c];
             for (i, row) in a.iter_mut().enumerate() {
