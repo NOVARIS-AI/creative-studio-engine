@@ -86,7 +86,7 @@ The reference renderer now supports per-object local-space linear gradients with
 The CPU reference renderer now has a second styling layer:
 - **Strokes:** per-object stroke colour and width for rectangle, ellipse and polygon outlines. Stroke coverage uses local-space distance tests and the configured supersampling rate.
 - **Bézier paths:** ordered cubic segments can be flattened deterministically and rasterized as stroked paths. The path type validates finite control points and connected segment endpoints.
-- **Shadows:** per-object colour, offset and bounded Gaussian blur. Shadow masks are evaluated from the transformed shape and composited before the fill.
+- **Shadows and blur:** per-object colour, offset and bounded Gaussian shadow blur, plus independent per-object Gaussian blur for filled shapes. Masks are evaluated from transformed geometry.
 - **Blend modes:** normal, multiply, screen, overlay, darken, lighten and difference use explicit alpha-aware compositing.
 - **GPU boundary:** `gpu::GpuRenderBackend` defines a capability-checked host adapter contract and automatic CPU fallback. `shaders/composite.wgsl` supplies a starter compute compositing kernel. The repository does not yet contain a concrete wgpu/WebGPU device adapter, so GPU execution is not claimed as complete.
 
