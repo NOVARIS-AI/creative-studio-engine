@@ -13,7 +13,7 @@ pub struct GpuParityReport {
     pub within_tolerance: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GpuConformanceError {
     Render(RenderError),
     DimensionMismatch,
