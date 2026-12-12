@@ -1003,11 +1003,11 @@ impl WgpuCompositor {
             mapped_at_creation: false,
         });
 
-        let mut encoder =
-            self.device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("Gaussian blur command encoder"),
-                });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Gaussian blur command encoder"),
+            });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("Gaussian blur horizontal pass"),
@@ -1699,5 +1699,4 @@ mod tests {
         );
         assert_eq!(blurred.get_pixel(0, 0).unwrap().a, 255);
     }
-
 }
