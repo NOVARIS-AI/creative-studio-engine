@@ -10,15 +10,26 @@ The planned 160-tool inventory is a target, not a claim of completed functionali
 
 ## Current milestone
 
-**Milestone 002 — Expanded mathematical core**
+**Foundation, editor and rendering milestones — implemented core**
 
-Implemented modules currently include:
-- 2D vectors, affine transforms and cubic Bézier base primitives.
-- Numerical tolerances, stable quadratic roots, compensated summation and Simpson integration.
-- Polygon area, centroid, bounds, convexity, point containment and segment intersection.
-- Cubic Bézier subdivision, tight bounds and sampled arc-length estimation.
-- sRGB/linear RGB, XYZ D65, CIELAB, HSL and linear-light alpha compositing.
-- 3D vectors, homogeneous 4x4 transforms, matrix inversion and quaternion rotation.
+The repository has progressed from the initial maths plan into a tested headless editor and a concrete CPU/WebGPU rendering engine.
+
+Implemented mathematical systems include:
+- 2D vectors, affine/projective transforms, homography fitting and matrix inversion.
+- Robust computational geometry: convex hulls, clipping, triangulation, orientation, point classification and segment intersections.
+- Calculus, Newton root finding, adaptive integration, automatic differentiation and numerical optimisation.
+- Image convolution, bilinear resampling, 1D/2D FFT and grayscale morphology.
+- Colour-space conversion, linear-light alpha compositing, CIE76 and CIEDE2000 colour difference.
+- Typography metrics, baseline and line-layout primitives.
+- 3D vectors, matrices, quaternion rotations, camera look-at and projection transforms.
+
+Implemented editing and rendering systems include:
+- A headless document/object model with stable IDs, transforms, visibility, locking, bounds and hit testing.
+- Atomic edit commands, batch transforms, undo/redo, selection and grid/alignment snapping.
+- A platform-neutral canvas interaction controller for pan/zoom, selection, drag, resize, rotation, preview and cancellation.
+- A deterministic CPU raster renderer for rectangles, ellipses, polygons, gradients, opacity, antialiasing, strokes, Bézier paths, shadows, blur and blend modes.
+- A concrete optional WebGPU backend with GPU compositing, triangle-based document rasterization, transformed shapes, tessellated polygons/ellipses, gradients, strokes and multisample coverage.
+- Standalone GPU Gaussian blur, seven GPU blend modes and a three-pass GPU drop-shadow compositor.
 
 See [the mathematical foundation](docs/mathematical-foundation.md) for the broader research and implementation programme. The document distinguishes implemented code from future work.
 
@@ -92,14 +103,14 @@ Requires a stable Rust toolchain.
 
 ## Next milestones
 
-1. Robust 2D matrix inversion/decomposition and projective homographies.
-2. Polygon clipping, Boolean operations and triangulation.
-3. Adaptive curve flattening and arc-length parameterization.
-4. Image convolution, resampling and colour-profile management.
-5. Constraint solving for layout, snapping and smart spacing.
-6. Typography metrics and line-layout primitives.
-7. Camera/projection mathematics and deeper 3D capabilities.
-8. Benchmarks, adversarial numeric tests and reference fixtures.
+1. Integrate standalone GPU shadows, blur and blend operations into per-object document rendering, preserving explicit CPU fallback and CPU/GPU conformance.
+2. Improve GPU stroke join/cap parity and broaden document-rendering conformance fixtures.
+3. Add GPU-resident scene buffers, caching and batching to reduce CPU preparation and readback overhead.
+4. Connect the engine to real Web, Android and Desktop canvas surfaces and input events.
+5. Extend the document model with groups/layers, persistence, serialization and resource management.
+6. Add text and image resource pipelines, shaping integration and colour-profile handling.
+7. Expand layout constraints, smart spacing and design-specific operations.
+8. Add performance benchmarks, adversarial numeric tests and cross-device reference fixtures.
 
 ## Status
 
