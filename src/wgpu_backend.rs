@@ -17,9 +17,67 @@ pub enum WgpuComputeError {
     InvalidDimensions,
     MismatchedInputLength,
     InvalidPixel,
+    InvalidShape,
     UnsupportedBufferSize,
     MappingFailed(String),
     PollFailed,
+}
+
+/// Primitive kind supported by the first GPU scene-rasterization path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GpuPrimitiveKind { Rectangle, Ellipse }
+
+/// Axis-aligned primitive in canvas pixel coordinates with straight-alpha sRGB fill.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GpuPrimitive {
+    pub bounds: [f32; 4],
+    pub color: [f32; 4],
+    pub kind: GpuPrimitiveKind,
+}
+
+impl GpuPrimitive {
+    pub const fn rectangle(bounds: [f32; 4], color: [f32; 4]) -> Self {
+        Self { bounds, color, kind: GpuPrimitiveKind::Rectangle }
+    }
+
+    pub const fn ellipse(bounds: [f32; 4], color: [f32; 4]) -> Self {
+        Self { bounds, color, kind: GpuPrimitiveKind::Ellipse }
+    }
+
+    fn validate(&self) -> bool {
+        self.bounds.iter().all(|v| v.is_finite())
+            && self.bounds[0] < self.bounds[2] && self.bounds[1] < self.bounds[3]
+            && self.color.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct GpuShape {
+    bounds: [f32; 4],
+    color: [f32; 4],
+    kind: u32,
+    padding: [u32; 3],
+}
+
+impl From<&GpuPrimitive> for GpuShape {
+    fn from(shape: &GpuPrimitive) -> Self {
+        Self {
+            bounds: shape.bounds,
+            color: shape.color,
+            kind: match shape.kind { GpuPrimitiveKind::Rectangle => 0, GpuPrimitiveKind::Ellipse => 1 },
+            padding: [0; 3],
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Pod, Zeroable)]
+struct ShapeDimensions {
+    width: u32,
+    height: u32,
+    shape_count: u32,
+    padding: u32,
 }
 
 #[repr(C)]
@@ -51,6 +109,7 @@ impl std::fmt::Display for WgpuComputeError {
                 formatter,
                 "input contains an invalid premultiplied RGBA pixel"
             ),
+            Self::InvalidShape => write!(formatter, "GPU primitive has invalid bounds or colour"),
             Self::UnsupportedBufferSize => write!(
                 formatter,
                 "pixel buffer exceeds the device storage-buffer limit"
@@ -73,6 +132,7 @@ pub struct WgpuCompositor {
     device: wgpu::Device,
     queue: wgpu::Queue,
     pipeline: wgpu::ComputePipeline,
+    shape_pipeline: wgpu::ComputePipeline,
     adapter_name: String,
     max_workgroups_per_axis: u32,
     max_storage_buffer_binding_size: u64,
@@ -125,12 +185,23 @@ impl WgpuCompositor {
             module: &shader,
             entry_point: "main",
         });
+        let shape_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("Creative Studio primitive raster shader"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/shape_raster.wgsl").into()),
+        });
+        let shape_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("Creative Studio primitive raster pipeline"),
+            layout: None,
+            module: &shape_shader,
+            entry_point: "main",
+        });
         let device_limits = device.limits();
 
         Ok(Self {
             device,
             queue,
             pipeline,
+            shape_pipeline,
             adapter_name: format!("{} ({:?})", info.name, info.backend),
             max_workgroups_per_axis: device_limits.max_compute_workgroups_per_dimension,
             max_storage_buffer_binding_size: u64::from(
@@ -235,6 +306,129 @@ impl WgpuCompositor {
             })
             .collect();
         RenderTarget::from_pixels(source.width, source.height, pixels)
+            .ok_or(WgpuComputeError::InvalidDimensions)
+    }
+
+    /// Rasterize axis-aligned rectangles and ellipses entirely on the GPU.
+    ///
+    /// Shapes are composited in slice order (first is backmost) using
+    /// linear-light premultiplied source-over. Coordinates are in canvas pixels;
+    /// colours are straight-alpha sRGB. This is a primitive raster path, not
+    /// yet the full transformed document renderer.
+    pub fn rasterize_primitives(
+        &self,
+        width: u32,
+        height: u32,
+        background: crate::colour::Rgba,
+        shapes: &[GpuPrimitive],
+    ) -> Result<crate::render::RenderTarget, WgpuComputeError> {
+        use crate::render::{Pixel, RenderTarget};
+
+        let plan = GpuDispatchPlan::composite(width, height, self.max_workgroups_per_axis)
+            .map_err(|_| WgpuComputeError::InvalidDimensions)?;
+        if ![background.r, background.g, background.b, background.a]
+            .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+            || shapes.iter().any(|shape| !shape.validate())
+        {
+            return Err(WgpuComputeError::InvalidShape);
+        }
+        let pixel_bytes = plan.rgba32f_buffer_bytes()
+            .map_err(|_| WgpuComputeError::UnsupportedBufferSize)?;
+        let shape_bytes = (shapes.len().max(1) as u64)
+            .checked_mul(std::mem::size_of::<GpuShape>() as u64)
+            .ok_or(WgpuComputeError::UnsupportedBufferSize)?;
+        if pixel_bytes > self.max_storage_buffer_binding_size
+            || shape_bytes > self.max_storage_buffer_binding_size
+            || pixel_bytes > self.device.limits().max_buffer_size
+        {
+            return Err(WgpuComputeError::UnsupportedBufferSize);
+        }
+
+        let gpu_shapes: Vec<GpuShape> = if shapes.is_empty() {
+            vec![GpuShape::zeroed()]
+        } else {
+            shapes.iter().map(GpuShape::from).collect()
+        };
+        let shape_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("primitive shape descriptors"),
+            contents: cast_slice(&gpu_shapes),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        let output_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("primitive raster output"),
+            size: pixel_bytes,
+            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let to_linear = |v: f64| {
+            let v = v as f32;
+            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        };
+        let alpha = background.a as f32;
+        let initial = [to_linear(background.r) * alpha, to_linear(background.g) * alpha,
+            to_linear(background.b) * alpha, alpha];
+        let pixel_count = (u64::from(width) * u64::from(height)) as usize;
+        let initial_pixels = vec![initial; pixel_count];
+        self.queue.write_buffer(&output_buffer, 0, cast_slice(&initial_pixels));
+        let dimensions = ShapeDimensions {
+            width, height, shape_count: shapes.len() as u32, padding: 0,
+        };
+        let dimensions_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("primitive raster dimensions"),
+            contents: bytemuck::bytes_of(&dimensions),
+            usage: wgpu::BufferUsages::UNIFORM,
+        });
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("primitive raster bind group"),
+            layout: &self.shape_pipeline.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: shape_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: output_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: dimensions_buffer.as_entire_binding() },
+            ],
+        });
+        let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("primitive raster readback"),
+            size: pixel_bytes,
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("primitive raster encoder"),
+        });
+        {
+            let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+                label: Some("primitive raster pass"), timestamp_writes: None,
+            });
+            pass.set_pipeline(&self.shape_pipeline);
+            pass.set_bind_group(0, &bind_group, &[]);
+            pass.dispatch_workgroups(plan.workgroups_x, plan.workgroups_y, 1);
+        }
+        encoder.copy_buffer_to_buffer(&output_buffer, 0, &readback, 0, pixel_bytes);
+        self.queue.submit(Some(encoder.finish()));
+        let slice = readback.slice(..);
+        let (sender, receiver) = mpsc::channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
+        self.device.poll(wgpu::Maintain::Wait);
+        receiver.recv().map_err(|_| WgpuComputeError::PollFailed)?
+            .map_err(|error| WgpuComputeError::MappingFailed(error.to_string()))?;
+        let mapped = slice.get_mapped_range();
+        let values: &[[f32; 4]] = cast_slice(&mapped);
+        let to_srgb8 = |v: f32| {
+            let v = v.clamp(0.0, 1.0);
+            let encoded = if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+            (encoded * 255.0).round() as u8
+        };
+        let pixels = values.iter().map(|value| {
+            let a = value[3].clamp(0.0, 1.0);
+            let (r, g, b) = if a <= f32::EPSILON { (0, 0, 0) } else {
+                (to_srgb8(value[0] / a), to_srgb8(value[1] / a), to_srgb8(value[2] / a))
+            };
+            Pixel { r, g, b, a: (a * 255.0).round() as u8 }
+        }).collect();
+        drop(mapped);
+        readback.unmap();
+        RenderTarget::from_pixels(width, height, pixels)
             .ok_or(WgpuComputeError::InvalidDimensions)
     }
 
