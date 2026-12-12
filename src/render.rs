@@ -75,6 +75,22 @@ impl RenderTarget {
         &self.pixels
     }
 
+    /// Construct a target from tightly packed row-major RGBA pixels.
+    pub fn from_pixels(width: u32, height: u32, pixels: Vec<Pixel>) -> Option<Self> {
+        if width == 0 || height == 0 {
+            return None;
+        }
+        let expected = (width as usize).checked_mul(height as usize)?;
+        if pixels.len() != expected {
+            return None;
+        }
+        Some(Self {
+            width,
+            height,
+            pixels,
+        })
+    }
+
     pub fn get_pixel(&self, x: u32, y: u32) -> Option<Pixel> {
         if x >= self.width || y >= self.height {
             return None;
