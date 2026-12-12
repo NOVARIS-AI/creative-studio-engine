@@ -196,7 +196,7 @@ pub enum EditCommand {
     Reorder { id: ObjectId, index: usize },
     Batch(Vec<EditCommand>),
 }
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EditError {
     MissingObject,
     DuplicateId,
