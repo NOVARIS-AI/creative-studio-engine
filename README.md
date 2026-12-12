@@ -22,12 +22,27 @@ Implemented modules currently include:
 
 See [the mathematical foundation](docs/mathematical-foundation.md) for the broader research and implementation programme. The document distinguishes implemented code from future work.
 
+## GPU compute backend
+
+The optional `wgpu-backend` feature provides a concrete WebGPU compute device and
+source-over compositing pipeline. It requests a high-performance adapter and then
+tries a fallback/software adapter, validates image dimensions and premultiplied
+RGBA inputs, dispatches the WGSL kernel, and reads the RGBA32F result back.
+
+    cargo test --all-targets --all-features
+    cargo run --features wgpu-backend --example gpu_composite
+
+The current GPU implementation accelerates the RGBA compositing primitive only.
+The document's shape rasterization, gradients, strokes, shadows, blur and other
+scene operations still use the deterministic CPU renderer. A complete GPU scene
+renderer and platform surface presentation remain future work.
+
 ## Development
 
 Requires a stable Rust toolchain.
 
-    cargo test
-    cargo fmt --check
+    cargo test --all-targets
+    cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
 
 ## Engineering principles
