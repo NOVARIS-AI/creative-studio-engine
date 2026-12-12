@@ -171,7 +171,7 @@ impl GpuBlendCompositor {
         let layout = self.pipeline.get_bind_group_layout(0);
         let group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("blend bindings"),
-            layout,
+            layout: &layout,
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
