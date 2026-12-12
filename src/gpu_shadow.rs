@@ -124,7 +124,9 @@ impl GpuShadowCompositor {
         let pixel_count = u64::from(source.width)
             .checked_mul(u64::from(source.height))
             .ok_or("GPU pixel count overflow")?;
-        let pixel_bytes = pixel_count.checked_mul(16).ok_or("GPU buffer size overflow")?;
+        let pixel_bytes = pixel_count
+            .checked_mul(16)
+            .ok_or("GPU buffer size overflow")?;
         let mask_bytes = pixel_count.checked_mul(4).ok_or("GPU mask size overflow")?;
         if pixel_bytes > self.max_storage_bytes
             || mask_bytes > self.max_storage_bytes
@@ -161,16 +163,20 @@ impl GpuShadowCompositor {
         };
         let source_values = convert(source);
         let destination_values = convert(destination);
-        let source_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("shadow source pixels"),
-            contents: cast_slice(&source_values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
-        let destination_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("shadow destination pixels"),
-            contents: cast_slice(&destination_values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let source_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("shadow source pixels"),
+                contents: cast_slice(&source_values),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        let destination_buffer =
+            self.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("shadow destination pixels"),
+                    contents: cast_slice(&destination_values),
+                    usage: wgpu::BufferUsages::STORAGE,
+                });
         let horizontal_buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("shadow horizontal mask"),
             size: mask_bytes,
@@ -206,38 +212,73 @@ impl GpuShadowCompositor {
                 shadow.color.a as f32,
             ],
         };
-        let params_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("shadow parameters"),
-            contents: bytemuck::bytes_of(&params),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let params_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("shadow parameters"),
+                contents: bytemuck::bytes_of(&params),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
         let horizontal_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow horizontal bindings"),
             layout: &self.horizontal.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: source_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: horizontal_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: source_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: horizontal_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: params_buffer.as_entire_binding(),
+                },
             ],
         });
         let vertical_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow vertical bindings"),
             layout: &self.vertical.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 3, resource: horizontal_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 4, resource: blurred_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 5, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: horizontal_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: blurred_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: params_buffer.as_entire_binding(),
+                },
             ],
         });
         let composite_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow composite bindings"),
             layout: &self.composite.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 6, resource: source_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 7, resource: destination_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 8, resource: blurred_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 9, resource: output_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 10, resource: params_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: source_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 7,
+                    resource: destination_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 8,
+                    resource: blurred_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 9,
+                    resource: output_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 10,
+                    resource: params_buffer.as_entire_binding(),
+                },
             ],
         });
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -246,9 +287,11 @@ impl GpuShadowCompositor {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("drop-shadow encoder"),
-        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("drop-shadow encoder"),
+            });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("horizontal shadow blur"),
@@ -284,23 +327,42 @@ impl GpuShadowCompositor {
             let _ = sender.send(result);
         });
         self.device.poll(wgpu::Maintain::Wait);
-        receiver.recv().map_err(|_| "GPU readback polling failed")?.map_err(|e| e.to_string())?;
+        receiver
+            .recv()
+            .map_err(|_| "GPU readback polling failed")?
+            .map_err(|e| e.to_string())?;
         let mapped = slice.get_mapped_range();
         let values: &[[f32; 4]] = cast_slice(&mapped);
         let to_srgb = |value: f32| {
             let c = value.clamp(0.0, 1.0);
-            let encoded = if c <= 0.0031308 { c * 12.92 } else { 1.055 * c.powf(1.0 / 2.4) - 0.055 };
+            let encoded = if c <= 0.0031308 {
+                c * 12.92
+            } else {
+                1.055 * c.powf(1.0 / 2.4) - 0.055
+            };
             (encoded * 255.0).round() as u8
         };
-        let pixels = values.iter().map(|value| {
-            let alpha = value[3].clamp(0.0, 1.0);
-            let (r, g, b) = if alpha <= f32::EPSILON {
-                (0, 0, 0)
-            } else {
-                (to_srgb(value[0] / alpha), to_srgb(value[1] / alpha), to_srgb(value[2] / alpha))
-            };
-            Pixel { r, g, b, a: (alpha * 255.0).round() as u8 }
-        }).collect();
+        let pixels = values
+            .iter()
+            .map(|value| {
+                let alpha = value[3].clamp(0.0, 1.0);
+                let (r, g, b) = if alpha <= f32::EPSILON {
+                    (0, 0, 0)
+                } else {
+                    (
+                        to_srgb(value[0] / alpha),
+                        to_srgb(value[1] / alpha),
+                        to_srgb(value[2] / alpha),
+                    )
+                };
+                Pixel {
+                    r,
+                    g,
+                    b,
+                    a: (alpha * 255.0).round() as u8,
+                }
+            })
+            .collect();
         drop(mapped);
         readback.unmap();
         RenderTarget::from_pixels(source.width, source.height, pixels)
@@ -311,7 +373,12 @@ impl GpuShadowCompositor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{colour::Rgba, math::Vec2, render::{Pixel, RenderTarget}, render_advanced::ShadowStyle};
+    use crate::{
+        colour::Rgba,
+        math::Vec2,
+        render::{Pixel, RenderTarget},
+        render_advanced::ShadowStyle,
+    };
 
     #[test]
     fn gpu_shadow_preserves_foreground_and_offsets_blurred_mask() {
@@ -320,15 +387,37 @@ mod tests {
             Err(_) => return,
         };
         let mut pixels = vec![Pixel::TRANSPARENT; 25];
-        pixels[2 * 5 + 2] = Pixel { r: 255, g: 255, b: 255, a: 255 };
+        pixels[2 * 5 + 2] = Pixel {
+            r: 255,
+            g: 255,
+            b: 255,
+            a: 255,
+        };
         let source = RenderTarget::from_pixels(5, 5, pixels).unwrap();
-        let destination = RenderTarget::new(5, 5, Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }).unwrap();
+        let destination = RenderTarget::new(
+            5,
+            5,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+        )
+        .unwrap();
         let shadow = ShadowStyle {
-            color: Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 },
+            color: Rgba {
+                r: 1.0,
+                g: 0.0,
+                b: 0.0,
+                a: 1.0,
+            },
             offset: Vec2::new(1.0, 0.0),
             blur_radius: 1.0,
         };
-        let output = gpu.render_drop_shadow(&source, &destination, shadow).unwrap();
+        let output = gpu
+            .render_drop_shadow(&source, &destination, shadow)
+            .unwrap();
         let foreground = output.get_pixel(2, 2).unwrap();
         let offset_shadow = output.get_pixel(3, 2).unwrap();
         assert!(foreground.r > 240 && foreground.g > 240 && foreground.b > 240);
