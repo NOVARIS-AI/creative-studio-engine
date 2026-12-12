@@ -160,8 +160,7 @@ impl WgpuCompositor {
                 usage: wgpu::BufferUsages::STORAGE,
             });
         let destination_buffer =
-            self
-                .device
+            self.device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                     label: Some("destination and output pixels"),
                     contents: cast_slice(&destination_values),
