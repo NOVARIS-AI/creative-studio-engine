@@ -83,7 +83,9 @@ mod tests {
     }
 
     impl GpuRenderBackend for TestBackend {
-        fn backend_name(&self) -> &'static str { "test-backend" }
+        fn backend_name(&self) -> &'static str {
+            "test-backend"
+        }
         fn capabilities(&self) -> GpuCapabilities {
             GpuCapabilities {
                 compute_shaders: true,
@@ -102,12 +104,17 @@ mod tests {
     }
 
     fn target(r: u8, g: u8, b: u8, a: u8) -> RenderTarget {
-        RenderTarget::new(2, 2, Rgba {
-            r: f64::from(r) / 255.0,
-            g: f64::from(g) / 255.0,
-            b: f64::from(b) / 255.0,
-            a: f64::from(a) / 255.0,
-        }).unwrap()
+        RenderTarget::new(
+            2,
+            2,
+            Rgba {
+                r: f64::from(r) / 255.0,
+                g: f64::from(g) / 255.0,
+                b: f64::from(b) / 255.0,
+                a: f64::from(a) / 255.0,
+            },
+        )
+        .unwrap()
     }
 
     #[test]
@@ -123,7 +130,11 @@ mod tests {
     fn tolerance_is_applied_per_pixel_across_all_channels() {
         let reference = target(100, 100, 100, 255);
         let candidate = target(102, 100, 100, 255);
-        assert!(compare_targets(&reference, &candidate, 2).unwrap().within_tolerance);
+        assert!(
+            compare_targets(&reference, &candidate, 2)
+                .unwrap()
+                .within_tolerance
+        );
         let report = compare_targets(&reference, &candidate, 1).unwrap();
         assert_eq!(report.differing_pixels, 4);
         assert_eq!(report.max_channel_error, 2);
@@ -132,16 +143,31 @@ mod tests {
     #[test]
     fn dimension_mismatch_is_rejected() {
         let a = target(0, 0, 0, 0);
-        let b = RenderTarget::new(1, 1, Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }).unwrap();
-        assert_eq!(compare_targets(&a, &b, 0), Err(GpuConformanceError::DimensionMismatch));
+        let b = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            compare_targets(&a, &b, 0),
+            Err(GpuConformanceError::DimensionMismatch)
+        );
     }
 
     #[test]
     fn backend_verification_compares_against_cpu_reference() {
         let document = Document::new(2, 2).unwrap();
-        let expected = crate::render::render_document(&document, &RenderOptions::default()).unwrap();
+        let expected =
+            crate::render::render_document(&document, &RenderOptions::default()).unwrap();
         let mut backend = TestBackend { target: expected };
-        let report = verify_backend(&document, &RenderOptions::default(), &mut backend, 0).unwrap();
+        let report =
+            verify_backend(&document, &RenderOptions::default(), &mut backend, 0).unwrap();
         assert!(report.within_tolerance);
     }
 }
