@@ -90,7 +90,6 @@ impl From<&GpuPrimitive> for GpuShape {
     }
 }
 
-
 /// A GPU scene vertex with canvas-space position and straight-alpha sRGB colour.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GpuVertex {
@@ -106,14 +105,22 @@ pub struct GpuTriangle {
 
 impl GpuTriangle {
     pub const fn new(a: GpuVertex, b: GpuVertex, c: GpuVertex) -> Self {
-        Self { vertices: [a, b, c] }
+        Self {
+            vertices: [a, b, c],
+        }
     }
 
     fn validate(&self) -> bool {
         self.vertices.iter().all(|vertex| {
             vertex.position.is_finite()
-                && [vertex.color.r, vertex.color.g, vertex.color.b, vertex.color.a]
-                    .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                && [
+                    vertex.color.r,
+                    vertex.color.g,
+                    vertex.color.b,
+                    vertex.color.a,
+                ]
+                .iter()
+                .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
         })
     }
 }
@@ -134,13 +141,22 @@ impl From<&GpuTriangle> for GpuTriangleRaw {
         let pack = |vertex: GpuVertex| {
             let p = vertex.position;
             let c = vertex.color;
-            ([p.x as f32, p.y as f32, c.r as f32, c.g as f32],
-             [c.b as f32, c.a as f32, 0.0, 0.0])
+            (
+                [p.x as f32, p.y as f32, c.r as f32, c.g as f32],
+                [c.b as f32, c.a as f32, 0.0, 0.0],
+            )
         };
         let (p0_rg, p0_ba) = pack(triangle.vertices[0]);
         let (p1_rg, p1_ba) = pack(triangle.vertices[1]);
         let (p2_rg, p2_ba) = pack(triangle.vertices[2]);
-        Self { p0_rg, p0_ba, p1_rg, p1_ba, p2_rg, p2_ba }
+        Self {
+            p0_rg,
+            p0_ba,
+            p1_rg,
+            p1_ba,
+            p2_rg,
+            p2_ba,
+        }
     }
 }
 
@@ -183,7 +199,10 @@ impl std::fmt::Display for WgpuComputeError {
                 "input contains an invalid premultiplied RGBA pixel"
             ),
             Self::InvalidShape => write!(formatter, "GPU primitive has invalid bounds or colour"),
-            Self::UnsupportedEffect => write!(formatter, "this document uses an effect not yet supported by the GPU scene path"),
+            Self::UnsupportedEffect => write!(
+                formatter,
+                "this document uses an effect not yet supported by the GPU scene path"
+            ),
             Self::UnsupportedBufferSize => write!(
                 formatter,
                 "pixel buffer exceeds the device storage-buffer limit"
@@ -213,7 +232,6 @@ pub struct WgpuCompositor {
     max_storage_buffer_binding_size: u64,
 }
 
-
 fn append_gpu_stroke(
     triangles: &mut Vec<GpuTriangle>,
     points: &[crate::math::Vec2],
@@ -221,14 +239,24 @@ fn append_gpu_stroke(
     opacity: f64,
 ) {
     use crate::{colour::Rgba, math::Vec2, render_advanced::StrokeCap};
-    if points.len() < 2 || !style.validate() { return; }
-    let colour = Rgba { a: style.color.a * opacity, ..style.color };
+    if points.len() < 2 || !style.validate() {
+        return;
+    }
+    let colour = Rgba {
+        a: style.color.a * opacity,
+        ..style.color
+    };
     let half = style.width * 0.5;
-    let vertex = |position: Vec2| GpuVertex { position, color: colour };
+    let vertex = |position: Vec2| GpuVertex {
+        position,
+        color: colour,
+    };
     for pair in points.windows(2) {
         let delta = pair[1] - pair[0];
         let length = delta.length();
-        if length <= 1e-10 { continue; }
+        if length <= 1e-10 {
+            continue;
+        }
         let normal = Vec2::new(-delta.y / length * half, delta.x / length * half);
         let a = pair[0] + normal;
         let b = pair[1] + normal;
@@ -256,7 +284,10 @@ fn append_gpu_disc(
     colour: crate::colour::Rgba,
 ) {
     use crate::math::Vec2;
-    let vertex = |position| GpuVertex { position, color: colour };
+    let vertex = |position| GpuVertex {
+        position,
+        color: colour,
+    };
     let count = 24;
     for i in 0..count {
         let a = std::f64::consts::TAU * i as f64 / count as f64;
@@ -328,7 +359,9 @@ impl WgpuCompositor {
         });
         let triangle_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Creative Studio triangle raster shader"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("../shaders/triangle_raster.wgsl").into()),
+            source: wgpu::ShaderSource::Wgsl(
+                include_str!("../shaders/triangle_raster.wgsl").into(),
+            ),
         });
         let triangle_pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("Creative Studio triangle raster pipeline"),
@@ -629,7 +662,6 @@ impl WgpuCompositor {
         RenderTarget::from_pixels(width, height, pixels).ok_or(WgpuComputeError::InvalidDimensions)
     }
 
-
     /// Rasterize coloured triangles on the GPU. Vertices are in canvas pixels,
     /// and their straight-alpha sRGB colours are smoothly interpolated.
     /// Triangles are composited in slice order. `antialias_samples` may be 1, 2, 4 or 8.
@@ -646,14 +678,16 @@ impl WgpuCompositor {
         let plan = GpuDispatchPlan::composite(width, height, self.max_workgroups_per_axis)
             .map_err(|_| WgpuComputeError::InvalidDimensions)?;
         if ![background.r, background.g, background.b, background.a]
-            .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
             || !matches!(antialias_samples, 1 | 2 | 4 | 8)
             || triangles.iter().any(|triangle| !triangle.validate())
             || triangles.len() > u32::MAX as usize
         {
             return Err(WgpuComputeError::InvalidShape);
         }
-        let pixel_bytes = plan.rgba32f_buffer_bytes()
+        let pixel_bytes = plan
+            .rgba32f_buffer_bytes()
             .map_err(|_| WgpuComputeError::UnsupportedBufferSize)?;
         let triangle_count = triangles.len().max(1);
         let triangle_bytes = (triangle_count as u64)
@@ -671,14 +705,20 @@ impl WgpuCompositor {
         } else {
             triangles.iter().map(GpuTriangleRaw::from).collect()
         };
-        let triangle_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("scene triangle descriptors"),
-            contents: cast_slice(&gpu_triangles),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let triangle_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("scene triangle descriptors"),
+                contents: cast_slice(&gpu_triangles),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
         let linear = |v: f64| {
             let v = v as f32;
-            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
         };
         let alpha = background.a as f32;
         let initial = [
@@ -688,29 +728,42 @@ impl WgpuCompositor {
             alpha,
         ];
         let pixels = vec![initial; (u64::from(width) * u64::from(height)) as usize];
-        let output_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("scene triangle output"),
-            contents: cast_slice(&pixels),
-            usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-        });
+        let output_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("scene triangle output"),
+                contents: cast_slice(&pixels),
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            });
         let dimensions = ShapeDimensions {
             width,
             height,
             shape_count: triangles.len() as u32,
             padding: antialias_samples,
         };
-        let dimensions_buffer = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("scene triangle dimensions"),
-            contents: bytemuck::bytes_of(&dimensions),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let dimensions_buffer = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("scene triangle dimensions"),
+                contents: bytemuck::bytes_of(&dimensions),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
         let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("scene triangle bind group"),
             layout: &self.triangle_pipeline.get_bind_group_layout(0),
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: triangle_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: output_buffer.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 2, resource: dimensions_buffer.as_entire_binding() },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: triangle_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: output_buffer.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: dimensions_buffer.as_entire_binding(),
+                },
             ],
         });
         let readback = self.device.create_buffer(&wgpu::BufferDescriptor {
@@ -719,9 +772,11 @@ impl WgpuCompositor {
             usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
             mapped_at_creation: false,
         });
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("scene triangle encoder"),
-        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("scene triangle encoder"),
+            });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("scene triangle pass"),
@@ -735,24 +790,46 @@ impl WgpuCompositor {
         self.queue.submit(Some(encoder.finish()));
         let slice = readback.slice(..);
         let (sender, receiver) = mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |result| { let _ = sender.send(result); });
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
         self.device.poll(wgpu::Maintain::Wait);
-        receiver.recv().map_err(|_| WgpuComputeError::PollFailed)?
+        receiver
+            .recv()
+            .map_err(|_| WgpuComputeError::PollFailed)?
             .map_err(|error| WgpuComputeError::MappingFailed(error.to_string()))?;
         let mapped = slice.get_mapped_range();
         let values: &[[f32; 4]] = cast_slice(&mapped);
         let encode = |v: f32| {
             let v = v.clamp(0.0, 1.0);
-            let encoded = if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+            let encoded = if v <= 0.0031308 {
+                v * 12.92
+            } else {
+                1.055 * v.powf(1.0 / 2.4) - 0.055
+            };
             (encoded * 255.0).round() as u8
         };
-        let result = values.iter().map(|value| {
-            let a = value[3].clamp(0.0, 1.0);
-            let (r, g, b) = if a <= f32::EPSILON { (0, 0, 0) } else {
-                (encode(value[0] / a), encode(value[1] / a), encode(value[2] / a))
-            };
-            Pixel { r, g, b, a: (a * 255.0).round() as u8 }
-        }).collect();
+        let result = values
+            .iter()
+            .map(|value| {
+                let a = value[3].clamp(0.0, 1.0);
+                let (r, g, b) = if a <= f32::EPSILON {
+                    (0, 0, 0)
+                } else {
+                    (
+                        encode(value[0] / a),
+                        encode(value[1] / a),
+                        encode(value[2] / a),
+                    )
+                };
+                Pixel {
+                    r,
+                    g,
+                    b,
+                    a: (a * 255.0).round() as u8,
+                }
+            })
+            .collect();
         drop(mapped);
         readback.unmap();
         RenderTarget::from_pixels(width, height, result).ok_or(WgpuComputeError::InvalidDimensions)
@@ -770,32 +847,50 @@ impl WgpuCompositor {
     ) -> Result<crate::render::RenderTarget, WgpuComputeError> {
         use crate::{editor::Geometry, math::Vec2};
         if !document.validate()
-            || ![options.default_style.fill.r, options.default_style.fill.g,
-                options.default_style.fill.b, options.default_style.fill.a]
-                .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+            || ![
+                options.default_style.fill.r,
+                options.default_style.fill.g,
+                options.default_style.fill.b,
+                options.default_style.fill.a,
+            ]
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
             || options.object_styles.values().any(|style| {
                 ![style.fill.r, style.fill.g, style.fill.b, style.fill.a]
-                    .iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+                    .iter()
+                    .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
             })
-            || options.object_gradients.values().any(|gradient| !gradient.validate())
-            || options.object_strokes.values().any(|stroke| !stroke.validate())
+            || options
+                .object_gradients
+                .values()
+                .any(|gradient| !gradient.validate())
+            || options
+                .object_strokes
+                .values()
+                .any(|stroke| !stroke.validate())
             || options.bezier_paths.iter().any(|path| !path.validate())
         {
             return Err(WgpuComputeError::InvalidShape);
         }
         if !options.object_shadows.is_empty()
             || options.object_blurs.values().any(|radius| *radius > 0.0)
-            || options.object_blend_modes.values().any(|mode| {
-                *mode != crate::render_advanced::BlendMode::Normal
-            })
+            || options
+                .object_blend_modes
+                .values()
+                .any(|mode| *mode != crate::render_advanced::BlendMode::Normal)
         {
             return Err(WgpuComputeError::UnsupportedEffect);
         }
         let mut triangles = Vec::new();
         for object in &document.objects {
-            if !object.visible || object.opacity <= 0.0 { continue; }
-            let fill = options.object_styles.get(&object.id)
-                .unwrap_or(&options.default_style).fill;
+            if !object.visible || object.opacity <= 0.0 {
+                continue;
+            }
+            let fill = options
+                .object_styles
+                .get(&object.id)
+                .unwrap_or(&options.default_style)
+                .fill;
             let mut local_triangles: Vec<[Vec2; 3]> = Vec::new();
             match &object.geometry {
                 Geometry::Rectangle(rect) => {
@@ -809,11 +904,15 @@ impl WgpuCompositor {
                     let centre = (rect.min + rect.max) * 0.5;
                     let rx = rect.width() * 0.5;
                     let ry = rect.height() * 0.5;
-                    if rx <= 0.0 || ry <= 0.0 { continue; }
-                    let ring: Vec<Vec2> = (0..96).map(|i| {
-                        let angle = std::f64::consts::TAU * i as f64 / 96.0;
-                        centre + Vec2::new(rx * angle.cos(), ry * angle.sin())
-                    }).collect();
+                    if rx <= 0.0 || ry <= 0.0 {
+                        continue;
+                    }
+                    let ring: Vec<Vec2> = (0..96)
+                        .map(|i| {
+                            let angle = std::f64::consts::TAU * i as f64 / 96.0;
+                            centre + Vec2::new(rx * angle.cos(), ry * angle.sin())
+                        })
+                        .collect();
                     for i in 0..ring.len() {
                         local_triangles.push([centre, ring[i], ring[(i + 1) % ring.len()]]);
                     }
@@ -830,12 +929,17 @@ impl WgpuCompositor {
             for points in local_triangles {
                 let mut vertices = points.map(|point| {
                     let world = object.transform.transform_point(point);
-                    let colour = options.object_gradients.get(&object.id)
+                    let colour = options
+                        .object_gradients
+                        .get(&object.id)
                         .map(|gradient| gradient.sample(point))
                         .unwrap_or(fill);
                     GpuVertex {
                         position: world,
-                        color: crate::colour::Rgba { a: colour.a * object.opacity, ..colour },
+                        color: crate::colour::Rgba {
+                            a: colour.a * object.opacity,
+                            ..colour
+                        },
                     }
                 });
                 if vertices.iter().any(|v| !v.position.is_finite()) {
@@ -846,8 +950,12 @@ impl WgpuCompositor {
         }
         // Convert vector strokes into triangle strips before GPU submission.
         for object in &document.objects {
-            if !object.visible || object.opacity <= 0.0 { continue; }
-            let Some(stroke) = options.object_strokes.get(&object.id).copied() else { continue; };
+            if !object.visible || object.opacity <= 0.0 {
+                continue;
+            }
+            let Some(stroke) = options.object_strokes.get(&object.id).copied() else {
+                continue;
+            };
             let local_points: Vec<Vec2> = match &object.geometry {
                 Geometry::Rectangle(rect) => vec![
                     rect.min,
@@ -858,19 +966,29 @@ impl WgpuCompositor {
                 ],
                 Geometry::Ellipse(rect) => {
                     let centre = (rect.min + rect.max) * 0.5;
-                    (0..97).map(|i| {
-                        let angle = std::f64::consts::TAU * i as f64 / 96.0;
-                        centre + Vec2::new(rect.width() * 0.5 * angle.cos(), rect.height() * 0.5 * angle.sin())
-                    }).collect()
+                    (0..97)
+                        .map(|i| {
+                            let angle = std::f64::consts::TAU * i as f64 / 96.0;
+                            centre
+                                + Vec2::new(
+                                    rect.width() * 0.5 * angle.cos(),
+                                    rect.height() * 0.5 * angle.sin(),
+                                )
+                        })
+                        .collect()
                 }
                 Geometry::Polygon(points) => {
                     let mut ring = points.clone();
-                    if let Some(first) = ring.first().copied() { ring.push(first); }
+                    if let Some(first) = ring.first().copied() {
+                        ring.push(first);
+                    }
                     ring
                 }
             };
-            let world_points: Vec<Vec2> = local_points.into_iter()
-                .map(|point| object.transform.transform_point(point)).collect();
+            let world_points: Vec<Vec2> = local_points
+                .into_iter()
+                .map(|point| object.transform.transform_point(point))
+                .collect();
             append_gpu_stroke(&mut triangles, &world_points, stroke, object.opacity);
         }
         for path in &options.bezier_paths {
@@ -1152,36 +1270,67 @@ mod tests {
             ObjectId(1),
             "rotated rectangle",
             Geometry::Rectangle(Rect::new(Vec2::new(0.0, 0.0), Vec2::new(10.0, 6.0)).unwrap()),
-        ).unwrap();
+        )
+        .unwrap();
         rotated.transform = Mat3::translation(10.0, 8.0) * Mat3::rotation(0.4);
         document.objects.push(rotated);
         let polygon = GraphicObject::new(
             ObjectId(2),
             "concave polygon",
             Geometry::Polygon(vec![
-                Vec2::new(18.0, 8.0), Vec2::new(29.0, 8.0),
-                Vec2::new(24.0, 13.0), Vec2::new(29.0, 20.0),
+                Vec2::new(18.0, 8.0),
+                Vec2::new(29.0, 8.0),
+                Vec2::new(24.0, 13.0),
+                Vec2::new(29.0, 20.0),
                 Vec2::new(18.0, 20.0),
             ]),
-        ).unwrap();
+        )
+        .unwrap();
         document.objects.push(polygon);
         let mut options = RenderOptions::default();
         options.antialias_samples = 4;
-        options.object_gradients.insert(ObjectId(1), LinearGradient {
-            start: Vec2::new(0.0, 0.0),
-            end: Vec2::new(10.0, 0.0),
-            stops: vec![
-                GradientStop { position: 0.0, color: Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 } },
-                GradientStop { position: 1.0, color: Rgba { r: 0.0, g: 0.0, b: 1.0, a: 1.0 } },
-            ],
-        });
-        let scene = compositor.render_document_basic(&document, &options).unwrap();
+        options.object_gradients.insert(
+            ObjectId(1),
+            LinearGradient {
+                start: Vec2::new(0.0, 0.0),
+                end: Vec2::new(10.0, 0.0),
+                stops: vec![
+                    GradientStop {
+                        position: 0.0,
+                        color: Rgba {
+                            r: 1.0,
+                            g: 0.0,
+                            b: 0.0,
+                            a: 1.0,
+                        },
+                    },
+                    GradientStop {
+                        position: 1.0,
+                        color: Rgba {
+                            r: 0.0,
+                            g: 0.0,
+                            b: 1.0,
+                            a: 1.0,
+                        },
+                    },
+                ],
+            },
+        );
+        let scene = compositor
+            .render_document_basic(&document, &options)
+            .unwrap();
         assert_eq!(scene.width, 32);
         assert_eq!(scene.height, 32);
-        assert!(scene.pixels().iter().any(|pixel| pixel.r != 255 || pixel.g != 255 || pixel.b != 255));
+        assert!(scene
+            .pixels()
+            .iter()
+            .any(|pixel| pixel.r != 255 || pixel.g != 255 || pixel.b != 255));
 
         options.object_blurs.insert(ObjectId(1), 2.0);
-        assert_eq!(compositor.render_document_basic(&document, &options), Err(WgpuComputeError::UnsupportedEffect));
+        assert_eq!(
+            compositor.render_document_basic(&document, &options),
+            Err(WgpuComputeError::UnsupportedEffect)
+        );
     }
 
     #[test]
