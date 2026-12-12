@@ -8,6 +8,7 @@ use crate::{
     colour::Rgba,
     editor::{inverse_affine, Document, Geometry, GraphicObject, ObjectId},
     math::Vec2,
+    render_advanced::{self, BezierPath, BlendMode, ShadowStyle, StrokeStyle},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -83,12 +84,10 @@ impl RenderTarget {
             .copied()
     }
 
-    fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba) {
+    fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba, mode: BlendMode) {
         let index = y as usize * self.width as usize + x as usize;
         if let Some(destination) = self.pixels.get_mut(index) {
-            let blended = source
-                .source_over(destination.to_rgba())
-                .unwrap_or(destination.to_rgba());
+            let blended = render_advanced::blend(source, destination.to_rgba(), mode);
             *destination = Pixel::from_rgba(blended);
         }
     }
@@ -175,6 +174,10 @@ pub struct RenderOptions {
     pub object_gradients: HashMap<ObjectId, LinearGradient>,
     /// Samples per axis: 1 (off), 2, 4, or 8.
     pub antialias_samples: u8,
+    pub object_strokes: HashMap<ObjectId, StrokeStyle>,
+    pub object_shadows: HashMap<ObjectId, ShadowStyle>,
+    pub object_blend_modes: HashMap<ObjectId, BlendMode>,
+    pub bezier_paths: Vec<BezierPath>,
 }
 
 impl Default for RenderOptions {
@@ -195,6 +198,10 @@ impl Default for RenderOptions {
             object_styles: HashMap::new(),
             object_gradients: HashMap::new(),
             antialias_samples: 1,
+            object_strokes: HashMap::new(),
+            object_shadows: HashMap::new(),
+            object_blend_modes: HashMap::new(),
+            bezier_paths: Vec::new(),
         }
     }
 }
@@ -225,6 +232,9 @@ pub fn render_document(
             .object_gradients
             .values()
             .any(|gradient| !gradient.validate())
+        || options.object_strokes.values().any(|stroke| !stroke.validate())
+        || options.object_shadows.values().any(|shadow| !shadow.validate())
+        || options.bezier_paths.iter().any(|path| !path.validate())
     {
         return Err(RenderError::InvalidColour);
     }
@@ -245,9 +255,16 @@ pub fn render_document(
             object,
             style.fill,
             gradient,
+            options.object_strokes.get(&object.id).copied(),
+            options.object_shadows.get(&object.id).copied(),
+            options.object_blend_modes.get(&object.id).copied().unwrap_or_default(),
             object.opacity,
             options.antialias_samples,
         );
+    }
+    for path in &options.bezier_paths {
+        rasterize_bezier_path(&mut target, path);
+
     }
     Ok(target)
 }
@@ -257,6 +274,9 @@ fn rasterize_object(
     object: &GraphicObject,
     fill: Rgba,
     gradient: Option<&LinearGradient>,
+    stroke: Option<StrokeStyle>,
+    shadow: Option<ShadowStyle>,
+    blend_mode: BlendMode,
     opacity: f64,
     samples: u8,
 ) {
@@ -267,10 +287,13 @@ fn rasterize_object(
         return;
     };
 
-    let min_x = bounds.min.x.floor().max(0.0).min(f64::from(target.width)) as u32;
-    let min_y = bounds.min.y.floor().max(0.0).min(f64::from(target.height)) as u32;
-    let max_x = bounds.max.x.ceil().max(0.0).min(f64::from(target.width)) as u32;
-    let max_y = bounds.max.y.ceil().max(0.0).min(f64::from(target.height)) as u32;
+    let stroke_pad = stroke.map_or(0.0, |value| value.width * 0.5 + 1.0);
+    let shadow_pad = shadow.map_or(0.0, |value| value.blur_radius * 2.5 + 1.0);
+    let pad = stroke_pad.max(shadow_pad);
+    let min_x = (bounds.min.x - pad).floor().max(0.0).min(f64::from(target.width)) as u32;
+    let min_y = (bounds.min.y - pad).floor().max(0.0).min(f64::from(target.height)) as u32;
+    let max_x = (bounds.max.x + pad).ceil().max(0.0).min(f64::from(target.width)) as u32;
+    let max_y = (bounds.max.y + pad).ceil().max(0.0).min(f64::from(target.height)) as u32;
     if min_x >= max_x || min_y >= max_y {
         return;
     }
@@ -307,7 +330,99 @@ fn rasterize_object(
                     b: accumulated.b / count,
                     a: accumulated.a / count * opacity,
                 };
-                target.blend_pixel(x, y, source);
+                if let Some(shadow_style) = shadow {
+                    let coverage = render_advanced::gaussian_coverage(world, shadow_style, |sample| {
+                        contains_local(&object.geometry, inverse.transform_point(sample))
+                    });
+                    if coverage > 0.0 {
+                        let shadow_color = Rgba {
+                            a: shadow_style.color.a * coverage * opacity,
+                            ..shadow_style.color
+                        };
+                        target.blend_pixel(x, y, shadow_color, BlendMode::Normal);
+                    }
+                }
+                target.blend_pixel(x, y, source, blend_mode);
+            }
+            if let Some(stroke_style) = stroke {
+                let mut coverage = 0.0;
+                for sy in 0..samples {
+                    for sx in 0..samples {
+                        let world = Vec2::new(
+                            f64::from(x) + (f64::from(sx) + 0.5) / f64::from(samples),
+                            f64::from(y) + (f64::from(sy) + 0.5) / f64::from(samples),
+                        );
+                        if on_stroke(&object.geometry, inverse.transform_point(world), stroke_style.width) {
+                            coverage += 1.0;
+                        }
+                    }
+                }
+                if coverage > 0.0 {
+                    let stroke_color = Rgba {
+                        a: stroke_style.color.a * (coverage / count) * opacity,
+                        ..stroke_style.color
+                    };
+                    target.blend_pixel(x, y, stroke_color, blend_mode);
+                }
+            }
+        }
+    }
+}
+
+fn on_stroke(geometry: &Geometry, point: Vec2, width: f64) -> bool {
+    let half = width * 0.5;
+    match geometry {
+        Geometry::Rectangle(rect) => {
+            let a = Vec2::new(rect.min.x, rect.min.y);
+            let b = Vec2::new(rect.max.x, rect.min.y);
+            let c = rect.max;
+            let d = Vec2::new(rect.min.x, rect.max.y);
+            [
+                render_advanced::point_segment_distance(point, a, b),
+                render_advanced::point_segment_distance(point, b, c),
+                render_advanced::point_segment_distance(point, c, d),
+                render_advanced::point_segment_distance(point, d, a),
+            ].iter().any(|distance| *distance <= half)
+        }
+        Geometry::Ellipse(rect) => {
+            let rx = rect.width() * 0.5;
+            let ry = rect.height() * 0.5;
+            if rx <= 0.0 || ry <= 0.0 { return false; }
+            let centre = (rect.min + rect.max) * 0.5;
+            let normalized = Vec2::new((point.x - centre.x) / rx, (point.y - centre.y) / ry);
+            ((normalized.length() - 1.0).abs() * rx.min(ry)) <= half
+        }
+        Geometry::Polygon(vertices) => {
+            if vertices.len() < 2 { return false; }
+            (0..vertices.len()).any(|index| {
+                render_advanced::point_segment_distance(
+                    point, vertices[index], vertices[(index + 1) % vertices.len()]
+                ) <= half
+            })
+        }
+    }
+}
+
+fn rasterize_bezier_path(target: &mut RenderTarget, path: &BezierPath) {
+    let points = path.flatten(32);
+    if points.len() < 2 { return; }
+    let half = path.stroke.width * 0.5;
+    let min_x = (points.iter().map(|p| p.x).fold(f64::INFINITY, f64::min) - half - 1.0)
+        .floor().max(0.0).min(f64::from(target.width)) as u32;
+    let min_y = (points.iter().map(|p| p.y).fold(f64::INFINITY, f64::min) - half - 1.0)
+        .floor().max(0.0).min(f64::from(target.height)) as u32;
+    let max_x = (points.iter().map(|p| p.x).fold(f64::NEG_INFINITY, f64::max) + half + 1.0)
+        .ceil().max(0.0).min(f64::from(target.width)) as u32;
+    let max_y = (points.iter().map(|p| p.y).fold(f64::NEG_INFINITY, f64::max) + half + 1.0)
+        .ceil().max(0.0).min(f64::from(target.height)) as u32;
+    for y in min_y..max_y {
+        for x in min_x..max_x {
+            let p = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
+            let hit = points.windows(2).any(|pair| {
+                render_advanced::point_segment_distance(p, pair[0], pair[1]) <= half
+            });
+            if hit {
+                target.blend_pixel(x, y, path.stroke.color, BlendMode::Normal);
             }
         }
     }
@@ -352,9 +467,7 @@ fn point_in_polygon(vertices: &[Vec2], point: Vec2) -> bool {
 }
 
 fn valid_color(color: Rgba) -> bool {
-    [color.r, color.g, color.b, color.a]
-        .iter()
-        .all(|channel| channel.is_finite() && (0.0..=1.0).contains(channel))
+    render_advanced::valid_color(color)
 }
 
 #[cfg(test)]
