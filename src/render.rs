@@ -176,6 +176,7 @@ pub struct RenderOptions {
     pub antialias_samples: u8,
     pub object_strokes: HashMap<ObjectId, StrokeStyle>,
     pub object_shadows: HashMap<ObjectId, ShadowStyle>,
+    pub object_blurs: HashMap<ObjectId, f64>,
     pub object_blend_modes: HashMap<ObjectId, BlendMode>,
     pub bezier_paths: Vec<BezierPath>,
 }
@@ -200,6 +201,7 @@ impl Default for RenderOptions {
             antialias_samples: 1,
             object_strokes: HashMap::new(),
             object_shadows: HashMap::new(),
+            object_blurs: HashMap::new(),
             object_blend_modes: HashMap::new(),
             bezier_paths: Vec::new(),
         }
@@ -240,6 +242,10 @@ pub fn render_document(
             .object_shadows
             .values()
             .any(|shadow| !shadow.validate())
+        || options
+            .object_blurs
+            .values()
+            .any(|radius| !radius.is_finite() || !(0.0..=32.0).contains(radius))
         || options.bezier_paths.iter().any(|path| !path.validate())
     {
         return Err(RenderError::InvalidColour);
@@ -263,6 +269,7 @@ pub fn render_document(
             gradient,
             options.object_strokes.get(&object.id).copied(),
             options.object_shadows.get(&object.id).copied(),
+            options.object_blurs.get(&object.id).copied().unwrap_or(0.0),
             options
                 .object_blend_modes
                 .get(&object.id)
@@ -285,6 +292,7 @@ fn rasterize_object(
     gradient: Option<&LinearGradient>,
     stroke: Option<StrokeStyle>,
     shadow: Option<ShadowStyle>,
+    blur_radius: f64,
     blend_mode: BlendMode,
     opacity: f64,
     samples: u8,
@@ -300,7 +308,8 @@ fn rasterize_object(
     let shadow_pad = shadow.map_or(0.0, |value| {
         value.blur_radius * 2.5 + value.offset.x.abs().max(value.offset.y.abs()) + 1.0
     });
-    let pad = stroke_pad.max(shadow_pad);
+    let blur_pad = blur_radius * 2.5 + 1.0;
+    let pad = stroke_pad.max(shadow_pad).max(blur_pad);
     let min_x = (bounds.min.x - pad)
         .floor()
         .max(0.0)
@@ -360,7 +369,23 @@ fn rasterize_object(
                     }
                 }
             }
-            if accumulated.a > 0.0 {
+            if blur_radius > 0.05 {
+                let world_center = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
+                let blur_mask = ShadowStyle {
+                    color: Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+                    offset: Vec2::ZERO,
+                    blur_radius,
+                };
+                let coverage = render_advanced::gaussian_coverage(world_center, blur_mask, |sample| {
+                    contains_local(&object.geometry, inverse.transform_point(sample))
+                });
+                if coverage > 0.0 {
+                    let local = inverse.transform_point(world_center);
+                    let color = gradient.map_or(fill, |value| value.sample(local));
+                    let source = Rgba { a: color.a * coverage * opacity, ..color };
+                    target.blend_pixel(x, y, source, blend_mode);
+                }
+            } else if accumulated.a > 0.0 {
                 let source = Rgba {
                     r: accumulated.r / count,
                     g: accumulated.g / count,
@@ -735,6 +760,22 @@ mod tests {
         );
         let image = render_document(&state.document, &options).unwrap();
         assert!(image.get_pixel(8, 5).unwrap().r < 255);
+    }
+
+    #[test]
+    fn object_blur_softens_shape_edges() {
+        let mut state = EditorState::new(Document::new(12, 12).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(
+                Rect::from_origin_size(Vec2::new(4.0, 4.0), Vec2::new(4.0, 4.0)).unwrap(),
+            ),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_blurs.insert(id, 1.5);
+        let image = render_document(&state.document, &options).unwrap();
+        assert!(image.get_pixel(3, 5).unwrap().b > 0);
     }
 
     #[test]
