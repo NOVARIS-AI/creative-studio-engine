@@ -740,7 +740,7 @@ mod tests {
                 },
                 &[
                     GpuPrimitive::rectangle([1.0, 1.0, 7.0, 7.0], [1.0, 0.0, 0.0, 1.0]),
-                    GpuPrimitive::ellipse([2.0, 2.0, 6.0, 6.0], [0.0, 0.0, 1.0, 0.5]),
+                    GpuPrimitive::ellipse([2.0, 2.0, 6.0, 6.0], [0.0, 0.0, 1.0, 0.75]),
                 ],
             )
             .unwrap();
