@@ -1,8 +1,4 @@
 //! Portable compute-dispatch planning and reference compositing for GPU adapters.
-//!
-//! This module defines the exact buffer/dispatch contract consumed by a future
-//! wgpu/WebGPU device adapter. The reference operation uses linear-light,
-//! premultiplied RGBA, matching the WGSL kernel in shaders/composite.wgsl.
 
 /// Workgroup dimensions used by the compositing compute shader.
 pub const COMPOSITE_WORKGROUP_SIZE: u32 = 8;
@@ -28,22 +24,40 @@ pub enum GpuComputeError {
 
 impl GpuDispatchPlan {
     /// Plan a ceil-divided 8x8 dispatch without overflowing intermediate arithmetic.
-    pub fn composite(\n        width: u32,\n        height: u32,\n        max_workgroups_per_axis: u32,\n    ) -> Result<Self, GpuComputeError> {
+    pub fn composite(
+        width: u32,
+        height: u32,
+        max_workgroups_per_axis: u32,
+    ) -> Result<Self, GpuComputeError> {
         if width == 0 || height == 0 {
             return Err(GpuComputeError::ZeroDimension);
         }
-        let groups_x = width.checked_add(COMPOSITE_WORKGROUP_SIZE - 1)
-            .ok_or(GpuComputeError::DimensionOverflow)? / COMPOSITE_WORKGROUP_SIZE;
-        let groups_y = height.checked_add(COMPOSITE_WORKGROUP_SIZE - 1)
-            .ok_or(GpuComputeError::DimensionOverflow)? / COMPOSITE_WORKGROUP_SIZE;
+        let groups_x = width
+            .checked_add(COMPOSITE_WORKGROUP_SIZE - 1)
+            .ok_or(GpuComputeError::DimensionOverflow)?
+            / COMPOSITE_WORKGROUP_SIZE;
+        let groups_y = height
+            .checked_add(COMPOSITE_WORKGROUP_SIZE - 1)
+            .ok_or(GpuComputeError::DimensionOverflow)?
+            / COMPOSITE_WORKGROUP_SIZE;
         if groups_x > max_workgroups_per_axis || groups_y > max_workgroups_per_axis {
             return Err(GpuComputeError::DispatchLimitExceeded);
         }
         let invocation_capacity = u64::from(groups_x)
             .checked_mul(u64::from(groups_y))
-            .and_then(|value| {\n                value.checked_mul(u64::from(\n                    COMPOSITE_WORKGROUP_SIZE * COMPOSITE_WORKGROUP_SIZE,\n                ))\n            })
+            .and_then(|value| {
+                value.checked_mul(u64::from(
+                    COMPOSITE_WORKGROUP_SIZE * COMPOSITE_WORKGROUP_SIZE,
+                ))
+            })
             .ok_or(GpuComputeError::DimensionOverflow)?;
-        Ok(Self {\n            width,\n            height,\n            workgroups_x: groups_x,\n            workgroups_y: groups_y,\n            invocation_capacity,\n        })
+        Ok(Self {
+            width,
+            height,
+            workgroups_x: groups_x,
+            workgroups_y: groups_y,
+            invocation_capacity,
+        })
     }
 
     /// Number of bytes required by one tightly packed vec4<f32> per pixel.
@@ -72,9 +86,13 @@ pub struct PremultipliedRgba {
 
 impl PremultipliedRgba {
     pub fn validate(self) -> bool {
-        [self.r, self.g, self.b, self.a]\n            .iter()\n            .all(|value| value.is_finite())
+        [self.r, self.g, self.b, self.a]
+            .iter()
+            .all(|value| value.is_finite())
             && (0.0..=1.0).contains(&self.a)
-            && self.r >= 0.0\n            && self.g >= 0.0\n            && self.b >= 0.0
+            && self.r >= 0.0
+            && self.g >= 0.0
+            && self.b >= 0.0
             && self.r <= self.a + 1e-6
             && self.g <= self.a + 1e-6
             && self.b <= self.a + 1e-6
@@ -109,8 +127,14 @@ mod tests {
 
     #[test]
     fn dispatch_rejects_zero_and_device_limit_overflow() {
-        assert_eq!(\n            GpuDispatchPlan::composite(0, 10, 10),\n            Err(GpuComputeError::ZeroDimension)\n        );
-        assert_eq!(\n            GpuDispatchPlan::composite(1024, 8, 4),\n            Err(GpuComputeError::DispatchLimitExceeded)\n        );
+        assert_eq!(
+            GpuDispatchPlan::composite(0, 10, 10),
+            Err(GpuComputeError::ZeroDimension)
+        );
+        assert_eq!(
+            GpuDispatchPlan::composite(1024, 8, 4),
+            Err(GpuComputeError::DispatchLimitExceeded)
+        );
     }
 
     #[test]
@@ -123,8 +147,18 @@ mod tests {
 
     #[test]
     fn premultiplied_source_over_matches_porter_duff() {
-        let source = PremultipliedRgba {\n            r: 0.5,\n            g: 0.0,\n            b: 0.0,\n            a: 0.5,\n        };
-        let destination = PremultipliedRgba {\n            r: 0.0,\n            g: 0.0,\n            b: 0.25,\n            a: 0.5,\n        };
+        let source = PremultipliedRgba {
+            r: 0.5,
+            g: 0.0,
+            b: 0.0,
+            a: 0.5,
+        };
+        let destination = PremultipliedRgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.25,
+            a: 0.5,
+        };
         let result = source.source_over(destination).unwrap();
         assert!((result.r - 0.5).abs() < 1e-6);
         assert!((result.b - 0.125).abs() < 1e-6);
@@ -133,7 +167,15 @@ mod tests {
 
     #[test]
     fn invalid_premultiplied_values_are_rejected() {
-        let invalid = PremultipliedRgba {\n            r: 0.8,\n            g: 0.0,\n            b: 0.0,\n            a: 0.5,\n        };
-        assert_eq!(\n            invalid.source_over(invalid),\n            Err(GpuComputeError::InvalidPixel)\n        );
+        let invalid = PremultipliedRgba {
+            r: 0.8,
+            g: 0.0,
+            b: 0.0,
+            a: 0.5,
+        };
+        assert_eq!(
+            invalid.source_over(invalid),
+            Err(GpuComputeError::InvalidPixel)
+        );
     }
 }
