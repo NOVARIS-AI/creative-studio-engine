@@ -301,6 +301,19 @@ fn rasterize_object(
     let count = f64::from(samples) * f64::from(samples);
     for y in min_y..max_y {
         for x in min_x..max_x {
+            if let Some(shadow_style) = shadow {
+                let world_center = Vec2::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
+                let coverage = render_advanced::gaussian_coverage(world_center, shadow_style, |sample| {
+                    contains_local(&object.geometry, inverse.transform_point(sample))
+                });
+                if coverage > 0.0 {
+                    let shadow_color = Rgba {
+                        a: shadow_style.color.a * coverage * opacity,
+                        ..shadow_style.color
+                    };
+                    target.blend_pixel(x, y, shadow_color, BlendMode::Normal);
+                }
+            }
             let mut accumulated = Rgba {
                 r: 0.0,
                 g: 0.0,
@@ -330,18 +343,6 @@ fn rasterize_object(
                     b: accumulated.b / count,
                     a: accumulated.a / count * opacity,
                 };
-                if let Some(shadow_style) = shadow {
-                    let coverage = render_advanced::gaussian_coverage(world, shadow_style, |sample| {
-                        contains_local(&object.geometry, inverse.transform_point(sample))
-                    });
-                    if coverage > 0.0 {
-                        let shadow_color = Rgba {
-                            a: shadow_style.color.a * coverage * opacity,
-                            ..shadow_style.color
-                        };
-                        target.blend_pixel(x, y, shadow_color, BlendMode::Normal);
-                    }
-                }
                 target.blend_pixel(x, y, source, blend_mode);
             }
             if let Some(stroke_style) = stroke {
