@@ -1,7 +1,4 @@
-use creative_studio_engine::{
-    gpu_compute::PremultipliedRgba,
-    wgpu_backend::WgpuCompositor,
-};
+use creative_studio_engine::{gpu_compute::PremultipliedRgba, wgpu_backend::WgpuCompositor};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let compositor = WgpuCompositor::new_blocking()?;
