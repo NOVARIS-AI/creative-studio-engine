@@ -1,5 +1,5 @@
 //! Deterministic grid and guide snapping for pointer-driven editor tools.
-use crate::math::Vec2;
+use crate::{geometry::Rect, math::Vec2};
 
 #[derive(Debug,Clone,Copy,PartialEq)]
 pub struct SnapResult { pub point:Vec2, pub snapped_x:bool, pub snapped_y:bool }
@@ -10,6 +10,10 @@ impl Default for SnapSettings {
  fn default()->Self{Self{enabled:true,grid:Some(8.0),tolerance:6.0,guides_x:Vec::new(),guides_y:Vec::new()}}
 }
 impl SnapSettings {
+ /// Adds left/centre/right and top/middle/bottom alignment guides from existing object bounds.
+ pub fn add_object_guides<I:IntoIterator<Item=Rect>>(&mut self,bounds:I){
+  for r in bounds { self.guides_x.extend([r.min.x,(r.min.x+r.max.x)*0.5,r.max.x]); self.guides_y.extend([r.min.y,(r.min.y+r.max.y)*0.5,r.max.y]); }
+ }
  pub fn snap(&self,p:Vec2)->Option<SnapResult>{
   if !p.is_finite() || !self.tolerance.is_finite() || self.tolerance<0.0{return None;}
   if !self.enabled{return Some(SnapResult{point:p,snapped_x:false,snapped_y:false});}
