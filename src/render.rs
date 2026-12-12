@@ -650,6 +650,80 @@ mod tests {
     }
 
     #[test]
+    fn stroke_renders_shape_outline() {
+        let mut state = EditorState::new(Document::new(12, 12).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(5.0, 5.0)).unwrap()),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_strokes.insert(
+            id,
+            StrokeStyle::new(rgba(1.0, 0.0, 0.0, 1.0), 2.0),
+        );
+        let image = render_document(&state.document, &options).unwrap();
+        assert!(image.get_pixel(3, 5).unwrap().r > 200);
+        assert!(image.get_pixel(5, 5).unwrap().b > 0);
+    }
+
+    #[test]
+    fn shadow_extends_beyond_shape_bounds() {
+        let mut state = EditorState::new(Document::new(16, 12).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(4.0, 4.0)).unwrap()),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_shadows.insert(
+            id,
+            ShadowStyle {
+                color: rgba(0.0, 0.0, 0.0, 0.8),
+                offset: Vec2::new(4.0, 1.0),
+                blur_radius: 0.0,
+            },
+        );
+        let image = render_document(&state.document, &options).unwrap();
+        assert!(image.get_pixel(8, 5).unwrap().r < 255);
+    }
+
+    #[test]
+    fn multiply_blend_mode_changes_overlapping_colour() {
+        let mut state = EditorState::new(Document::new(4, 4).unwrap());
+        let id = add_shape(
+            &mut state,
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap()),
+            1.0,
+        );
+        let mut options = RenderOptions::default();
+        options.object_styles.insert(id, RenderStyle::solid(rgba(0.5, 0.5, 0.5, 1.0)));
+        options.object_blend_modes.insert(id, BlendMode::Multiply);
+        let image = render_document(&state.document, &options).unwrap();
+        let pixel = image.get_pixel(1, 1).unwrap();
+        assert!(pixel.r < 255 && pixel.g < 255 && pixel.b < 255);
+    }
+
+    #[test]
+    fn bezier_path_stroke_is_rasterized() {
+        let state = EditorState::new(Document::new(12, 12).unwrap());
+        let mut options = RenderOptions::default();
+        options.bezier_paths.push(BezierPath {
+            segments: vec![crate::geometry::CubicBezier::new(
+                Vec2::new(1.0, 8.0),
+                Vec2::new(3.0, 1.0),
+                Vec2::new(8.0, 1.0),
+                Vec2::new(10.0, 8.0),
+            )],
+            transform: crate::math::Mat3::IDENTITY,
+            closed: false,
+            stroke: StrokeStyle::new(rgba(0.0, 0.0, 0.0, 1.0), 1.5),
+        });
+        let image = render_document(&state.document, &options).unwrap();
+        assert!(image.pixels().iter().any(|pixel| pixel.r < 255));
+    }
+
+    #[test]
     fn polygon_fill_uses_inside_test() {
         let mut state = EditorState::new(Document::new(8, 8).unwrap());
         let id = add_shape(
