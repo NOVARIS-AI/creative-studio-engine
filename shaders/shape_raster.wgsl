@@ -25,7 +25,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if (id.x >= dimensions.width || id.y >= dimensions.height) { return; }
     let point = vec2<f32>(f32(id.x) + 0.5, f32(id.y) + 0.5);
     let index = id.y * dimensions.width + id.x;
-    var dst = vec4<f32>(0.0);
+    var dst = output.values[index];
     for (var i = 0u; i < dimensions.shape_count; i = i + 1u) {
         let shape = shapes.values[i];
         let lo = shape.bounds.xy;
