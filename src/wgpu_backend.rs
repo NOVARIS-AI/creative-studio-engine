@@ -1569,4 +1569,36 @@ mod tests {
         assert!(!GpuPrimitive::ellipse([0.0, 0.0, 2.0, 2.0], [1.0, f32::NAN, 0.0, 1.0]).validate());
         assert!(GpuPrimitive::rectangle([0.0, 0.0, 2.0, 2.0], [0.2, 0.3, 0.4, 1.0]).validate());
     }
+    #[test]
+    fn gpu_gaussian_blur_preserves_identity_and_softens_edges() {
+        use crate::render::{Pixel, RenderTarget};
+        let compositor = match WgpuCompositor::new_blocking() {
+            Ok(compositor) => compositor,
+            Err(_) => return,
+        };
+        let source = RenderTarget::from_pixels(
+            9,
+            9,
+            (0..81).map(|index| {
+                if index == 40 {
+                    Pixel { r: 255, g: 255, b: 255, a: 255 }
+                } else {
+                    Pixel { r: 0, g: 0, b: 0, a: 255 }
+                }
+            }).collect(),
+        ).unwrap();
+        assert_eq!(compositor.gaussian_blur_render_target(&source, 0.0).unwrap(), source);
+        assert_eq!(
+            compositor.gaussian_blur_render_target(&source, f32::NAN),
+            Err(WgpuComputeError::InvalidShape)
+        );
+        let blurred = compositor.gaussian_blur_render_target(&source, 1.5).unwrap();
+        let centre = blurred.get_pixel(4, 4).unwrap();
+        let neighbour = blurred.get_pixel(4, 3).unwrap();
+        assert!(centre.r > neighbour.r, "blur should retain a brighter centre");
+        assert!(neighbour.r > 0, "blur should spread energy to adjacent pixels");
+        assert_eq!(blurred.get_pixel(0, 0).unwrap().a, 255);
+    }
+
+
 }
