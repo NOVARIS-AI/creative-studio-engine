@@ -409,4 +409,59 @@ mod tests {
             assert!((pixel.a - expected.a).abs() < 1e-5);
         }
     }
+    #[test]
+    fn gpu_render_target_composite_matches_cpu_linear_light_contract() {
+        use crate::colour::Rgba;
+        use crate::render::{Pixel, RenderTarget};
+
+        let compositor = match WgpuCompositor::new_blocking() {
+            Ok(compositor) => compositor,
+            Err(_) => return,
+        };
+        let source = RenderTarget::from_pixels(
+            1,
+            1,
+            vec![Pixel {
+                r: 255,
+                g: 0,
+                b: 0,
+                a: 128,
+            }],
+        )
+        .unwrap();
+        let destination = RenderTarget::from_pixels(
+            1,
+            1,
+            vec![Pixel {
+                r: 0,
+                g: 0,
+                b: 255,
+                a: 255,
+            }],
+        )
+        .unwrap();
+        let output = compositor
+            .composite_render_targets(&source, &destination)
+            .unwrap();
+        let alpha = 128.0 / 255.0;
+        let expected = Rgba {
+            r: 1.0,
+            g: 0.0,
+            b: 0.0,
+            a: alpha,
+        }
+        .source_over(Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 1.0,
+            a: 1.0,
+        })
+        .unwrap();
+        let pixel = output.get_pixel(0, 0).unwrap();
+        assert!((i16::from(pixel.r) - (expected.r * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.g) - (expected.g * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.b) - (expected.b * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.a) - (expected.a * 255.0).round() as i16).abs() <= 1);
+    }
+
 }
