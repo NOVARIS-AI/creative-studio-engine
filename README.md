@@ -115,3 +115,10 @@ This repository is in active foundation development. The roadmap describes inten
 - Added a separable two-pass Gaussian blur compute pipeline for existing render targets, operating in linear-light premultiplied RGBA to avoid transparent-edge colour fringes.
 - The filter validates sigma and GPU buffer limits, clamps samples at image edges, and preserves the source unchanged for a zero-radius request.
 - Document-level blur effects are not yet routed through this standalone filter.
+
+
+### Standalone GPU drop-shadow compositor
+- Added a three-pass WebGPU drop-shadow pipeline: horizontal alpha-mask blur, vertical alpha-mask blur, and final foreground/shadow/destination composition.
+- Supports shadow colour, opacity, pixel offset and Gaussian sigma up to 8 px; the original foreground is composited above the shadow.
+- Uses linear-light premultiplied RGBA32F for colour compositing, transparent-outside image bounds for the shadow mask, and checked dispatch/storage-buffer limits.
+- This is a standalone render-target operation. Per-object shadows are still explicitly unsupported by GPU document rendering until scene integration is completed.
