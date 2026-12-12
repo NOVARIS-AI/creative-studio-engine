@@ -467,5 +467,4 @@ mod tests {
         assert!((i16::from(pixel.b) - (expected.b * 255.0).round() as i16).abs() <= 1);
         assert!((i16::from(pixel.a) - (expected.a * 255.0).round() as i16).abs() <= 1);
     }
-
 }
