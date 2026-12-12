@@ -4,7 +4,9 @@ struct Shape {
     bounds: vec4<f32>,
     color: vec4<f32>,
     kind: u32,
-    padding: vec3<u32>,
+    padding0: u32,
+    padding1: u32,
+    padding2: u32,
 };
 struct ShapeBuffer { values: array<Shape> };
 struct PixelBuffer { values: array<vec4<f32>> };
