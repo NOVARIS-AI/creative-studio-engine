@@ -381,11 +381,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn real_gpu_compositor_matches_cpu_reference_when_adapter_is_available() {
+    fn gpu_compute_and_render_target_match_cpu_reference() {
+        use crate::colour::Rgba;
+        use crate::render::{Pixel, RenderTarget};
+
         let compositor = match WgpuCompositor::new_blocking() {
             Ok(compositor) => compositor,
             Err(_) => return,
         };
+
         let source = vec![
             PremultipliedRgba {
                 r: 0.5,
@@ -404,7 +408,9 @@ mod tests {
             };
             17 * 9
         ];
-        let output = compositor.composite(17, 9, &source, &destination).unwrap();
+        let output = compositor
+            .composite(17, 9, &source, &destination)
+            .unwrap();
         let expected = source[0].source_over(destination[0]).unwrap();
         assert_eq!(output.len(), 17 * 9);
         for pixel in output {
@@ -412,17 +418,8 @@ mod tests {
             assert!((pixel.b - expected.b).abs() < 1e-5);
             assert!((pixel.a - expected.a).abs() < 1e-5);
         }
-    }
-    #[test]
-    fn gpu_render_target_composite_matches_cpu_linear_light_contract() {
-        use crate::colour::Rgba;
-        use crate::render::{Pixel, RenderTarget};
 
-        let compositor = match WgpuCompositor::new_blocking() {
-            Ok(compositor) => compositor,
-            Err(_) => return,
-        };
-        let source = RenderTarget::from_pixels(
+        let source_target = RenderTarget::from_pixels(
             1,
             1,
             vec![Pixel {
@@ -433,7 +430,7 @@ mod tests {
             }],
         )
         .unwrap();
-        let destination = RenderTarget::from_pixels(
+        let destination_target = RenderTarget::from_pixels(
             1,
             1,
             vec![Pixel {
@@ -444,15 +441,14 @@ mod tests {
             }],
         )
         .unwrap();
-        let output = compositor
-            .composite_render_targets(&source, &destination)
+        let target_output = compositor
+            .composite_render_targets(&source_target, &destination_target)
             .unwrap();
-        let alpha = 128.0 / 255.0;
-        let expected = Rgba {
+        let expected_target = Rgba {
             r: 1.0,
             g: 0.0,
             b: 0.0,
-            a: alpha,
+            a: 128.0 / 255.0,
         }
         .source_over(Rgba {
             r: 0.0,
@@ -461,10 +457,10 @@ mod tests {
             a: 1.0,
         })
         .unwrap();
-        let pixel = output.get_pixel(0, 0).unwrap();
-        assert!((i16::from(pixel.r) - (expected.r * 255.0).round() as i16).abs() <= 1);
-        assert!((i16::from(pixel.g) - (expected.g * 255.0).round() as i16).abs() <= 1);
-        assert!((i16::from(pixel.b) - (expected.b * 255.0).round() as i16).abs() <= 1);
-        assert!((i16::from(pixel.a) - (expected.a * 255.0).round() as i16).abs() <= 1);
+        let pixel = target_output.get_pixel(0, 0).unwrap();
+        assert!((i16::from(pixel.r) - (expected_target.r * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.g) - (expected_target.g * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.b) - (expected_target.b * 255.0).round() as i16).abs() <= 1);
+        assert!((i16::from(pixel.a) - (expected_target.a * 255.0).round() as i16).abs() <= 1);
     }
 }
