@@ -104,3 +104,9 @@ Requires a stable Rust toolchain.
 ## Status
 
 This repository is in active foundation development. The roadmap describes intended work; it does not imply that unimplemented systems already exist.
+
+
+### GPU image filtering
+- Added a separable two-pass Gaussian blur compute pipeline for existing render targets, operating in linear-light premultiplied RGBA to avoid transparent-edge colour fringes.
+- The filter validates sigma and GPU buffer limits, clamps samples at image edges, and preserves the source unchanged for a zero-radius request.
+- Document-level blur effects are not yet routed through this standalone filter.
