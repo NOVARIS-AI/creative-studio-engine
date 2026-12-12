@@ -39,24 +39,29 @@ impl std::fmt::Display for WgpuComputeError {
             Self::DeviceRequestFailed(message) => {
                 write!(formatter, "GPU device request failed: {message}")
             }
-            Self::InvalidDimensions => {
-                write!(formatter, "image dimensions exceed supported dispatch limits")
-            }
-            Self::MismatchedInputLength => {
-                write!(formatter, "pixel buffers do not match the requested dimensions")
-            }
-            Self::InvalidPixel => {
-                write!(formatter, "input contains an invalid premultiplied RGBA pixel")
-            }
-            Self::UnsupportedBufferSize => {
-                write!(formatter, "pixel buffer exceeds the device storage-buffer limit")
-            }
+            Self::InvalidDimensions => write!(
+                formatter,
+                "image dimensions exceed supported dispatch limits"
+            ),
+            Self::MismatchedInputLength => write!(
+                formatter,
+                "pixel buffers do not match the requested dimensions"
+            ),
+            Self::InvalidPixel => write!(
+                formatter,
+                "input contains an invalid premultiplied RGBA pixel"
+            ),
+            Self::UnsupportedBufferSize => write!(
+                formatter,
+                "pixel buffer exceeds the device storage-buffer limit"
+            ),
             Self::MappingFailed(message) => {
                 write!(formatter, "GPU readback mapping failed: {message}")
             }
-            Self::PollFailed => {
-                write!(formatter, "GPU device polling failed before readback completed")
-            }
+            Self::PollFailed => write!(
+                formatter,
+                "GPU device polling failed before readback completed"
+            ),
         }
     }
 }
@@ -142,7 +147,6 @@ impl WgpuCompositor {
     pub fn adapter_name(&self) -> &str {
         &self.adapter_name
     }
-
 
     /// Composite two CPU render targets using the GPU compute kernel.
     ///
