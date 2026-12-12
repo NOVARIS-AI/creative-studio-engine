@@ -206,7 +206,7 @@ impl EditorState {
                 Ok(inv)=>inverses.push(inv),Err(e)=>{for inv in inverses.into_iter().rev(){let _=self.document.apply(inv);}return Err(e);}
             }
         }
-        if !inverses.is_empty(){self.undo.push(EditCommand::Batch(inverses));self.redo.clear();}
+        if !inverses.is_empty(){inverses.reverse();self.undo.push(EditCommand::Batch(inverses));self.redo.clear();}
         Ok(())
     }
 }
@@ -230,7 +230,7 @@ mod tests {
     }
     #[test]
     fn undo_redo_restores_object_transform() {
-        let mut d=Document::new(100,100).unwrap();let object=rect_object(1,0.0);
+        let d=Document::new(100,100).unwrap();let object=rect_object(1,0.0);
         let id=object.id;let mut state=EditorState::new(d);
         state.execute(EditCommand::Add(object)).unwrap();
         state.execute(EditCommand::Transform{id,transform:Mat3::translation(12.0,4.0)}).unwrap();
