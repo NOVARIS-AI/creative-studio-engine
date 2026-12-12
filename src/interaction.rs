@@ -42,7 +42,7 @@ pub enum ActiveTool {
 }
 #[derive(Debug, Clone, PartialEq)]
 enum DragMode {
-    Move { start: Vec2 },
+    Move { start: Vec2, bounds: Rect },
     Resize { start: Vec2, handle: ResizeHandle, bounds: Rect },
     Rotate { start_angle: f64, centre: Vec2 },
 }
@@ -127,7 +127,8 @@ impl CanvasInteraction {
         }
 
         if hit.is_some() && !shift {
-            self.begin_drag(editor, DragMode::Move { start: world })?;
+            let bounds = editor.document.selection_bounds(&editor.selection).ok_or(InteractionError::NoSelection)?;
+            self.begin_drag(editor, DragMode::Move { start: world, bounds })?;
         }
         Ok(hit)
     }
@@ -137,13 +138,11 @@ impl CanvasInteraction {
         let Some(session) = self.drag.clone() else { return Ok(()); };
         let world = self.view.screen_to_world(screen).ok_or(InteractionError::InvalidView)?;
         let delta = match session.mode {
-            DragMode::Move { start } => {
+            DragMode::Move { start, bounds } => {
                 let mut movement = world - start;
-                if let Some(bounds) = editor.document.selection_bounds(&editor.selection) {
-                    let target = self.snapping.snap(bounds.min + movement)
-                        .ok_or(InteractionError::InvalidPointer)?.point;
-                    movement = target - bounds.min;
-                }
+                let target = self.snapping.snap(bounds.min + movement)
+                    .ok_or(InteractionError::InvalidPointer)?.point;
+                movement = target - bounds.min;
                 Mat3::translation(movement.x, movement.y)
             }
             DragMode::Resize { start, handle, bounds } => {
@@ -347,6 +346,21 @@ mod tests {
         input.pointer_up(&mut editor).unwrap();
         let bounds = editor.document.get(id).unwrap().world_bounds().unwrap();
         assert_eq!(bounds.max, Vec2::new(80.0, 70.0));
+    }
+
+
+    #[test]
+    fn repeated_move_previews_are_relative_to_original_pointer_down() {
+        let (mut editor, id) = state();
+        let mut input = CanvasInteraction::default();
+        input.snapping.enabled = false;
+        input.pointer_down(&mut editor, Vec2::new(30.0, 30.0), false).unwrap();
+        input.pointer_move(&mut editor, Vec2::new(40.0, 30.0)).unwrap();
+        input.pointer_move(&mut editor, Vec2::new(50.0, 30.0)).unwrap();
+        assert_eq!(editor.document.get(id).unwrap().world_bounds().unwrap().min, Vec2::new(40.0, 20.0));
+        input.pointer_up(&mut editor).unwrap();
+        assert!(editor.undo().unwrap());
+        assert_eq!(editor.document.get(id).unwrap().world_bounds().unwrap().min, Vec2::new(20.0, 20.0));
     }
 
     #[test]
