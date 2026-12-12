@@ -27,6 +27,7 @@ pub enum WgpuComputeError {
 struct Dimensions {
     width: u32,
     height: u32,
+    padding: [u32; 2],
 }
 
 /// A reusable device, compute pipeline and queue for RGBA source-over compositing.
@@ -62,14 +63,14 @@ impl WgpuCompositor {
             }
         };
         let info = adapter.get_info();
-        let limits = adapter.limits();
+        let adapter_limits = adapter.limits();
         let (device, queue) = adapter
             .request_device(
                 &wgpu::DeviceDescriptor {
                     label: Some("Creative Studio compute device"),
                     required_features: wgpu::Features::empty(),
                     required_limits: wgpu::Limits::downlevel_defaults()
-                        .using_resolution(limits.clone()),
+                        .using_resolution(adapter_limits),
                 },
                 None,
             )
@@ -86,14 +87,17 @@ impl WgpuCompositor {
             module: &shader,
             entry_point: "main",
         });
+        let device_limits = device.limits();
 
         Ok(Self {
             device,
             queue,
             pipeline,
             adapter_name: format!("{} ({:?})", info.name, info.backend),
-            max_workgroups_per_axis: limits.max_compute_workgroups_per_dimension,
-            max_storage_buffer_binding_size: u64::from(limits.max_storage_buffer_binding_size),
+            max_workgroups_per_axis: device_limits.max_compute_workgroups_per_dimension,
+            max_storage_buffer_binding_size: u64::from(
+                device_limits.max_storage_buffer_binding_size,
+            ),
         })
     }
 
@@ -159,7 +163,11 @@ impl WgpuCompositor {
                 contents: cast_slice(&destination_values),
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             });
-        let dimensions = Dimensions {\n            width,\n            height,\n            padding: [0; 2],\n        };
+        let dimensions = Dimensions {
+            width,
+            height,
+            padding: [0; 2],
+        };
         let dimensions_buffer = self.device.create_buffer_init(
             &wgpu::util::BufferInitDescriptor {
                 label: Some("image dimensions"),
@@ -246,14 +254,26 @@ mod tests {
             Err(_) => return,
         };
         let source = vec![
-            PremultipliedRgba { r: 0.5, g: 0.0, b: 0.0, a: 0.5 };
+            PremultipliedRgba {
+                r: 0.5,
+                g: 0.0,
+                b: 0.0,
+                a: 0.5,
+            };
             17 * 9
         ];
         let destination = vec![
-            PremultipliedRgba { r: 0.0, g: 0.0, b: 0.25, a: 0.5 };
+            PremultipliedRgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.25,
+                a: 0.5,
+            };
             17 * 9
         ];
-        let output = compositor.composite(17, 9, &source, &destination).unwrap();
+        let output = compositor
+            .composite(17, 9, &source, &destination)
+            .unwrap();
         let expected = source[0].source_over(destination[0]).unwrap();
         assert_eq!(output.len(), 17 * 9);
         for pixel in output {
