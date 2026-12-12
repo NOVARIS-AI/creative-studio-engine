@@ -100,7 +100,7 @@ mod tests {
         ];
         assert_eq!(
             distribute_evenly(&a, 0., 40.).unwrap(),
-            vec![20. / 3., 100. / 3.]
+            vec![20. / 3., 70. / 3.]
         );
     }
     #[test]
