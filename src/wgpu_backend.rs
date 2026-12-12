@@ -113,6 +113,8 @@ impl GpuTriangle {
     fn validate(&self) -> bool {
         self.vertices.iter().all(|vertex| {
             vertex.position.is_finite()
+                && vertex.position.x.abs() <= f64::from(f32::MAX)
+                && vertex.position.y.abs() <= f64::from(f32::MAX)
                 && [
                     vertex.color.r,
                     vertex.color.g,
@@ -873,7 +875,10 @@ impl WgpuCompositor {
             return Err(WgpuComputeError::InvalidShape);
         }
         if !options.object_shadows.is_empty()
-            || options.object_blurs.values().any(|radius| *radius > 0.0)
+            || options
+                .object_blurs
+                .values()
+                .any(|radius| !radius.is_finite() || !(0.0..=32.0).contains(radius))
             || options
                 .object_blend_modes
                 .values()
@@ -927,7 +932,7 @@ impl WgpuCompositor {
                 }
             }
             for points in local_triangles {
-                let mut vertices = points.map(|point| {
+                let vertices = points.map(|point| {
                     let world = object.transform.transform_point(point);
                     let colour = options
                         .object_gradients
