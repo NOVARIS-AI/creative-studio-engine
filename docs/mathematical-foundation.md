@@ -54,6 +54,16 @@ Next: ray casting, frustum extraction, mesh topology, normals/tangents, lighting
 - Separable 2D radix-2 FFT built on the 1D reference transform, plus rectangular grayscale erosion and dilation.
 - CIEDE2000 perceptual colour difference with a published reference-pair regression test; callers must supply Lab values in a consistent adapted reference-white space.
 
+
+## Editor integration layer
+The first headless editing slice now connects the math primitives to document operations:
+- `editor`: stable object IDs, rectangle/ellipse/polygon geometry, affine transforms, world-space bounds, local-space hit testing, reverse-order topmost selection, object visibility/locking, document validation and selection bounds.
+- `EditCommand`: add, delete, transform, visibility, reorder and nested batch edits. Commands return inverse operations; `EditorState` provides selection plus undo/redo history. Batch edits roll back if a member operation fails.
+- `snapping`: configurable grid and guide snapping, including alignment guides derived from existing object bounds.
+- Selection transforms compose a shared delta with each selected object's transform and fail atomically if a selected object cannot be edited.
+
+This is an engine-level foundation, not a complete visual editor or renderer. The current document model is a flat ordered object list without nested groups/layers, text/image resource management, raster rendering, GPU dispatch, serialization/version migration or UI pointer tools. Ellipse bounds are conservative transformed AABBs; hit testing itself is performed in local coordinates. Those are subsequent integration stages.
+
 ## Numerical engineering rules
 - Use f64 for authoritative CPU geometry where practical; define explicit conversions at GPU boundaries.
 - Use scale-aware tolerances and robust predicates for topology-sensitive operations.
