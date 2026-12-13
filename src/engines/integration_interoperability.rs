@@ -76,9 +76,22 @@ mod engine_tests {
     use super::*;
     #[test]
     fn integration_engine_validates_plugin_manifests_without_executing_plugins() {
-        let manifest = PluginManifest { id: "example.plugin".into(), version: "1.0.0".into(), operations: vec!["export.svg".into()], requested_permissions: vec!["read_document".into()] };
-        assert!(IntegrationInteroperabilityEngine.validate_manifest(&manifest).is_ok());
-        let bad = PluginManifest { operations: vec![], ..manifest };
-        assert_eq!(IntegrationInteroperabilityEngine.validate_manifest(&bad), Err(ManifestError::NoOperations));
+        let manifest = PluginManifest {
+            id: "example.plugin".into(),
+            version: "1.0.0".into(),
+            operations: vec!["export.svg".into()],
+            requested_permissions: vec!["read_document".into()],
+        };
+        assert!(IntegrationInteroperabilityEngine
+            .validate_manifest(&manifest)
+            .is_ok());
+        let bad = PluginManifest {
+            operations: vec![],
+            ..manifest
+        };
+        assert_eq!(
+            IntegrationInteroperabilityEngine.validate_manifest(&bad),
+            Err(ManifestError::NoOperations)
+        );
     }
 }
