@@ -22,10 +22,18 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl DrawingVectorPathsEngine {
-    pub fn flatten(&self, path: &crate::vector_path::VectorPath, tolerance: f64, max_depth: u8) -> Result<Vec<Vec<crate::math::Vec2>>, crate::vector_path::PathError> {
+    pub fn flatten(
+        &self,
+        path: &crate::vector_path::VectorPath,
+        tolerance: f64,
+        max_depth: u8,
+    ) -> Result<Vec<Vec<crate::math::Vec2>>, crate::vector_path::PathError> {
         path.flatten(tolerance, max_depth)
     }
-    pub fn validate(&self, path: &crate::vector_path::VectorPath) -> Result<(), crate::vector_path::PathError> {
+    pub fn validate(
+        &self,
+        path: &crate::vector_path::VectorPath,
+    ) -> Result<(), crate::vector_path::PathError> {
         path.validate()
     }
 }
