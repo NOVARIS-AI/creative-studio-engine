@@ -45,7 +45,9 @@ impl IllustrationBrushesEngine {
         {
             return None;
         }
-        Some(crate::adaptive_stroke::flatten_path(path, tolerance, max_depth))
+        Some(crate::adaptive_stroke::flatten_path(
+            path, tolerance, max_depth,
+        ))
     }
 
     pub fn hit_test_stroke(
