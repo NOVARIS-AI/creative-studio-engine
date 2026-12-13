@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "selection_transformation",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "editor::EditorState",
-        "editor::EditCommand",
-        "math::Mat3",
-    ],
+    foundation_modules: &["editor::EditorState", "editor::EditCommand", "math::Mat3"],
 };
