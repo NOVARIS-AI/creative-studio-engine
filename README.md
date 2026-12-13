@@ -82,6 +82,33 @@ CPU-side geometry preparation and readback; native Web/Android/Desktop surface
 presentation and a persistent GPU-resident scene graph remain future integration
 work.
 
+
+## 100-tool registry
+
+The engine now exposes a canonical, stable-ID catalogue through `tool_registry`.
+The registry contains exactly 100 entries across canvas, shapes, paths, colour,
+typography, image, effects, layout, document, AI and automation categories.
+
+The catalogue distinguishes executable capabilities from roadmap entries:
+- `ToolStatus::Implemented` entries carry an operation key and refer to an existing engine capability.
+- `ToolStatus::Planned` entries have no operation key and must not be presented as callable tools.
+- `find_tool`, `tools_in_category`, `implemented_tools` and `registry_counts`
+  provide lookup, discovery and readiness reporting.
+
+Example:
+
+    use creative_studio_engine::tool_registry::{
+        find_tool, registry_counts, ToolStatus, TOOL_REGISTRY,
+    };
+
+    let tool = find_tool("effect.gpu_shadow").expect("known tool");
+    assert_eq!(tool.status, ToolStatus::Implemented);
+    let (total, implemented, planned) = registry_counts();
+
+The registry is metadata and discovery infrastructure, not a claim that all 100
+operations are complete. Planned entries become callable only after their engine
+operation, validation, UI/API integration and acceptance tests are delivered.
+
 ## Development
 
 Requires a stable Rust toolchain.
