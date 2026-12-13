@@ -170,7 +170,6 @@ impl SelectionTransformationEngine {
         editor.selection.clone()
     }
 
-
     pub fn rotate_selection(
         &self,
         editor: &mut crate::editor::EditorState,
