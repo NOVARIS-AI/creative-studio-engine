@@ -76,6 +76,42 @@ impl CanvasNavigationEngine {
         true
     }
 
+    /// Centre world-space bounds in a viewport without changing zoom.
+    pub fn center_bounds(
+        &self,
+        view: &mut crate::interaction::CanvasView,
+        bounds: crate::geometry::Rect,
+        viewport: crate::geometry::Rect,
+    ) -> bool {
+        if !bounds.min.is_finite()
+            || !bounds.max.is_finite()
+            || !viewport.min.is_finite()
+            || !viewport.max.is_finite()
+            || !view.zoom.is_finite()
+            || !(0.01..=256.0).contains(&view.zoom)
+            || viewport.width() <= 0.0
+            || viewport.height() <= 0.0
+        {
+            return false;
+        }
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let target = (viewport.min + viewport.max) * 0.5;
+        view.pan = target - centre * view.zoom;
+        true
+    }
+
+    pub fn navigate_to_object(
+        &self,
+        view: &mut crate::interaction::CanvasView,
+        object: &crate::editor::GraphicObject,
+        viewport: crate::geometry::Rect,
+    ) -> bool {
+        let Some(bounds) = object.world_bounds() else {
+            return false;
+        };
+        self.center_bounds(view, bounds, viewport)
+    }
+
     pub fn fit_bounds(
         &self,
         view: &mut crate::interaction::CanvasView,
