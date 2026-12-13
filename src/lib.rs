@@ -13,6 +13,7 @@ pub mod curves;
 pub mod document_history;
 pub mod document_tree;
 pub mod editor;
+pub mod engines;
 pub mod geometry;
 pub mod geometry_robust;
 pub mod gpu;
