@@ -217,8 +217,10 @@ mod tests {
         tree.insert(n(1, None), 0).unwrap();
         tree.insert(n(2, Some(1)), 0).unwrap();
         let before = tree.clone();
-        assert_eq!(tree.reparent(LayerId(2), None, 2), Err(LayerError::InvalidIndex));
+        assert_eq!(
+            tree.reparent(LayerId(2), None, 2),
+            Err(LayerError::InvalidIndex)
+        );
         assert_eq!(tree, before);
     }
-
 }
