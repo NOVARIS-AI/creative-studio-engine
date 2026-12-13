@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "colour_painting",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "colour",
-        "colour_science",
-        "colour_difference",
-    ],
+    foundation_modules: &["colour", "colour_science", "colour_difference"],
 };
