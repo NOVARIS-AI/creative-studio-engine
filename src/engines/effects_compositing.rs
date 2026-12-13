@@ -56,13 +56,14 @@ impl EffectsCompositingEngine {
         if source.width != destination.width || source.height != destination.height {
             return None;
         }
+        let (source_pixels, source_remainder) = source.pixels.as_chunks::<4>();
+        let (destination_pixels, destination_remainder) = destination.pixels.as_chunks::<4>();
+        if !source_remainder.is_empty() || !destination_remainder.is_empty() {
+            return None;
+        }
         let mut pixels = Vec::with_capacity(source.pixels.len());
-        for (foreground, background) in source
-            .pixels
-            .chunks_exact(4)
-            .zip(destination.pixels.chunks_exact(4))
-        {
-            let to_rgba = |pixel: &[u8]| crate::colour::Rgba {
+        for (foreground, background) in source_pixels.iter().zip(destination_pixels.iter()) {
+            let to_rgba = |pixel: &[u8; 4]| crate::colour::Rgba {
                 r: pixel[0] as f64 / 255.0,
                 g: pixel[1] as f64 / 255.0,
                 b: pixel[2] as f64 / 255.0,
@@ -77,8 +78,7 @@ impl EffectsCompositingEngine {
             ]);
         }
         crate::image_pipeline::RgbaImage::new(source.width, source.height, pixels)
-    }
-}
+    }}
 
 #[cfg(test)]
 mod engine_tests {
