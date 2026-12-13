@@ -3,8 +3,6 @@
 //! Engines are created before individual tools are assigned to them. This
 //! catalogue deliberately contains no tool bindings; the next phase will add
 //! stable operation contracts to the appropriate domain engine.
-use std::collections::BTreeSet;
-
 pub mod canvas_navigation;
 pub mod selection_transformation;
 pub mod shapes_vector_geometry;
@@ -149,13 +147,18 @@ mod tests {
         assert_eq!(engines.len(), 18);
         let ids: BTreeSet<_> = engines.iter().map(|engine| engine.id).collect();
         assert_eq!(ids.len(), 18);
-        assert!(engines.iter().all(|engine| !engine.foundation_modules.is_empty()));
+        assert!(engines
+            .iter()
+            .all(|engine| !engine.foundation_modules.is_empty()));
     }
 
     #[test]
     fn engine_capacity_matches_the_208_operation_roadmap() {
         assert_eq!(EngineCatalog::total_operation_capacity(), 208);
-        assert_eq!(EngineCatalog::total_operation_capacity(), crate::tool_roadmap::roadmap_tool_count());
+        assert_eq!(
+            EngineCatalog::total_operation_capacity(),
+            crate::tool_roadmap::roadmap_tool_count()
+        );
     }
 
     #[test]
@@ -176,10 +179,19 @@ mod tests {
             required_capability: EngineCapability::WriteDocument,
             ..context
         };
-        assert_eq!(EngineCatalog::prepare("canvas_navigation", denied), Err(EngineError::MissingCapability));
+        assert_eq!(
+            EngineCatalog::prepare("canvas_navigation", denied),
+            Err(EngineError::MissingCapability)
+        );
 
         let oversized = EngineContext { input_bytes: 129, ..context };
-        assert_eq!(EngineCatalog::prepare("canvas_navigation", oversized), Err(EngineError::InputBudgetExceeded));
-        assert_eq!(EngineCatalog::prepare("missing_engine", context), Err(EngineError::UnknownEngine));
+        assert_eq!(
+            EngineCatalog::prepare("canvas_navigation", oversized),
+            Err(EngineError::InputBudgetExceeded)
+        );
+        assert_eq!(
+            EngineCatalog::prepare("missing_engine", context),
+            Err(EngineError::UnknownEngine)
+        );
     }
 }
