@@ -40,7 +40,7 @@ mod engine_tests {
     use crate::colour::{Lab, Rgba};
     #[test]
     fn colour_engine_uses_perceptual_difference_and_blending() {
-        let lab = Lab { l: 50.0, a:: 2.0, b: -3.0 };
+        let lab = Lab { l: 50.0, a: 2.0, b: -3.0 };
         assert_eq!(ColourPaintingEngine.difference_76(lab, lab), 0.0);
         assert_eq!(ColourPaintingEngine.difference_2000(lab, lab), Some(0.0));
         let a = Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 };
