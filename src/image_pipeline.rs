@@ -29,7 +29,7 @@ impl RgbaImage {
             return None;
         }
         let i = (y * self.width + x) * 4;
-        Some(self.pixels[i..i + 4].try_into().ok()?)
+        self.pixels[i..i + 4].try_into().ok()
     }
     pub fn crop(&self, r: ImageRect) -> Option<Self> {
         if r.width == 0
@@ -111,8 +111,8 @@ impl RgbaImage {
     pub fn convolve(&self, k: &[f32], kw: usize, kh: usize) -> Option<Self> {
         if kw == 0
             || kh == 0
-            || kw % 2 == 0
-            || kh % 2 == 0
+            || kw.is_multiple_of(2)
+            || kh.is_multiple_of(2)
             || kw.checked_mul(kh)? != k.len()
             || k.iter().any(|v| !v.is_finite())
         {
