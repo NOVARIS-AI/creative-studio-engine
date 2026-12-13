@@ -61,7 +61,11 @@ impl AccessibilityQualityEngine {
         let level = if ratio >= 7.0 {
             ContrastLevel::AaaNormal
         } else if ratio >= 4.5 {
-            if large_text { ContrastLevel::AaaLarge } else { ContrastLevel::AaNormal }
+            if large_text {
+                ContrastLevel::AaaLarge
+            } else {
+                ContrastLevel::AaNormal
+            }
         } else if ratio >= 3.0 && large_text {
             ContrastLevel::AaLarge
         } else {
