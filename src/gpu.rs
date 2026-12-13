@@ -63,7 +63,7 @@ mod tests {
     use super::*;
     use crate::{
         colour::Rgba,
-        editor::{Document, EditCommand, EditorState, Geometry},
+        editor::{Document, EditCommand, EditorState, Geometry, GraphicObject},
         geometry::Rect,
         math::Vec2,
         render_advanced::{BlendMode, ShadowStyle},
@@ -74,7 +74,9 @@ mod tests {
     }
 
     impl GpuRenderBackend for EffectsUnsupportedGpu {
-        fn backend_name(&self) -> &'static str { "test-gpu" }
+        fn backend_name(&self) -> &'static str {
+            "test-gpu"
+        }
 
         fn capabilities(&self) -> GpuCapabilities {
             GpuCapabilities {
@@ -99,21 +101,30 @@ mod tests {
     fn unsupported_gpu_document_effects_fall_back_to_cpu_reference() {
         let mut state = EditorState::new(Document::new(16, 12).unwrap());
         let id = state.document.allocate_id();
-        let object = crate::editor::GraphicObject::new(
+        let object = GraphicObject::new(
             id,
             "effect test",
             Geometry::Rectangle(
                 Rect::from_origin_size(Vec2::new(3.0, 3.0), Vec2::new(4.0, 4.0)).unwrap(),
             ),
-        ).unwrap();
+        )
+        .unwrap();
         state.execute(EditCommand::Add(object)).unwrap();
 
         let mut options = RenderOptions::default();
-        options.object_shadows.insert(id, ShadowStyle {
-            color: Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.7 },
-            offset: Vec2::new(4.0, 1.0),
-            blur_radius: 0.0,
-        });
+        options.object_shadows.insert(
+            id,
+            ShadowStyle {
+                color: Rgba {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.7,
+                },
+                offset: Vec2::new(4.0, 1.0),
+                blur_radius: 0.0,
+            },
+        );
         options.object_blurs.insert(id, 1.0);
         options.object_blend_modes.insert(id, BlendMode::Multiply);
 
