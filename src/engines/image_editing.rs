@@ -22,6 +22,20 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl ImageEditingEngine {
+    pub fn rotate(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        clockwise_quarter_turns: u8,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.rotate_quarter_turns(clockwise_quarter_turns)
+    }
+    pub fn flip(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        horizontal: bool,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.flip(horizontal)
+    }
     pub fn crop(
         &self,
         image: &crate::image_pipeline::RgbaImage,
