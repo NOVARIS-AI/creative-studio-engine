@@ -1,0 +1,338 @@
+//! Unified runtime coordinating document edits, layers, spatial queries,
+//! rendering and revision snapshots behind stable tool IDs.
+use std::collections::{BTreeMap, HashSet};
+
+use crate::{
+    document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
+    document_tree::{LayerError, LayerId, LayerNode, LayerTree},
+    editor::{Document, EditCommand, EditError, EditorState, Geometry, GraphicObject, ObjectId},
+    geometry::Rect,
+    math::{Mat3, Vec2},
+    render::{self, RenderError, RenderOptions, RenderTarget},
+    spatial_index::{SpatialEntry, SpatialIndex},
+    tool_registry::{find_tool, ToolStatus},
+};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RuntimeAction {
+    AddObject(GraphicObject),
+    Select(Vec<ObjectId>),
+    TransformSelection(Mat3),
+    ReorderObject { id: ObjectId, index: usize },
+    HitTest(Vec2),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum RuntimeResult {
+    Applied { revision: u64 },
+    Selected { ids: Vec<ObjectId> },
+    HitTest(Option<ObjectId>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RuntimeError {
+    UnknownTool,
+    ToolNotImplemented,
+    ToolActionMismatch,
+    InvalidDocument,
+    Edit(EditError),
+    Layer(LayerError),
+    History(HistoryError),
+    Render(RenderError),
+    RevisionOverflow,
+    InvalidLayerAssignment,
+}
+
+impl From<EditError> for RuntimeError {
+    fn from(value: EditError) -> Self { Self::Edit(value) }
+}
+impl From<LayerError> for RuntimeError {
+    fn from(value: LayerError) -> Self { Self::Layer(value) }
+}
+impl From<HistoryError> for RuntimeError {
+    fn from(value: HistoryError) -> Self { Self::History(value) }
+}
+impl From<RenderError> for RuntimeError {
+    fn from(value: RenderError) -> Self { Self::Render(value) }
+}
+
+/// The single orchestration boundary used by manual editors and AI/API adapters.
+/// The runtime owns the authoritative editor document; derived indexes are rebuilt
+/// after committed edits and never treated as source-of-truth state.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StudioRuntime {
+    editor: EditorState,
+    layers: LayerTree,
+    object_layers: BTreeMap<ObjectId, LayerId>,
+    spatial: SpatialIndex,
+    history: DocumentHistory,
+    revision: u64,
+    next_layer_id: u64,
+}
+
+impl StudioRuntime {
+    pub fn new(document: Document) -> Result<Self, RuntimeError> {
+        if !document.validate() { return Err(RuntimeError::InvalidDocument); }
+        let spatial = build_spatial_index(&document)?;
+        let mut history = DocumentHistory::new();
+        history.record(&document)?;
+        Ok(Self {
+            editor: EditorState::new(document),
+            layers: LayerTree::default(),
+            object_layers: BTreeMap::new(),
+            spatial,
+            history,
+            revision: 0,
+            next_layer_id: 1,
+        })
+    }
+
+    pub fn document(&self) -> &Document { &self.editor.document }
+    pub fn selection(&self) -> &[ObjectId] { &self.editor.selection }
+    pub fn layers(&self) -> &LayerTree { &self.layers }
+    pub fn revision(&self) -> u64 { self.revision }
+    pub fn current_version(&self) -> Option<VersionId> { self.history.current().map(|v| v.id) }
+    pub fn history_diff(&self, a: VersionId, b: VersionId) -> Result<DocumentDiff, RuntimeError> {
+        Ok(self.history.diff(a, b)?)
+    }
+
+    /// Execute a typed action only through a registry entry marked implemented.
+    /// Registry metadata and runtime dispatch must agree on the operation key.
+    pub fn execute_tool(&mut self, tool_id: &str, action: RuntimeAction) -> Result<RuntimeResult, RuntimeError> {
+        let tool = find_tool(tool_id).ok_or(RuntimeError::UnknownTool)?;
+        if tool.status != ToolStatus::Implemented { return Err(RuntimeError::ToolNotImplemented); }
+        let operation_matches = match &action {
+            RuntimeAction::AddObject(object) => match object.geometry {
+                Geometry::Rectangle(_) => tool.operation == Some("geometry.rectangle"),
+                Geometry::Ellipse(_) => tool.operation == Some("geometry.ellipse"),
+                Geometry::Polygon(_) => tool.operation == Some("geometry.polygon"),
+            },
+            RuntimeAction::Select(_) => tool.operation == Some("editor.select"),
+            RuntimeAction::TransformSelection(_) => tool.operation == Some("editor.transform_selection"),
+            RuntimeAction::ReorderObject { .. } => tool.operation == Some("editor.reorder"),
+            RuntimeAction::HitTest(_) => tool.operation == Some("document.hit_test"),
+        };
+        if !operation_matches { return Err(RuntimeError::ToolActionMismatch); }
+
+        match action {
+            RuntimeAction::Select(ids) => {
+                self.editor.select(ids);
+                Ok(RuntimeResult::Selected { ids: self.editor.selection.clone() })
+            }
+            RuntimeAction::HitTest(point) => Ok(RuntimeResult::HitTest(self.hit_test(point))),
+            RuntimeAction::AddObject(object) => {
+                self.commit_edit(EditCommand::Add(object))?;
+                Ok(RuntimeResult::Applied { revision: self.revision })
+            }
+            RuntimeAction::TransformSelection(delta) => {
+                let before = self.editor.document.clone();
+                self.editor.transform_selection(delta)?;
+                self.finish_mutation(before)?;
+                Ok(RuntimeResult::Applied { revision: self.revision })
+            }
+            RuntimeAction::ReorderObject { id, index } => {
+                self.commit_edit(EditCommand::Reorder { id, index })?;
+                Ok(RuntimeResult::Applied { revision: self.revision })
+            }
+        }
+    }
+
+    /// Creates a layer/group. A missing parent creates a root layer.
+    pub fn create_layer(&mut self, name: impl Into<String>, parent: Option<LayerId>) -> Result<LayerId, RuntimeError> {
+        let id = LayerId(self.next_layer_id);
+        let next = self.next_layer_id.checked_add(1).ok_or(RuntimeError::RevisionOverflow)?;
+        let index = parent
+            .and_then(|p| self.layers.get(p).map(|n| n.children.len()))
+            .unwrap_or_else(|| self.layers.roots().len());
+        let node = LayerNode {
+            id, name: name.into(), parent, children: Vec::new(),
+            visible: true, locked: false, opacity: 1.0,
+        };
+        self.layers.insert(node, index)?;
+        if !self.layers.validate() { return Err(RuntimeError::InvalidDocument); }
+        self.next_layer_id = next;
+        Ok(id)
+    }
+
+    pub fn assign_object_to_layer(&mut self, object: ObjectId, layer: LayerId) -> Result<(), RuntimeError> {
+        if self.editor.document.get(object).is_none() || self.layers.get(layer).is_none() {
+            return Err(RuntimeError::InvalidLayerAssignment);
+        }
+        self.object_layers.insert(object, layer);
+        Ok(())
+    }
+
+    pub fn reparent_layer(&mut self, layer: LayerId, parent: Option<LayerId>, index: usize) -> Result<(), RuntimeError> {
+        self.layers.reparent(layer, parent, index)?;
+        if !self.layers.validate() { return Err(RuntimeError::InvalidDocument); }
+        Ok(())
+    }
+
+    /// Broad-phase BVH lookup followed by exact geometry hit testing and z-order.
+    /// Layer visibility and locks are inherited before an object can be selected.
+    pub fn hit_test(&self, point: Vec2) -> Option<ObjectId> {
+        let candidates: HashSet<u64> = self.spatial.query_point(point).into_iter().collect();
+        self.editor.document.objects.iter().rev().find_map(|object| {
+            if !candidates.contains(&object.id.0) || object.locked || !object.hit_test(point) {
+                return None;
+            }
+            if let Some(layer) = self.object_layers.get(&object.id) {
+                let (visible, locked, _) = self.layers.effective_state(*layer)?;
+                if !visible || locked { return None; }
+            }
+            Some(object.id)
+        })
+    }
+
+    /// Returns exact object IDs intersecting a world-space marquee rectangle.
+    pub fn query_rect(&self, rect: Rect) -> Vec<ObjectId> {
+        let candidates: HashSet<u64> = self.spatial.query_rect(rect).into_iter().collect();
+        self.editor.document.objects.iter().filter_map(|object| {
+            if !candidates.contains(&object.id.0) || object.locked { return None; }
+            if let Some(layer) = self.object_layers.get(&object.id) {
+                let (visible, locked, _) = self.layers.effective_state(*layer)?;
+                if !visible || locked { return None; }
+            }
+            object.world_bounds().filter(|bounds| bounds.intersects(rect)).map(|_| object.id)
+        }).collect()
+    }
+
+    /// Render with inherited layer visibility and opacity applied to a temporary
+    /// document view. The authoritative document is never mutated by rendering.
+    pub fn render(&self, options: &RenderOptions) -> Result<RenderTarget, RuntimeError> {
+        let mut view = self.editor.document.clone();
+        for object in &mut view.objects {
+            if let Some(layer) = self.object_layers.get(&object.id) {
+                let (visible, _, opacity) = self.layers.effective_state(*layer).ok_or(RuntimeError::InvalidLayerAssignment)?;
+                object.visible &= visible;
+                object.opacity *= opacity;
+            }
+        }
+        Ok(render::render_document(&view, options)?)
+    }
+
+    pub fn undo(&mut self) -> Result<bool, RuntimeError> {
+        let before = self.editor.document.clone();
+        if !self.editor.undo()? { return Ok(false); }
+        self.finish_mutation(before)?;
+        Ok(true)
+    }
+
+    pub fn redo(&mut self) -> Result<bool, RuntimeError> {
+        let before = self.editor.document.clone();
+        if !self.editor.redo()? { return Ok(false); }
+        self.finish_mutation(before)?;
+        Ok(true)
+    }
+
+    fn commit_edit(&mut self, command: EditCommand) -> Result<(), RuntimeError> {
+        let before = self.editor.document.clone();
+        self.editor.execute(command)?;
+        self.finish_mutation(before)
+    }
+
+    fn finish_mutation(&mut self, before: Document) -> Result<(), RuntimeError> {
+        if !self.editor.document.validate() {
+            self.editor.document = before;
+            return Err(RuntimeError::InvalidDocument);
+        }
+        let next_revision = self.revision.checked_add(1).ok_or(RuntimeError::RevisionOverflow)?;
+        let next_spatial = match build_spatial_index(&self.editor.document) {
+            Ok(index) => index,
+            Err(error) => {
+                self.editor.document = before;
+                return Err(error);
+            }
+        };
+        if let Err(error) = self.history.record(&self.editor.document) {
+            self.editor.document = before;
+            return Err(RuntimeError::History(error));
+        }
+        self.spatial = next_spatial;
+        self.revision = next_revision;
+        Ok(())
+    }
+}
+
+fn build_spatial_index(document: &Document) -> Result<SpatialIndex, RuntimeError> {
+    let entries: Vec<_> = document.objects.iter().filter_map(|object| {
+        object.world_bounds().map(|bounds| SpatialEntry { id: object.id.0, bounds })
+    }).collect();
+    SpatialIndex::build(&entries, 8).ok_or(RuntimeError::InvalidDocument)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{geometry::Rect, math::Vec2, render::RenderOptions};
+
+    fn runtime() -> StudioRuntime {
+        StudioRuntime::new(Document::new(64, 64).unwrap()).unwrap()
+    }
+    fn rectangle(rt: &mut StudioRuntime, name: &str, x: f64) -> GraphicObject {
+        let geometry = Geometry::Rectangle(
+            Rect::from_origin_size(Vec2::new(x, 4.0), Vec2::new(12.0, 12.0)).unwrap()
+        );
+        GraphicObject::new(rt.editor.document.allocate_id(), name, geometry).unwrap()
+    }
+
+    #[test]
+    fn registry_dispatch_adds_objects_and_rebuilds_spatial_index() {
+        let mut rt = runtime();
+        let object = rectangle(&mut rt, "box", 2.0);
+        let id = object.id;
+        let result = rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        assert_eq!(result, RuntimeResult::Applied { revision: 1 });
+        assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), Some(id));
+    }
+
+    #[test]
+    fn dispatch_rejects_planned_or_mismatched_tools() {
+        let mut rt = runtime();
+        assert_eq!(rt.execute_tool("shape.star", RuntimeAction::Select(vec![])), Err(RuntimeError::ToolNotImplemented));
+        assert_eq!(rt.execute_tool("shape.rectangle", RuntimeAction::Select(vec![])), Err(RuntimeError::ToolActionMismatch));
+        assert_eq!(rt.execute_tool("missing", RuntimeAction::Select(vec![])), Err(RuntimeError::UnknownTool));
+    }
+
+    #[test]
+    fn selection_transform_undo_and_redo_stay_coherent() {
+        let mut rt = runtime();
+        let object = rectangle(&mut rt, "box", 2.0);
+        let id = object.id;
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        rt.execute_tool("canvas.select", RuntimeAction::Select(vec![id])).unwrap();
+        rt.execute_tool("canvas.move", RuntimeAction::TransformSelection(Mat3::translation(20.0, 0.0))).unwrap();
+        assert_eq!(rt.hit_test(Vec2::new(25.0, 8.0)), Some(id));
+        assert!(rt.undo().unwrap());
+        assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), Some(id));
+        assert!(rt.redo().unwrap());
+        assert_eq!(rt.hit_test(Vec2::new(25.0, 8.0)), Some(id));
+    }
+
+    #[test]
+    fn layer_visibility_and_lock_are_shared_by_queries_and_rendering() {
+        let mut rt = runtime();
+        let object = rectangle(&mut rt, "box", 2.0);
+        let id = object.id;
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        let layer = rt.create_layer("Artwork", None).unwrap();
+        rt.assign_object_to_layer(id, layer).unwrap();
+        assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), Some(id));
+        rt.layers.nodes.get_mut(&layer).unwrap().visible = false;
+        assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), None);
+        let target = rt.render(&RenderOptions::default()).unwrap();
+        assert_eq!(target.get_pixel(5, 8).unwrap().a, 255);
+    }
+
+    #[test]
+    fn marquee_queries_return_only_intersecting_objects() {
+        let mut rt = runtime();
+        let a = rectangle(&mut rt, "a", 2.0);
+        let aid = a.id;
+        let b = rectangle(&mut rt, "b", 40.0);
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(a)).unwrap();
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(b)).unwrap();
+        let r = Rect::from_origin_size(Vec2::ZERO, Vec2::new(20.0, 20.0)).unwrap();
+        assert_eq!(rt.query_rect(r), vec![aid]);
+    }
+}
