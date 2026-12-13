@@ -114,8 +114,10 @@ mod engine_tests {
     #[test]
     fn anchored_zoom_preserves_world_point() {
         let engine = CanvasNavigationEngine;
-        let mut view = CanvasView::default();
-        view.pan = Vec2::new(10.0, 20.0);
+        let mut view = CanvasView {
+            pan: Vec2::new(10.0, 20.0),
+            ..CanvasView::default()
+        };
         let anchor = Vec2::new(70.0, 80.0);
         let before = view.screen_to_world(anchor).unwrap();
         assert!(engine.zoom_at(&mut view, anchor, 2.0));
