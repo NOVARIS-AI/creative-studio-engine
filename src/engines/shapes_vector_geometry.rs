@@ -50,10 +50,7 @@ impl ShapesVectorGeometryEngine {
     }
 
     /// Construct a simple polygon after rejecting non-finite or degenerate input.
-    pub fn create_polygon(
-        &self,
-        points: &[crate::math::Vec2],
-    ) -> Option<crate::editor::Geometry> {
+    pub fn create_polygon(&self, points: &[crate::math::Vec2]) -> Option<crate::editor::Geometry> {
         if points.len() < 3 || points.iter().any(|point| !point.is_finite()) {
             return None;
         }
@@ -89,9 +86,12 @@ impl ShapesVectorGeometryEngine {
         }
         let vertices = (0..points * 2)
             .map(|index| {
-                let radius = if index % 2 == 0 { outer_radius } else { inner_radius };
-                let angle = rotation
-                    + index as f64 * core::f64::consts::PI / points as f64
+                let radius = if index % 2 == 0 {
+                    outer_radius
+                } else {
+                    inner_radius
+                };
+                let angle = rotation + index as f64 * core::f64::consts::PI / points as f64
                     - core::f64::consts::FRAC_PI_2;
                 centre + crate::math::Vec2::new(angle.cos(), angle.sin()) * radius
             })
@@ -158,12 +158,16 @@ mod engine_tests {
             engine.create_rectangle(Vec2::ZERO, Vec2::new(10.0, 8.0)),
             Some(crate::editor::Geometry::Rectangle(_))
         ));
-        assert!(engine.create_ellipse(Vec2::ZERO, Vec2::new(0.0, 8.0)).is_none());
+        assert!(engine
+            .create_ellipse(Vec2::ZERO, Vec2::new(0.0, 8.0))
+            .is_none());
         assert!(matches!(
             engine.create_star(Vec2::ZERO, 10.0, 4.0, 5, 0.0),
             Some(crate::editor::Geometry::Polygon(ref points)) if points.len() == 10
         ));
-        assert!(engine.create_polygon(&[Vec2::ZERO, Vec2::new(1.0, 1.0), Vec2::new(2.0, 2.0)]).is_none());
+        assert!(engine
+            .create_polygon(&[Vec2::ZERO, Vec2::new(1.0, 1.0), Vec2::new(2.0, 2.0)])
+            .is_none());
         assert_eq!(
             engine.create_line(Vec2::ZERO, Vec2::new(1.0, 0.0)),
             Some([Vec2::ZERO, Vec2::new(1.0, 0.0)])
