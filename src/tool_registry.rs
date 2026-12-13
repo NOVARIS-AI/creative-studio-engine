@@ -71,7 +71,7 @@ pub static TOOL_REGISTRY: &[ToolDefinition] = &[
     ready!("color.linear_gradient", "Linear gradient sampling", "color", "Sample local-coordinate linear gradients.", "render.linear_gradient"),
     planned!("color.radial_gradient", "Radial gradient", "color", "Create and render radial colour gradients."),
     planned!("color.palette", "Palette generator", "color", "Generate coordinated colour palettes."),
-    ready!("color.rgb_to_lab", "RGB to Lab", "color", "Convert D65 sRGB values into CIE Lab.", "colour.rgb_to_lab"),
+    ready!("color.delta_e_76", "CIE76 colour difference", "color", "Calculate Euclidean colour difference in CIE Lab.", "colour.delta_e_76"),
     ready!("color.delta_e_2000", "Colour difference ΔE00", "color", "Calculate perceptual CIEDE2000 colour difference.", "colour.delta_e_2000"),
     planned!("color.harmony", "Colour harmony", "color", "Generate complementary, analogous and triadic colours."),
     planned!("color.replace", "Replace colour", "color", "Replace matching colours across selected document resources."),
