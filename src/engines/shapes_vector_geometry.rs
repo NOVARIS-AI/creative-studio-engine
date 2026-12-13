@@ -25,3 +25,27 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
         "polygon",
     ],
 };
+
+impl ShapesVectorGeometryEngine {
+    pub fn convex_hull(&self, points: &[crate::math::Vec2]) -> Option<Vec<crate::math::Vec2>> {
+        crate::advanced_geometry::convex_hull(points)
+    }
+    pub fn triangulate(&self, polygon: &[crate::math::Vec2]) -> Option<Vec<[usize; 3]>> {
+        crate::advanced_geometry::triangulate_simple(polygon)
+    }
+    pub fn clip_convex(&self, subject: &[crate::math::Vec2], clip: &[crate::math::Vec2]) -> Option<Vec<crate::math::Vec2>> {
+        crate::advanced_geometry::clip_convex(subject, clip)
+    }
+}
+
+#[cfg(test)]
+mod engine_tests {
+    use super::*;
+    use crate::math::Vec2;
+    #[test]
+    fn geometry_engine_exposes_validated_polygon_operations() {
+        let polygon = [Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(4.0, 4.0), Vec2::new(0.0, 4.0)];
+        assert_eq!(ShapesVectorGeometryEngine.triangulate(&polygon).unwrap().len(), 2);
+        assert_eq!(ShapesVectorGeometryEngine.convex_hull(&polygon).unwrap().len(), 4);
+    }
+}
