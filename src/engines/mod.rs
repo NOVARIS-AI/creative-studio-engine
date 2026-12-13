@@ -1,4 +1,5 @@
 //! Domain-engine foundation layer and guarded operation host.
+pub mod dispatch;
 pub mod accessibility_quality;
 pub mod ai_creation_assistance;
 pub mod automation_workflows;
