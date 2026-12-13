@@ -698,7 +698,7 @@ pub fn find_tool(id: &str) -> Option<&'static ToolDefinition> {
 }
 
 /// Iterate over tools in a category, preserving registry order.
-pub fn tools_in_category(category: &str) -> impl Iterator<Item = &'static ToolDefinition> {
+pub fn tools_in_category(category: &str) -> impl Iterator<Item = &'static ToolDefinition> + '_ {
     TOOL_REGISTRY
         .iter()
         .filter(move |tool| tool.category == category)
