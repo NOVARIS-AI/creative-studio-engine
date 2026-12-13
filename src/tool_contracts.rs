@@ -230,7 +230,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.resize_selection",
