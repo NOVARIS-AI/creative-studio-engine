@@ -7,7 +7,6 @@ use crate::{
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
     editor::{Document, EditError, EditorState, Geometry, ObjectId},
     engines::{
-        EngineCatalog, EngineContext, EngineError,
         accessibility_quality::{AccessibilityQualityEngine, ContrastAudit},
         canvas_navigation::CanvasNavigationEngine,
         collaboration_version_control::CollaborationVersionControlEngine,
@@ -20,6 +19,7 @@ use crate::{
         layers_components::LayersComponentsEngine,
         layout_design_systems::LayoutDesignSystemsEngine,
         selection_transformation::SelectionTransformationEngine,
+        EngineCatalog, EngineContext, EngineError,
     },
     geometry::Rect,
     image_pipeline::{ImageRect, RgbaImage},
@@ -41,44 +41,131 @@ pub enum DispatchError {
     History(HistoryError),
 }
 impl From<EngineError> for DispatchError {
-    fn from(value: EngineError) -> Self { Self::Engine(value) }
+    fn from(value: EngineError) -> Self {
+        Self::Engine(value)
+    }
 }
 impl From<EditError> for DispatchError {
-    fn from(value: EditError) -> Self { Self::Edit(value) }
+    fn from(value: EditError) -> Self {
+        Self::Edit(value)
+    }
 }
 impl From<LayerError> for DispatchError {
-    fn from(value: LayerError) -> Self { Self::Layer(value) }
+    fn from(value: LayerError) -> Self {
+        Self::Layer(value)
+    }
 }
 impl From<HistoryError> for DispatchError {
-    fn from(value: HistoryError) -> Self { Self::History(value) }
+    fn from(value: HistoryError) -> Self {
+        Self::History(value)
+    }
 }
 
 /// Typed operation inputs. Frontends deserialize and validate into these types;
 /// arbitrary JSON never reaches the domain engines directly.
 pub enum EngineOperation<'a> {
-    PanView { view: &'a mut CanvasView, delta: Vec2 },
-    ZoomView { view: &'a mut CanvasView, anchor: Vec2, factor: f64 },
-    SetViewport { view: &'a mut CanvasView, pan: Vec2, zoom: f64 },
-    FitCanvas { view: &'a mut CanvasView, bounds: Rect, viewport: Rect, padding: f64 },
-    SelectObjects { editor: &'a mut EditorState, ids: &'a [ObjectId] },
-    TransformSelection { editor: &'a mut EditorState, transform: Mat3 },
-    MeasureGeometry { geometry: &'a Geometry },
-    CreatePenPath { path: &'a VectorPath },
-    CalculateColourDifference { a: Lab, b: Lab },
-    CropImage { image: &'a RgbaImage, rect: ImageRect },
-    ResizeImage { image: &'a RgbaImage, width: usize, height: usize },
-    ConvolveImage { image: &'a RgbaImage, kernel: &'a [f32], width: usize, height: usize },
-    ApplyBlendMode { source: Rgba, destination: Rgba, mode: BlendMode },
-    DistributeObjects { items: &'a [LayoutItem], start: f64, end: f64 },
-    CreateLayer { tree: &'a mut LayerTree, node: LayerNode, index: usize },
-    ReparentLayer { tree: &'a mut LayerTree, id: LayerId, parent: Option<LayerId>, index: usize },
-    SetLayerVisibility { tree: &'a mut LayerTree, id: LayerId, visible: bool },
-    ValidateDocument { document: &'a Document },
-    ExportSvg { document: &'a Document, styles: &'a HashMap<ObjectId, Rgba> },
-    CompareDocumentVersions { history: &'a DocumentHistory, base: VersionId, head: VersionId },
-    InspectColourContrast { foreground: Rgba, background: Rgba, large_text: bool },
-    AuditMissingAltText { alt_text: Option<&'a str> },
-    ValidatePluginManifest { manifest: &'a PluginManifest },
+    PanView {
+        view: &'a mut CanvasView,
+        delta: Vec2,
+    },
+    ZoomView {
+        view: &'a mut CanvasView,
+        anchor: Vec2,
+        factor: f64,
+    },
+    SetViewport {
+        view: &'a mut CanvasView,
+        pan: Vec2,
+        zoom: f64,
+    },
+    FitCanvas {
+        view: &'a mut CanvasView,
+        bounds: Rect,
+        viewport: Rect,
+        padding: f64,
+    },
+    SelectObjects {
+        editor: &'a mut EditorState,
+        ids: &'a [ObjectId],
+    },
+    TransformSelection {
+        editor: &'a mut EditorState,
+        transform: Mat3,
+    },
+    MeasureGeometry {
+        geometry: &'a Geometry,
+    },
+    CreatePenPath {
+        path: &'a VectorPath,
+    },
+    CalculateColourDifference {
+        a: Lab,
+        b: Lab,
+    },
+    CropImage {
+        image: &'a RgbaImage,
+        rect: ImageRect,
+    },
+    ResizeImage {
+        image: &'a RgbaImage,
+        width: usize,
+        height: usize,
+    },
+    ConvolveImage {
+        image: &'a RgbaImage,
+        kernel: &'a [f32],
+        width: usize,
+        height: usize,
+    },
+    ApplyBlendMode {
+        source: Rgba,
+        destination: Rgba,
+        mode: BlendMode,
+    },
+    DistributeObjects {
+        items: &'a [LayoutItem],
+        start: f64,
+        end: f64,
+    },
+    CreateLayer {
+        tree: &'a mut LayerTree,
+        node: LayerNode,
+        index: usize,
+    },
+    ReparentLayer {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        parent: Option<LayerId>,
+        index: usize,
+    },
+    SetLayerVisibility {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        visible: bool,
+    },
+    ValidateDocument {
+        document: &'a Document,
+    },
+    ExportSvg {
+        document: &'a Document,
+        styles: &'a HashMap<ObjectId, Rgba>,
+    },
+    CompareDocumentVersions {
+        history: &'a DocumentHistory,
+        base: VersionId,
+        head: VersionId,
+    },
+    InspectColourContrast {
+        foreground: Rgba,
+        background: Rgba,
+        large_text: bool,
+    },
+    AuditMissingAltText {
+        alt_text: Option<&'a str>,
+    },
+    ValidatePluginManifest {
+        manifest: &'a PluginManifest,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -114,85 +201,205 @@ pub fn execute(
     let id = prepared.tool_id.ok_or(DispatchError::InvalidInput)?;
     let output = match (id, operation) {
         ("canvas_navigation.pan_view", EngineOperation::PanView { view, delta }) => {
-            if !CanvasNavigationEngine.pan_by(view, delta) { return Err(DispatchError::InvalidInput); }
+            if !CanvasNavigationEngine.pan_by(view, delta) {
+                return Err(DispatchError::InvalidInput);
+            }
             EngineOperationOutput::Viewport(*view)
         }
-        ("canvas_navigation.zoom_view", EngineOperation::ZoomView { view, anchor, factor }) => {
-            if !CanvasNavigationEngine.zoom_at(view, anchor, factor) { return Err(DispatchError::InvalidInput); }
+        (
+            "canvas_navigation.zoom_view",
+            EngineOperation::ZoomView {
+                view,
+                anchor,
+                factor,
+            },
+        ) => {
+            if !CanvasNavigationEngine.zoom_at(view, anchor, factor) {
+                return Err(DispatchError::InvalidInput);
+            }
             EngineOperationOutput::Viewport(*view)
         }
         ("canvas_navigation.set_viewport", EngineOperation::SetViewport { view, pan, zoom }) => {
-            if !CanvasNavigationEngine.set_view(view, pan, zoom) { return Err(DispatchError::InvalidInput); }
+            if !CanvasNavigationEngine.set_view(view, pan, zoom) {
+                return Err(DispatchError::InvalidInput);
+            }
             EngineOperationOutput::Viewport(*view)
         }
-        ("canvas_navigation.fit_canvas", EngineOperation::FitCanvas { view, bounds, viewport, padding }) => {
-            if !CanvasNavigationEngine.fit_bounds(view, bounds, viewport, padding) { return Err(DispatchError::InvalidInput); }
+        (
+            "canvas_navigation.fit_canvas",
+            EngineOperation::FitCanvas {
+                view,
+                bounds,
+                viewport,
+                padding,
+            },
+        ) => {
+            if !CanvasNavigationEngine.fit_bounds(view, bounds, viewport, padding) {
+                return Err(DispatchError::InvalidInput);
+            }
             EngineOperationOutput::Viewport(*view)
         }
-        ("selection_transformation.select_objects", EngineOperation::SelectObjects { editor, ids }) => {
-            EngineOperationOutput::Selection(SelectionTransformationEngine.select_existing(editor, ids))
-        }
-        ("selection_transformation.move_selection", EngineOperation::TransformSelection { editor, transform }) => {
+        (
+            "selection_transformation.select_objects",
+            EngineOperation::SelectObjects { editor, ids },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.select_existing(editor, ids),
+        ),
+        (
+            "selection_transformation.move_selection",
+            EngineOperation::TransformSelection { editor, transform },
+        ) => {
             SelectionTransformationEngine.transform_selection(editor, transform)?;
             EngineOperationOutput::Selection(editor.selection.clone())
         }
-        ("shapes_vector_geometry.measure_geometry", EngineOperation::MeasureGeometry { geometry }) => {
-            EngineOperationOutput::GeometryBounds(geometry.bounds())
-        }
+        (
+            "shapes_vector_geometry.measure_geometry",
+            EngineOperation::MeasureGeometry { geometry },
+        ) => EngineOperationOutput::GeometryBounds(geometry.bounds()),
         ("drawing_vector_paths.create_pen_path", EngineOperation::CreatePenPath { path }) => {
-            DrawingVectorPathsEngine.validate(path).map_err(|_| DispatchError::InvalidInput)?;
+            DrawingVectorPathsEngine
+                .validate(path)
+                .map_err(|_| DispatchError::InvalidInput)?;
             EngineOperationOutput::ValidatedPath(path.clone())
         }
-        ("colour_painting.calculate_colour_difference", EngineOperation::CalculateColourDifference { a, b }) => {
-            EngineOperationOutput::ColourDifference(ColourPaintingEngine.difference_2000(a, b).ok_or(DispatchError::InvalidInput)?)
-        }
+        (
+            "colour_painting.calculate_colour_difference",
+            EngineOperation::CalculateColourDifference { a, b },
+        ) => EngineOperationOutput::ColourDifference(
+            ColourPaintingEngine
+                .difference_2000(a, b)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
         ("image_editing.crop_image", EngineOperation::CropImage { image, rect }) => {
-            EngineOperationOutput::Raster(ImageEditingEngine.crop(image, rect).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::Raster(
+                ImageEditingEngine
+                    .crop(image, rect)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
-        ("image_editing.resize_image", EngineOperation::ResizeImage { image, width, height }) => {
-            EngineOperationOutput::Raster(ImageEditingEngine.resize(image, width, height).ok_or(DispatchError::InvalidInput)?)
-        }
-        ("image_editing.convolve_image", EngineOperation::ConvolveImage { image, kernel, width, height }) => {
-            EngineOperationOutput::Raster(ImageEditingEngine.convolve(image, kernel, width, height).ok_or(DispatchError::InvalidInput)?)
-        }
-        ("effects_compositing.apply_blend_mode", EngineOperation::ApplyBlendMode { source, destination, mode }) => {
-            EngineOperationOutput::BlendedPixel(EffectsCompositingEngine.blend_pixel(source, destination, mode).ok_or(DispatchError::InvalidInput)?)
-        }
-        ("layout_design_systems.distribute_objects", EngineOperation::DistributeObjects { items, start, end }) => {
-            EngineOperationOutput::LayoutPositions(LayoutDesignSystemsEngine.distribute(items, start, end).ok_or(DispatchError::InvalidInput)?)
-        }
+        (
+            "image_editing.resize_image",
+            EngineOperation::ResizeImage {
+                image,
+                width,
+                height,
+            },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .resize(image, width, height)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "image_editing.convolve_image",
+            EngineOperation::ConvolveImage {
+                image,
+                kernel,
+                width,
+                height,
+            },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .convolve(image, kernel, width, height)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "effects_compositing.apply_blend_mode",
+            EngineOperation::ApplyBlendMode {
+                source,
+                destination,
+                mode,
+            },
+        ) => EngineOperationOutput::BlendedPixel(
+            EffectsCompositingEngine
+                .blend_pixel(source, destination, mode)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "layout_design_systems.distribute_objects",
+            EngineOperation::DistributeObjects { items, start, end },
+        ) => EngineOperationOutput::LayoutPositions(
+            LayoutDesignSystemsEngine
+                .distribute(items, start, end)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
         ("layers_components.create_layer", EngineOperation::CreateLayer { tree, node, index }) => {
             let id = node.id;
             LayersComponentsEngine.create_layer(tree, node, index)?;
             EngineOperationOutput::LayerCreated(id)
         }
-        ("layers_components.reparent_layer", EngineOperation::ReparentLayer { tree, id, parent, index }) => {
+        (
+            "layers_components.reparent_layer",
+            EngineOperation::ReparentLayer {
+                tree,
+                id,
+                parent,
+                index,
+            },
+        ) => {
             LayersComponentsEngine.move_layer(tree, id, parent, index)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
-        ("layers_components.set_layer_visibility", EngineOperation::SetLayerVisibility { tree, id, visible }) => {
+        (
+            "layers_components.set_layer_visibility",
+            EngineOperation::SetLayerVisibility { tree, id, visible },
+        ) => {
             let node = tree.get(id).ok_or(DispatchError::InvalidInput)?;
             let (locked, opacity) = (node.locked, node.opacity);
             LayersComponentsEngine.set_layer_state(tree, id, visible, locked, opacity)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
-        ("documents_publishing.validate_document", EngineOperation::ValidateDocument { document }) => {
-            EngineOperationOutput::DocumentValid(DocumentsPublishingEngine.validate_document(document))
-        }
+        (
+            "documents_publishing.validate_document",
+            EngineOperation::ValidateDocument { document },
+        ) => EngineOperationOutput::DocumentValid(
+            DocumentsPublishingEngine.validate_document(document),
+        ),
         ("documents_publishing.export_svg", EngineOperation::ExportSvg { document, styles }) => {
-            EngineOperationOutput::Svg(DocumentsPublishingEngine.export_svg(document, styles).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::Svg(
+                DocumentsPublishingEngine
+                    .export_svg(document, styles)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
-        ("collaboration_version_control.compare_document_versions", EngineOperation::CompareDocumentVersions { history, base, head }) => {
-            EngineOperationOutput::DocumentDiff(CollaborationVersionControlEngine.compare_versions(history, base, head)?)
-        }
-        ("accessibility_quality.inspect_colour_contrast", EngineOperation::InspectColourContrast { foreground, background, large_text }) => {
-            EngineOperationOutput::Contrast(AccessibilityQualityEngine.contrast_audit(foreground, background, large_text).ok_or(DispatchError::InvalidInput)?)
-        }
-        ("accessibility_quality.audit_missing_alt_text", EngineOperation::AuditMissingAltText { alt_text }) => {
-            EngineOperationOutput::AltTextValid(AccessibilityQualityEngine.has_alt_text(alt_text))
-        }
-        ("integration_interoperability.validate_plugin_manifest", EngineOperation::ValidatePluginManifest { manifest }) => {
-            IntegrationInteroperabilityEngine.validate_manifest(manifest).map_err(|_| DispatchError::InvalidInput)?;
+        (
+            "collaboration_version_control.compare_document_versions",
+            EngineOperation::CompareDocumentVersions {
+                history,
+                base,
+                head,
+            },
+        ) => EngineOperationOutput::DocumentDiff(
+            CollaborationVersionControlEngine.compare_versions(history, base, head)?,
+        ),
+        (
+            "accessibility_quality.inspect_colour_contrast",
+            EngineOperation::InspectColourContrast {
+                foreground,
+                background,
+                large_text,
+            },
+        ) => EngineOperationOutput::Contrast(
+            AccessibilityQualityEngine
+                .contrast_audit(foreground, background, large_text)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "accessibility_quality.audit_missing_alt_text",
+            EngineOperation::AuditMissingAltText { alt_text },
+        ) => EngineOperationOutput::AltTextValid(AccessibilityQualityEngine.has_alt_text(alt_text)),
+        (
+            "integration_interoperability.validate_plugin_manifest",
+            EngineOperation::ValidatePluginManifest { manifest },
+        ) => {
+            IntegrationInteroperabilityEngine
+                .validate_manifest(manifest)
+                .map_err(|_| DispatchError::InvalidInput)?;
             EngineOperationOutput::PluginManifestValid
         }
         _ => return Err(DispatchError::OperationMismatch),
@@ -219,9 +426,14 @@ mod tests {
         let result = execute(
             "canvas_navigation",
             "canvas_navigation.zoom_view",
-            EngineOperation::ZoomView { view: &mut view, anchor: Vec2::new(20.0, 10.0), factor: 2.0 },
+            EngineOperation::ZoomView {
+                view: &mut view,
+                anchor: Vec2::new(20.0, 10.0),
+                factor: 2.0,
+            },
             context,
-        ).unwrap();
+        )
+        .unwrap();
         assert!(matches!(result, EngineOperationOutput::Viewport(_)));
         assert_eq!(view.zoom, 2.0);
     }
@@ -241,7 +453,11 @@ mod tests {
             execute(
                 "canvas_navigation",
                 "canvas_navigation.pan_view",
-                EngineOperation::ZoomView { view: &mut view, anchor: Vec2::ZERO, factor: 2.0 },
+                EngineOperation::ZoomView {
+                    view: &mut view,
+                    anchor: Vec2::ZERO,
+                    factor: 2.0
+                },
                 context,
             ),
             Err(DispatchError::OperationMismatch)
