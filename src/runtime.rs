@@ -3,6 +3,10 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::{
+    engines::{
+        dispatch::{self, DispatchError, EngineOperation, EngineOperationOutput},
+        EngineContext,
+    },
     animation::ScalarTrack,
     colour::Rgba,
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
@@ -70,6 +74,14 @@ pub enum RuntimeError {
     RevisionOverflow,
     InvalidLayerAssignment,
     Resource(ResourceError),
+    EngineDispatch(DispatchError),
+    StaleEngineContext { expected: u64, actual: u64 },
+}
+
+impl From<DispatchError> for RuntimeError {
+    fn from(value: DispatchError) -> Self {
+        Self::EngineDispatch(value)
+    }
 }
 
 impl From<EditError> for RuntimeError {
@@ -239,6 +251,30 @@ impl StudioRuntime {
     }
     pub fn history_diff(&self, a: VersionId, b: VersionId) -> Result<DocumentDiff, RuntimeError> {
         Ok(self.history.diff(a, b)?)
+    }
+
+    /// Execute a typed domain-engine operation through the StudioRuntime gateway.
+    ///
+    /// The caller must bind the operation payload to the current runtime snapshot.
+    /// Revision checking prevents stale editor/API adapters from applying work
+    /// against a document version that has since changed. Document mutations
+    /// that belong to the authoritative editor still use the runtime's
+    /// transactional edit methods so spatial indexes, history and revisions
+    /// remain coherent.
+    pub fn dispatch_engine_operation(
+        &self,
+        engine_id: &str,
+        tool_id: &str,
+        operation: EngineOperation<'_>,
+        context: EngineContext<'_>,
+    ) -> Result<EngineOperationOutput, RuntimeError> {
+        if context.document_revision != self.revision {
+            return Err(RuntimeError::StaleEngineContext {
+                expected: self.revision,
+                actual: context.document_revision,
+            });
+        }
+        Ok(dispatch::execute(engine_id, tool_id, operation, context)?)
     }
 
     /// Execute a typed action only through a registry entry marked implemented.
@@ -545,6 +581,67 @@ mod tests {
             Rect::from_origin_size(Vec2::new(x, 4.0), Vec2::new(12.0, 12.0)).unwrap(),
         );
         GraphicObject::new(rt.editor.document.allocate_id(), name, geometry).unwrap()
+    }
+
+    #[test]
+    fn runtime_gateway_dispatches_engine_operations_at_current_revision() {
+        use crate::engines::{EngineCapability, dispatch::EngineOperation};
+        use crate::interaction::CanvasView;
+
+        let rt = runtime();
+        let granted = [EngineCapability::ReadDocument];
+        let context = EngineContext {
+            document_revision: rt.revision(),
+            input_bytes: 0,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        let mut view = CanvasView::default();
+        let result = rt.dispatch_engine_operation(
+            "canvas_navigation",
+            "canvas_navigation.zoom_view",
+            EngineOperation::ZoomView {
+                view: &mut view,
+                anchor: Vec2::new(10.0, 10.0),
+                factor: 2.0,
+            },
+            context,
+        ).unwrap();
+        assert!(matches!(result, crate::engines::dispatch::EngineOperationOutput::Viewport(_)));
+        assert_eq!(view.zoom, 2.0);
+    }
+
+    #[test]
+    fn runtime_gateway_rejects_stale_engine_context() {
+        use crate::engines::{EngineCapability, dispatch::EngineOperation};
+        use crate::interaction::CanvasView;
+
+        let rt = runtime();
+        let granted = [EngineCapability::ReadDocument];
+        let context = EngineContext {
+            document_revision: rt.revision() + 1,
+            input_bytes: 0,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        let mut view = CanvasView::default();
+        let error = rt.dispatch_engine_operation(
+            "canvas_navigation",
+            "canvas_navigation.zoom_view",
+            EngineOperation::ZoomView {
+                view: &mut view,
+                anchor: Vec2::ZERO,
+                factor: 2.0,
+            },
+            context,
+        );
+        assert_eq!(error, Err(RuntimeError::StaleEngineContext {
+            expected: rt.revision(),
+            actual: rt.revision() + 1,
+        }));
+        assert_eq!(view.zoom, 1.0);
     }
 
     #[test]
