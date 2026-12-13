@@ -102,7 +102,7 @@ impl StudioRuntime {
         let tool = find_tool(tool_id).ok_or(RuntimeError::UnknownTool)?;
         if tool.status != ToolStatus::Implemented { return Err(RuntimeError::ToolNotImplemented); }
         let operation_matches = match &action {
-            RuntimeAction::AddObject(object) => match object.geometry {
+            RuntimeAction::AddObject(object) => match &object.geometry {
                 Geometry::Rectangle(_) => tool.operation == Some("geometry.rectangle"),
                 Geometry::Ellipse(_) => tool.operation == Some("geometry.ellipse"),
                 Geometry::Polygon(_) => tool.operation == Some("geometry.polygon"),
@@ -126,8 +126,9 @@ impl StudioRuntime {
             }
             RuntimeAction::TransformSelection(delta) => {
                 let before = self.editor.document.clone();
+                let editor_before = self.editor.clone();
                 self.editor.transform_selection(delta)?;
-                self.finish_mutation(before)?;
+                if let Err(error) = self.finish_mutation(before) { self.editor = editor_before; return Err(error); }
                 Ok(RuntimeResult::Applied { revision: self.revision })
             }
             RuntimeAction::ReorderObject { id, index } => {
@@ -163,8 +164,14 @@ impl StudioRuntime {
     }
 
     pub fn reparent_layer(&mut self, layer: LayerId, parent: Option<LayerId>, index: usize) -> Result<(), RuntimeError> {
+        let before = self.layers.clone();
         self.layers.reparent(layer, parent, index)?;
-        if !self.layers.validate() { return Err(RuntimeError::InvalidDocument); }
+        if !self.layers.validate() { self.layers = before; return Err(RuntimeError::InvalidDocument); }
+        Ok(())
+    }
+
+    pub fn set_layer_state(&mut self, layer: LayerId, visible: bool, locked: bool, opacity: f64) -> Result<(), RuntimeError> {
+        self.layers.set_state(layer, visible, locked, opacity)?;
         Ok(())
     }
 
@@ -213,22 +220,26 @@ impl StudioRuntime {
 
     pub fn undo(&mut self) -> Result<bool, RuntimeError> {
         let before = self.editor.document.clone();
+        let editor_before = self.editor.clone();
         if !self.editor.undo()? { return Ok(false); }
-        self.finish_mutation(before)?;
+        if let Err(error) = self.finish_mutation(before) { self.editor = editor_before; return Err(error); }
         Ok(true)
     }
 
     pub fn redo(&mut self) -> Result<bool, RuntimeError> {
         let before = self.editor.document.clone();
+        let editor_before = self.editor.clone();
         if !self.editor.redo()? { return Ok(false); }
-        self.finish_mutation(before)?;
+        if let Err(error) = self.finish_mutation(before) { self.editor = editor_before; return Err(error); }
         Ok(true)
     }
 
     fn commit_edit(&mut self, command: EditCommand) -> Result<(), RuntimeError> {
         let before = self.editor.document.clone();
+        let editor_before = self.editor.clone();
         self.editor.execute(command)?;
-        self.finish_mutation(before)
+        if let Err(error) = self.finish_mutation(before) { self.editor = editor_before; return Err(error); }
+        Ok(())
     }
 
     fn finish_mutation(&mut self, before: Document) -> Result<(), RuntimeError> {
