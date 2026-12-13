@@ -22,10 +22,19 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl CollaborationVersionControlEngine {
-    pub fn compare_versions(&self, history: &crate::document_history::DocumentHistory, base: crate::document_history::VersionId, head: crate::document_history::VersionId) -> Result<crate::document_history::DocumentDiff, crate::document_history::HistoryError> {
+    pub fn compare_versions(
+        &self,
+        history: &crate::document_history::DocumentHistory,
+        base: crate::document_history::VersionId,
+        head: crate::document_history::VersionId,
+    ) -> Result<crate::document_history::DocumentDiff, crate::document_history::HistoryError> {
         history.diff(base, head)
     }
-    pub fn restore_version(&self, history: &crate::document_history::DocumentHistory, version: crate::document_history::VersionId) -> Result<crate::editor::Document, crate::document_history::HistoryError> {
+    pub fn restore_version(
+        &self,
+        history: &crate::document_history::DocumentHistory,
+        version: crate::document_history::VersionId,
+    ) -> Result<crate::editor::Document, crate::document_history::HistoryError> {
         history.restore(version)
     }
 }
