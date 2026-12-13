@@ -66,3 +66,26 @@ The canonical `src/tool_contracts.rs` catalogue defines all 208 stable operation
 The domain-engine trait exposes a shared `prepare_tool` entry point. `EngineCatalog::prepare_tool` checks the requested engine, contract ID, single-engine ownership, implementation status, required capability and input budget. Unknown, misrouted and still-planned operations are rejected before execution. The `EngineContext` capability slice now uses a normal borrow lifetime rather than requiring a static array.
 
 **Honest implementation boundary:** all 208 contracts are defined and assigned, but they remain `Planned` until each operation has its field-level request/response schema, real engine executor, validation, permissions and tests. The existing 100-entry registry and its already implemented subset remain intact; they are not silently re-labelled as 208 working tools.
+
+
+## Stage 3 — operational domain-engine foundations
+
+The 18 engine modules now expose concrete, deterministic operations where the repository already has a local implementation:
+
+- **Canvas/navigation:** validated pan, anchor-preserving zoom, viewport assignment and bounds fitting.
+- **Selection/transformation:** selection filtering, selection bounds and atomic editor-state transforms.
+- **Shapes/vector geometry:** convex hull, convex clipping and simple-polygon triangulation.
+- **Drawing/vector paths:** path validation and adaptive flattening.
+- **Colour/painting and effects/compositing:** perceptual colour differences, validated pixel blending, stroke/shadow validation.
+- **Image editing and photo retouching:** crop, resize, convolution, Sobel edge magnitude, box blur and sharpen.
+- **Layout/design systems:** linear constraint solving and deterministic even distribution.
+- **Layers/components:** safe tree insertion, reparenting, inherited state and validated opacity.
+- **Documents/publishing:** document validation and deterministic SVG export.
+- **Illustration/brushes:** adaptive Bezier stroke flattening and stroke hit testing.
+- **Branding/content and accessibility:** palette validation, WCAG contrast classification and alt-text checks.
+- **Collaboration/version control:** document snapshot comparison and restoration.
+- **Automation/workflows:** deterministic dependency ordering with missing-dependency and cycle rejection.
+- **AI creation assistance:** provider-neutral request/result validation; actual generation still requires a connected model backend.
+- **Integration/interoperability:** plugin manifest validation only; third-party plugin loading/execution remains outside this local foundation.
+
+These are engine-level capabilities, not a declaration that every similarly named operation in the 208 catalogue is live. The 208 tool contracts remain Planned until each individual tool has its own field-level contract, permission mapping, runtime dispatcher and tests. No external AI, plugin, collaboration server or scheduler is simulated.
