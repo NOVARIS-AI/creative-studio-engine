@@ -168,6 +168,21 @@ impl StudioRuntime {
             .map_err(RuntimeError::Resource)
     }
 
+    pub fn replace_resource(
+        &mut self,
+        id: ResourceId,
+        expected_revision: u64,
+        bytes: Vec<u8>,
+    ) -> Result<u64, RuntimeError> {
+        self.resources
+            .replace(id, expected_revision, bytes)
+            .map_err(RuntimeError::Resource)
+    }
+
+    pub fn remove_resource(&mut self, id: ResourceId) -> Result<(), RuntimeError> {
+        self.resources.remove(id).map(|_| ()).map_err(RuntimeError::Resource)
+    }
+
     pub fn solve_layout(
         &self,
         initial: &[f64],
@@ -268,7 +283,10 @@ impl StudioRuntime {
             RuntimeAction::TransformSelection(delta) => {
                 let before = self.editor.document.clone();
                 let editor_before = self.editor.clone();
-                self.editor.transform_selection(delta)?;
+                if let Err(error) = self.editor.transform_selection(delta) {
+                    self.editor = editor_before;
+                    return Err(RuntimeError::Edit(error));
+                }
                 if let Err(error) = self.finish_mutation(before) {
                     self.editor = editor_before;
                     return Err(error);
@@ -423,7 +441,14 @@ impl StudioRuntime {
     pub fn undo(&mut self) -> Result<bool, RuntimeError> {
         let before = self.editor.document.clone();
         let editor_before = self.editor.clone();
-        if !self.editor.undo()? {
+        let undone = match self.editor.undo() {
+            Ok(value) => value,
+            Err(error) => {
+                self.editor = editor_before;
+                return Err(RuntimeError::Edit(error));
+            }
+        };
+        if !undone {
             return Ok(false);
         }
         if let Err(error) = self.finish_mutation(before) {
@@ -436,7 +461,14 @@ impl StudioRuntime {
     pub fn redo(&mut self) -> Result<bool, RuntimeError> {
         let before = self.editor.document.clone();
         let editor_before = self.editor.clone();
-        if !self.editor.redo()? {
+        let redone = match self.editor.redo() {
+            Ok(value) => value,
+            Err(error) => {
+                self.editor = editor_before;
+                return Err(RuntimeError::Edit(error));
+            }
+        };
+        if !redone {
             return Ok(false);
         }
         if let Err(error) = self.finish_mutation(before) {
