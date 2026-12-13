@@ -22,16 +22,38 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl LayersComponentsEngine {
-    pub fn create_layer(&self, tree: &mut crate::document_tree::LayerTree, node: crate::document_tree::LayerNode, index: usize) -> Result<(), crate::document_tree::LayerError> {
+    pub fn create_layer(
+        &self,
+        tree: &mut crate::document_tree::LayerTree,
+        node: crate::document_tree::LayerNode,
+        index: usize,
+    ) -> Result<(), crate::document_tree::LayerError> {
         tree.insert(node, index)
     }
-    pub fn move_layer(&self, tree: &mut crate::document_tree::LayerTree, id: crate::document_tree::LayerId, parent: Option<crate::document_tree::LayerId>, index: usize) -> Result<(), crate::document_tree::LayerError> {
+    pub fn move_layer(
+        &self,
+        tree: &mut crate::document_tree::LayerTree,
+        id: crate::document_tree::LayerId,
+        parent: Option<crate::document_tree::LayerId>,
+        index: usize,
+    ) -> Result<(), crate::document_tree::LayerError> {
         tree.reparent(id, parent, index)
     }
-    pub fn set_layer_state(&self, tree: &mut crate::document_tree::LayerTree, id: crate::document_tree::LayerId, visible: bool, locked: bool, opacity: f64) -> Result<(), crate::document_tree::LayerError> {
+    pub fn set_layer_state(
+        &self,
+        tree: &mut crate::document_tree::LayerTree,
+        id: crate::document_tree::LayerId,
+        visible: bool,
+        locked: bool,
+        opacity: f64,
+    ) -> Result<(), crate::document_tree::LayerError> {
         tree.set_state(id, visible, locked, opacity)
     }
-    pub fn effective_state(&self, tree: &crate::document_tree::LayerTree, id: crate::document_tree::LayerId) -> Option<(bool, bool, f64)> {
+    pub fn effective_state(
+        &self,
+        tree: &crate::document_tree::LayerTree,
+        id: crate::document_tree::LayerId,
+    ) -> Option<(bool, bool, f64)> {
         tree.effective_state(id)
     }
 }
@@ -43,10 +65,25 @@ mod engine_tests {
     #[test]
     fn layer_engine_applies_inherited_visibility_lock_and_opacity() {
         let mut tree = LayerTree::default();
-        let node = LayerNode { id: LayerId(1), name: "Root".into(), parent: None, children: vec![], visible: true, locked: false, opacity: 0.5 };
-        LayersComponentsEngine.create_layer(&mut tree, node, 0).unwrap();
-        LayersComponentsEngine.set_layer_state(&mut tree, LayerId(1), false, true, 0.25).unwrap();
-        assert_eq!(LayersComponentsEngine.effective_state(&tree, LayerId(1)), Some((false, true, 0.25)));
+        let node = LayerNode {
+            id: LayerId(1),
+            name: "Root".into(),
+            parent: None,
+            children: vec![],
+            visible: true,
+            locked: false,
+            opacity: 0.5,
+        };
+        LayersComponentsEngine
+            .create_layer(&mut tree, node, 0)
+            .unwrap();
+        LayersComponentsEngine
+            .set_layer_state(&mut tree, LayerId(1), false, true, 0.25)
+            .unwrap();
+        assert_eq!(
+            LayersComponentsEngine.effective_state(&tree, LayerId(1)),
+            Some((false, true, 0.25))
+        );
         assert!(tree.validate());
     }
 }
