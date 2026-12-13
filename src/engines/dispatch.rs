@@ -132,7 +132,7 @@ pub fn execute(
         ("selection_transformation.select_objects", EngineOperation::SelectObjects { editor, ids }) => {
             EngineOperationOutput::Selection(SelectionTransformationEngine.select_existing(editor, ids))
         }
-        ("selection_transformation.transform_selection", EngineOperation::TransformSelection { editor, transform }) => {
+        ("selection_transformation.move_selection", EngineOperation::TransformSelection { editor, transform }) => {
             SelectionTransformationEngine.transform_selection(editor, transform)?;
             EngineOperationOutput::Selection(editor.selection.clone())
         }
