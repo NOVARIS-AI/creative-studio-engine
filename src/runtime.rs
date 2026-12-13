@@ -619,7 +619,7 @@ mod tests {
 
     #[test]
     fn runtime_gateway_rejects_stale_engine_context() {
-        use crate::engines::{EngineCapability, dispatch::EngineOperation};
+        use crate::engines::{dispatch::EngineOperation, EngineCapability};
         use crate::interaction::CanvasView;
 
         let rt = runtime();
