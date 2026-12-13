@@ -9,9 +9,6 @@ use crate::{
     engines::{
         EngineCatalog, EngineContext, EngineError,
         accessibility_quality::{AccessibilityQualityEngine, ContrastAudit},
-        ai_creation_assistance::AiCreationAssistanceEngine,
-        automation_workflows::AutomationWorkflowsEngine,
-        branding_content::{BrandPalette, BrandingContentEngine},
         canvas_navigation::CanvasNavigationEngine,
         collaboration_version_control::CollaborationVersionControlEngine,
         colour_painting::ColourPaintingEngine,
@@ -20,22 +17,17 @@ use crate::{
         effects_compositing::EffectsCompositingEngine,
         image_editing::ImageEditingEngine,
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
-        illustration_brushes::IllustrationBrushesEngine,
         layers_components::LayersComponentsEngine,
         layout_design_systems::LayoutDesignSystemsEngine,
-        photo_retouching::PhotoRetouchingEngine,
         selection_transformation::SelectionTransformationEngine,
-        shapes_vector_geometry::ShapesVectorGeometryEngine,
     },
     geometry::Rect,
     image_pipeline::{ImageRect, RgbaImage},
     interaction::CanvasView,
-    layout_solver::{LinearConstraint, SolveReport},
     math::{Mat3, Vec2},
     optimisation::LayoutItem,
     render_advanced::BlendMode,
-    resource_store::ResourceError,
-    vector_path::{PathError, VectorPath},
+    vector_path::VectorPath,
 };
 use std::collections::HashMap;
 
@@ -170,8 +162,9 @@ pub fn execute(
             EngineOperationOutput::LayoutPositions(LayoutDesignSystemsEngine.distribute(items, start, end).ok_or(DispatchError::InvalidInput)?)
         }
         ("layers_components.create_layer", EngineOperation::CreateLayer { tree, node, index }) => {
+            let id = node.id;
             LayersComponentsEngine.create_layer(tree, node, index)?;
-            EngineOperationOutput::LayerCreated(tree.roots().last().copied().ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerCreated(id)
         }
         ("layers_components.reparent_layer", EngineOperation::ReparentLayer { tree, id, parent, index }) => {
             LayersComponentsEngine.move_layer(tree, id, parent, index)?;
