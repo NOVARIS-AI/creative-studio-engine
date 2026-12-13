@@ -18,5 +18,10 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "shapes_vector_geometry",
     operation_capacity: 16,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &["geometry", "advanced_geometry", "geometry_robust", "polygon"],
+    foundation_modules: &[
+        "geometry",
+        "advanced_geometry",
+        "geometry_robust",
+        "polygon",
+    ],
 };
