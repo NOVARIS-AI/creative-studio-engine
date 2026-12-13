@@ -74,9 +74,21 @@ mod engine_tests {
     use super::*;
     #[test]
     fn ai_engine_validates_provider_boundary_without_faking_generation() {
-        let request = AiGenerationRequest { task: "design_copy".into(), prompt: "Write a short heading".into(), max_output_tokens: 128 };
-        assert!(AiCreationAssistanceEngine.validate_request(&request).is_ok());
-        let bad = AiGenerationRequest { prompt: " ".into(), ..request };
-        assert_eq!(AiCreationAssistanceEngine.validate_request(&bad), Err(AiRequestError::EmptyPrompt));
+        let request = AiGenerationRequest {
+            task: "design_copy".into(),
+            prompt: "Write a short heading".into(),
+            max_output_tokens: 128,
+        };
+        assert!(AiCreationAssistanceEngine
+            .validate_request(&request)
+            .is_ok());
+        let bad = AiGenerationRequest {
+            prompt: " ".into(),
+            ..request
+        };
+        assert_eq!(
+            AiCreationAssistanceEngine.validate_request(&bad),
+            Err(AiRequestError::EmptyPrompt)
+        );
     }
 }
