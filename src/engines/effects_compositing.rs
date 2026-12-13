@@ -78,7 +78,8 @@ impl EffectsCompositingEngine {
             ]);
         }
         crate::image_pipeline::RgbaImage::new(source.width, source.height, pixels)
-    }}
+    }
+}
 
 #[cfg(test)]
 mod engine_tests {
