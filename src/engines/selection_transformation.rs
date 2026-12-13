@@ -48,15 +48,27 @@ impl SelectionTransformationEngine {
         editor: &mut crate::editor::EditorState,
         kind: SelectGeometryKind,
     ) -> Vec<crate::editor::ObjectId> {
-        let ids = editor.document.objects.iter().filter_map(|object| {
-            let matches = matches!(
-                (&object.geometry, kind),
-                (crate::editor::Geometry::Rectangle(_), SelectGeometryKind::Rectangle)
-                    | (crate::editor::Geometry::Ellipse(_), SelectGeometryKind::Ellipse)
-                    | (crate::editor::Geometry::Polygon(_), SelectGeometryKind::Polygon)
-            );
-            matches.then_some(object.id)
-        }).collect::<Vec<_>>();
+        let ids = editor
+            .document
+            .objects
+            .iter()
+            .filter_map(|object| {
+                let matches = matches!(
+                    (&object.geometry, kind),
+                    (
+                        crate::editor::Geometry::Rectangle(_),
+                        SelectGeometryKind::Rectangle
+                    ) | (
+                        crate::editor::Geometry::Ellipse(_),
+                        SelectGeometryKind::Ellipse
+                    ) | (
+                        crate::editor::Geometry::Polygon(_),
+                        SelectGeometryKind::Polygon
+                    )
+                );
+                matches.then_some(object.id)
+            })
+            .collect::<Vec<_>>();
         editor.select(ids);
         editor.selection.clone()
     }
