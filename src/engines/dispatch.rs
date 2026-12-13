@@ -986,7 +986,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result, EngineOperationOutput::Selection(vec![ObjectId(1)]));
-        execute("selection_transformation", "selection_transformation.resize_selection", EngineOperation::ResizeSelection { editor: &mut editor, width: 40.0, height: 30.0 }, context).unwrap();
+        execute(
+            "selection_transformation",
+            "selection_transformation.resize_selection",
+            EngineOperation::ResizeSelection {
+                editor: &mut editor,
+                width: 40.0,
+                height: 30.0,
+            },
+            context,
+        )
+        .unwrap();
         let bounds = editor.document.selection_bounds(&editor.selection).unwrap();
         assert!((bounds.width() - 40.0).abs() < 1e-9);
         assert!((bounds.height() - 30.0).abs() < 1e-9);
