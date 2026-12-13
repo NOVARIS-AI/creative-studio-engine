@@ -57,7 +57,6 @@ pub fn render_with_fallback(
     crate::render::render_document(document, options)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
