@@ -23,6 +23,20 @@ Implemented mathematical systems include:
 - Typography metrics, baseline and line-layout primitives.
 - 3D vectors, matrices, quaternion rotations, camera look-at and projection transforms.
 
+Additional foundation engines delivered in the second-stage milestone:
+- Adaptive vector-path validation and Bézier flattening.
+- Immutable BVH spatial queries for point and rectangle selection.
+- Multi-channel RGBA crop, linear-light premultiplied resize, convolution and Sobel edge magnitude.
+- Weighted linear constraint projection with explicit residual/convergence reporting.
+- Scalar keyframe animation with deterministic easing.
+- Line wrapping and positioning for pre-shaped glyph runs (font shaping remains a host integration).
+- Hierarchical layers/groups with inherited state and cycle-safe reparenting.
+- Bounded typed resource storage with revision-checked replacement.
+- SVG export for document rectangles, ellipses and polygons with transforms and XML escaping.
+- In-memory document snapshots and structural version diffs.
+
+See [Foundation Engines v2](docs/engine-foundations-v2.md) for exact boundaries and remaining work. These additions are reusable engine foundations, not a claim that every corresponding user-facing tool is fully integrated.
+
 Implemented editing and rendering systems include:
 - A headless document/object model with stable IDs, transforms, visibility, locking, bounds and hit testing.
 - Atomic edit commands, batch transforms, undo/redo, selection and grid/alignment snapping.
