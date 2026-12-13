@@ -1939,9 +1939,7 @@ pub fn find_contract(id: &str) -> Option<&'static ToolContract> {
     TOOL_CONTRACTS.iter().find(|contract| contract.id == id)
 }
 
-pub fn contracts_for_engine(
-    engine_id: &str,
-) -> impl Iterator<Item = &'static ToolContract> + '_ {
+pub fn contracts_for_engine(engine_id: &str) -> impl Iterator<Item = &'static ToolContract> + '_ {
     TOOL_CONTRACTS
         .iter()
         .filter(move |contract| contract.engine_id == engine_id)
