@@ -18,7 +18,7 @@ use crate::{
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
         layers_components::LayersComponentsEngine,
         layout_design_systems::LayoutDesignSystemsEngine,
-        selection_transformation::SelectionTransformationEngine,
+        selection_transformation::{SelectGeometryKind, SelectionTransformationEngine},
         EngineCatalog, EngineContext, EngineError,
     },
     geometry::Rect,
@@ -78,6 +78,16 @@ pub enum EngineOperation<'a> {
         pan: Vec2,
         zoom: f64,
     },
+    CenterCanvas {
+        view: &'a mut CanvasView,
+        bounds: Rect,
+        viewport: Rect,
+    },
+    NavigateToObject {
+        view: &'a mut CanvasView,
+        object: &'a crate::editor::GraphicObject,
+        viewport: Rect,
+    },
     FitCanvas {
         view: &'a mut CanvasView,
         bounds: Rect,
@@ -99,6 +109,10 @@ pub enum EngineOperation<'a> {
     ToggleSelection {
         editor: &'a mut EditorState,
         ids: &'a [ObjectId],
+    },
+    SelectByType {
+        editor: &'a mut EditorState,
+        kind: SelectGeometryKind,
     },
     SelectAll {
         editor: &'a mut EditorState,
@@ -244,6 +258,24 @@ pub fn execute(
             EngineOperationOutput::Viewport(*view)
         }
         (
+            "canvas_navigation.center_canvas",
+            EngineOperation::CenterCanvas { view, bounds, viewport },
+        ) => {
+            if !CanvasNavigationEngine.center_bounds(view, bounds, viewport) {
+                return Err(DispatchError::InvalidInput);
+            }
+            EngineOperationOutput::Viewport(*view)
+        }
+        (
+            "canvas_navigation.navigate_to_object",
+            EngineOperation::NavigateToObject { view, object, viewport },
+        ) => {
+            if !CanvasNavigationEngine.navigate_to_object(view, object, viewport) {
+                return Err(DispatchError::InvalidInput);
+            }
+            EngineOperationOutput::Viewport(*view)
+        }
+        (
             "canvas_navigation.fit_canvas",
             EngineOperation::FitCanvas {
                 view,
@@ -280,6 +312,12 @@ pub fn execute(
             EngineOperation::ToggleSelection { editor, ids },
         ) => EngineOperationOutput::Selection(
             SelectionTransformationEngine.toggle_selection(editor, ids),
+        ),
+        (
+            "selection_transformation.select_by_type",
+            EngineOperation::SelectByType { editor, kind },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.select_by_type(editor, kind),
         ),
         ("selection_transformation.select_all", EngineOperation::SelectAll { editor }) => {
             EngineOperationOutput::Selection(SelectionTransformationEngine.select_all(editor))
