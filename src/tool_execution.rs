@@ -471,12 +471,7 @@ mod tests {
             matches!(fft, ToolOutput::ComplexImage { real, imag } if real.len() == 4 && imag.len() == 4)
         );
 
-        let plane = Plane::new(
-            3,
-            3,
-            vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
-        )
-        .unwrap();
+        let plane = Plane::new(3, 3, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]).unwrap();
         let dilated = execute_registered(
             "image.morphology",
             ToolInput::ImageMorphology {
