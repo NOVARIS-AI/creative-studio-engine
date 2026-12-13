@@ -281,12 +281,9 @@ pub fn execute(
         ) => EngineOperationOutput::Selection(
             SelectionTransformationEngine.toggle_selection(editor, ids),
         ),
-        (
-            "selection_transformation.select_all",
-            EngineOperation::SelectAll { editor },
-        ) => EngineOperationOutput::Selection(
-            SelectionTransformationEngine.select_all(editor),
-        ),
+        ("selection_transformation.select_all", EngineOperation::SelectAll { editor }) => {
+            EngineOperationOutput::Selection(SelectionTransformationEngine.select_all(editor))
+        },
         (
             "selection_transformation.marquee_select",
             EngineOperation::MarqueeSelect { editor, bounds },
@@ -463,15 +460,19 @@ mod tests {
 
     #[test]
     fn selection_dispatch_supports_add_remove_toggle_all_and_marquee() {
-        use crate::editor::{Document, Geometry, GraphicObject, ObjectId, EditorState};
+        use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
+
         let mut document = Document::new(100, 100).unwrap();
-        let make = |id, x| GraphicObject::new(
-            ObjectId(id),
-            format!("object-{id}"),
-            Geometry::Rectangle(Rect::from_origin_size(
-                Vec2::new(x, 0.0), Vec2::new(10.0, 10.0)
-            ).unwrap())
-        ).unwrap();
+        let make = |id, x| {
+            GraphicObject::new(
+                ObjectId(id),
+                format!("object-{id}"),
+                Geometry::Rectangle(
+                    Rect::from_origin_size(Vec2::new(x, 0.0), Vec2::new(10.0, 10.0)).unwrap(),
+                ),
+            )
+            .unwrap()
+        };
         document.objects.push(make(1, 0.0));
         document.objects.push(make(2, 30.0));
         let mut editor = EditorState::new(document);
@@ -484,27 +485,61 @@ mod tests {
             granted_capabilities: &granted,
         };
 
-        execute("selection_transformation", "selection_transformation.add_to_selection",
-            EngineOperation::AddToSelection { editor: &mut editor, ids: &[ObjectId(1), ObjectId(99)] }, context).unwrap();
+        execute(
+            "selection_transformation",
+            "selection_transformation.add_to_selection",
+            EngineOperation::AddToSelection {
+                editor: &mut editor,
+                ids: &[ObjectId(1), ObjectId(99)],
+            },
+            context,
+        )
+        .unwrap();
         assert_eq!(editor.selection, vec![ObjectId(1)]);
 
-        execute("selection_transformation", "selection_transformation.toggle_selection",
-            EngineOperation::ToggleSelection { editor: &mut editor, ids: &[ObjectId(1), ObjectId(2)] }, context).unwrap();
+        execute(
+            "selection_transformation",
+            "selection_transformation.toggle_selection",
+            EngineOperation::ToggleSelection {
+                editor: &mut editor,
+                ids: &[ObjectId(1), ObjectId(2)],
+            },
+            context,
+        )
+        .unwrap();
         assert_eq!(editor.selection, vec![ObjectId(2)]);
 
-        execute("selection_transformation", "selection_transformation.remove_from_selection",
-            EngineOperation::RemoveFromSelection { editor: &mut editor, ids: &[ObjectId(2)] }, context).unwrap();
+        execute(
+            "selection_transformation",
+            "selection_transformation.remove_from_selection",
+            EngineOperation::RemoveFromSelection {
+                editor: &mut editor,
+                ids: &[ObjectId(2)],
+            },
+            context,
+        )
+        .unwrap();
         assert!(editor.selection.is_empty());
 
-        execute("selection_transformation", "selection_transformation.select_all",
-            EngineOperation::SelectAll { editor: &mut editor }, context).unwrap();
+        execute(
+            "selection_transformation",
+            "selection_transformation.select_all",
+            EngineOperation::SelectAll { editor: &mut editor },
+            context,
+        )
+        .unwrap();
         assert_eq!(editor.selection, vec![ObjectId(1), ObjectId(2)]);
 
-        execute("selection_transformation", "selection_transformation.marquee_select",
+        execute(
+            "selection_transformation",
+            "selection_transformation.marquee_select",
             EngineOperation::MarqueeSelect {
                 editor: &mut editor,
                 bounds: Rect::from_origin_size(Vec2::ZERO, Vec2::new(15.0, 15.0)).unwrap(),
-            }, context).unwrap();
+            },
+            context,
+        )
+        .unwrap();
         assert_eq!(editor.selection, vec![ObjectId(1)]);
     }
 
