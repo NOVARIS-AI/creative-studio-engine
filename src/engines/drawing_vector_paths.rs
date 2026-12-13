@@ -18,5 +18,9 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "drawing_vector_paths",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationAvailable,
-    foundation_modules: &["vector_path", "curves", "adaptive_stroke"],
+    foundation_modules: &[
+        "vector_path",
+        "curves",
+        "adaptive_stroke",
+    ],
 };
