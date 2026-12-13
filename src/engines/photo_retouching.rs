@@ -23,14 +23,22 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 
 impl PhotoRetouchingEngine {
     /// A deterministic 3x3 box blur. This is a local pixel operation, not an AI retouch.
-    pub fn box_blur(&self, image: &crate::image_pipeline::RgbaImage) -> Option<crate::image_pipeline::RgbaImage> {
+    pub fn box_blur(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
         image.convolve(&[1.0 / 9.0; 9], 3, 3)
     }
     /// A conservative unsharp kernel with explicit finite-kernel validation in the image pipeline.
-    pub fn sharpen(&self, image: &crate::image_pipeline::RgbaImage) -> Option<crate::image_pipeline::RgbaImage> {
+    pub fn sharpen(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
         image.convolve(&[0.0, -1.0, 0.0, -1.0, 5.0, -1.0, 0.0, -1.0, 0.0], 3, 3)
     }
-    pub fn edge_map(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> { image.sobel_magnitude() }
+    pub fn edge_map(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> {
+        image.sobel_magnitude()
+    }
 }
 
 #[cfg(test)]
@@ -39,9 +47,22 @@ mod engine_tests {
     use crate::image_pipeline::RgbaImage;
     #[test]
     fn retouch_engine_provides_deterministic_local_filters() {
-        let image = RgbaImage::new(2, 2, vec![20,20,20,255, 40,40,40,255, 60,60,60,255, 80,80,80,255]).unwrap();
-        assert_eq!(PhotoRetouchingEngine.box_blur(&image).unwrap().pixels.len(), 16);
-        assert_eq!(PhotoRetouchingEngine.sharpen(&image).unwrap().pixels.len(), 16);
+        let image = RgbaImage::new(
+            2,
+            2,
+            vec![
+                20, 20, 20, 255, 40, 40, 40, 255, 60, 60, 60, 255, 80, 80, 80, 255,
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            PhotoRetouchingEngine.box_blur(&image).unwrap().pixels.len(),
+            16
+        );
+        assert_eq!(
+            PhotoRetouchingEngine.sharpen(&image).unwrap().pixels.len(),
+            16
+        );
         assert_eq!(PhotoRetouchingEngine.edge_map(&image).unwrap().len(), 4);
     }
 }
