@@ -170,6 +170,65 @@ impl SelectionTransformationEngine {
         editor.selection.clone()
     }
 
+
+    /// Select objects whose world-bounds centres fall inside a lasso polygon.
+    /// The polygon must contain at least three finite, non-collinear points.
+    pub fn lasso_select(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        points: &[crate::math::Vec2],
+    ) -> Option<Vec<crate::editor::ObjectId>> {
+        if points.len() < 3 || points.iter().any(|point| !point.is_finite()) {
+            return None;
+        }
+        let mut twice_area = 0.0;
+        for index in 0..points.len() {
+            let next = (index + 1) % points.len();
+            twice_area += points[index].x * points[next].y - points[next].x * points[index].y;
+        }
+        if !twice_area.is_finite() || twice_area.abs() <= 1e-10 {
+            return None;
+        }
+        let selected = editor.document.objects.iter().filter_map(|object| {
+            let bounds = object.world_bounds()?;
+            let centre = (bounds.min + bounds.max) * 0.5;
+            let mut inside = false;
+            let mut previous = points.len() - 1;
+            for current in 0..points.len() {
+                let a = points[current];
+                let b = points[previous];
+                let crosses = (a.y > centre.y) != (b.y > centre.y)
+                    && centre.x < (b.x - a.x) * (centre.y - a.y) / (b.y - a.y) + a.x;
+                if crosses { inside = !inside; }
+                previous = current;
+            }
+            inside.then_some(object.id)
+        }).collect::<Vec<_>>();
+        editor.select(selected);
+        Some(editor.selection.clone())
+    }
+
+    /// Resize selected objects to the requested aggregate bounds dimensions.
+    pub fn resize_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        width: f64,
+        height: f64,
+    ) -> Result<(), crate::editor::EditError> {
+        if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
+            return Err(crate::editor::EditError::InvalidTransform);
+        }
+        let Some(bounds) = self.selection_bounds(editor) else { return Ok(()); };
+        if bounds.width() <= 1e-10 || bounds.height() <= 1e-10 {
+            return Err(crate::editor::EditError::InvalidTransform);
+        }
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let transform = crate::math::Mat3::translation(centre.x, centre.y)
+            * crate::math::Mat3::scale(width / bounds.width(), height / bounds.height())
+            * crate::math::Mat3::translation(-centre.x, -centre.y);
+        self.transform_selection(editor, transform)
+    }
+
     pub fn rotate_selection(
         &self,
         editor: &mut crate::editor::EditorState,
