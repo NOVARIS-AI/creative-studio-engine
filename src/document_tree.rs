@@ -138,6 +138,24 @@ impl LayerTree {
             .parent = parent;
         Ok(())
     }
+    /// Update local visibility, lock and opacity after validating all inputs.
+    pub fn set_state(
+        &mut self,
+        id: LayerId,
+        visible: bool,
+        locked: bool,
+        opacity: f64,
+    ) -> Result<(), LayerError> {
+        if !opacity.is_finite() || !(0.0..=1.0).contains(&opacity) {
+            return Err(LayerError::InvalidOpacity);
+        }
+        let node = self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?;
+        node.visible = visible;
+        node.locked = locked;
+        node.opacity = opacity;
+        Ok(())
+    }
+
     pub fn effective_state(&self, id: LayerId) -> Option<(bool, bool, f64)> {
         let (mut v, mut l, mut o) = (true, false, 1.);
         let mut p = Some(id);
