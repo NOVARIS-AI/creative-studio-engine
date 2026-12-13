@@ -653,7 +653,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.flip_image",
@@ -662,7 +662,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.resample_image",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 40, 0));
+        assert_eq!(contract_counts(), (208, 42, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
