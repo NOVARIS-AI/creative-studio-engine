@@ -20,12 +20,18 @@ pub enum HistoryError {
     MissingVersion,
     VersionOverflow,
 }
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct DocumentHistory {
     versions: Vec<Version>,
     cursor: usize,
     next_id: u64,
 }
+impl Default for DocumentHistory {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl DocumentHistory {
     pub fn new() -> Self {
         Self {
