@@ -28,8 +28,17 @@ impl ColourPaintingEngine {
     pub fn difference_2000(&self, a: crate::colour::Lab, b: crate::colour::Lab) -> Option<f64> {
         crate::colour_difference::delta_e_2000(a, b)
     }
-    pub fn blend_pixel(&self, source: crate::colour::Rgba, destination: crate::colour::Rgba, mode: crate::render_advanced::BlendMode) -> Option<crate::colour::Rgba> {
-        if !crate::render_advanced::valid_color(source) || !crate::render_advanced::valid_color(destination) { return None; }
+    pub fn blend_pixel(
+        &self,
+        source: crate::colour::Rgba,
+        destination: crate::colour::Rgba,
+        mode: crate::render_advanced::BlendMode,
+    ) -> Option<crate::colour::Rgba> {
+        if !crate::render_advanced::valid_color(source)
+            || !crate::render_advanced::valid_color(destination)
+        {
+            return None;
+        }
         Some(crate::render_advanced::blend(source, destination, mode))
     }
 }
