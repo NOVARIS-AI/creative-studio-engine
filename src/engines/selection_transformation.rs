@@ -170,7 +170,6 @@ impl SelectionTransformationEngine {
         editor.selection.clone()
     }
 
-
     /// Select objects whose world-bounds centres fall inside a lasso polygon.
     /// The polygon must contain at least three finite, non-collinear points.
     pub fn lasso_select(
@@ -189,21 +188,28 @@ impl SelectionTransformationEngine {
         if !twice_area.is_finite() || twice_area.abs() <= 1e-10 {
             return None;
         }
-        let selected = editor.document.objects.iter().filter_map(|object| {
-            let bounds = object.world_bounds()?;
-            let centre = (bounds.min + bounds.max) * 0.5;
-            let mut inside = false;
-            let mut previous = points.len() - 1;
-            for current in 0..points.len() {
-                let a = points[current];
-                let b = points[previous];
-                let crosses = (a.y > centre.y) != (b.y > centre.y)
-                    && centre.x < (b.x - a.x) * (centre.y - a.y) / (b.y - a.y) + a.x;
-                if crosses { inside = !inside; }
-                previous = current;
-            }
-            inside.then_some(object.id)
-        }).collect::<Vec<_>>();
+        let selected = editor
+            .document
+            .objects
+            .iter()
+            .filter_map(|object| {
+                let bounds = object.world_bounds()?;
+                let centre = (bounds.min + bounds.max) * 0.5;
+                let mut inside = false;
+                let mut previous = points.len() - 1;
+                for current in 0..points.len() {
+                    let a = points[current];
+                    let b = points[previous];
+                    let crosses = (a.y > centre.y) != (b.y > centre.y)
+                        && centre.x < (b.x - a.x) * (centre.y - a.y) / (b.y - a.y) + a.x;
+                    if crosses {
+                        inside = !inside;
+                    }
+                    previous = current;
+                }
+                inside.then_some(object.id)
+            })
+            .collect::<Vec<_>>();
         editor.select(selected);
         Some(editor.selection.clone())
     }
@@ -218,7 +224,9 @@ impl SelectionTransformationEngine {
         if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
             return Err(crate::editor::EditError::InvalidTransform);
         }
-        let Some(bounds) = self.selection_bounds(editor) else { return Ok(()); };
+        let Some(bounds) = self.selection_bounds(editor) else {
+            return Ok(());
+        };
         if bounds.width() <= 1e-10 || bounds.height() <= 1e-10 {
             return Err(crate::editor::EditError::InvalidTransform);
         }
