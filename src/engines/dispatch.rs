@@ -288,7 +288,12 @@ pub fn execute(
         }
         (
             "canvas_navigation.fit_selection",
-            EngineOperation::FitSelection { view, editor, viewport, padding },
+            EngineOperation::FitSelection {
+                view,
+                editor,
+                viewport,
+                padding,
+            },
         ) => {
             if !CanvasNavigationEngine.fit_selection(view, editor, viewport, padding) {
                 return Err(DispatchError::InvalidInput);
@@ -887,14 +892,33 @@ mod tests {
         use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
         let shape = Rect::from_origin_size(Vec2::new(10.0, 20.0), Vec2::new(40.0, 20.0)).unwrap();
         let mut document = Document::new(100, 100).unwrap();
-        document.objects.push(GraphicObject::new(ObjectId(9), "selected", Geometry::Rectangle(shape)).unwrap());
+        document
+            .objects
+            .push(GraphicObject::new(ObjectId(9), "selected", Geometry::Rectangle(shape)).unwrap());
         let mut editor = EditorState::new(document);
         editor.select(vec![ObjectId(9)]);
         let mut view = CanvasView::default();
         let viewport = Rect::from_origin_size(Vec2::ZERO, Vec2::new(400.0, 300.0)).unwrap();
         let granted = [EngineCapability::ReadDocument];
-        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 128, required_capability: EngineCapability::ReadDocument, granted_capabilities: &granted };
-        let output = execute("canvas_navigation", "canvas_navigation.fit_selection", EngineOperation::FitSelection { view: &mut view, editor: &editor, viewport, padding: 20.0 }, context).unwrap();
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        let output = execute(
+            "canvas_navigation",
+            "canvas_navigation.fit_selection",
+            EngineOperation::FitSelection {
+                view: &mut view,
+                editor: &editor,
+                viewport,
+                padding: 20.0,
+            },
+            context,
+        )
+        .unwrap();
         assert!(matches!(output, EngineOperationOutput::Viewport(_)));
         assert!((view.zoom - 9.0).abs() < 1e-9);
     }
