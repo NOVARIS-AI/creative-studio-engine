@@ -149,6 +149,24 @@ pub enum EngineOperation<'a> {
         editor: &'a mut EditorState,
         delta: Vec2,
     },
+    CreateRectangle {
+        origin: Vec2,
+        size: Vec2,
+    },
+    CreateEllipse {
+        origin: Vec2,
+        size: Vec2,
+    },
+    CreatePolygon {
+        points: &'a [Vec2],
+    },
+    CreateStar {
+        centre: Vec2,
+        outer_radius: f64,
+        inner_radius: f64,
+        points: usize,
+        rotation: f64,
+    },
     MeasureGeometry {
         geometry: &'a Geometry,
     },
@@ -416,6 +434,44 @@ pub fn execute(
                 .transform_selection(editor, Mat3::translation(delta.x, delta.y))?;
             EngineOperationOutput::Selection(editor.selection.clone())
         }
+        (
+            "shapes_vector_geometry.create_rectangle",
+            EngineOperation::CreateRectangle { origin, size },
+        ) => EngineOperationOutput::Geometry(
+            ShapesVectorGeometryEngine
+                .create_rectangle(origin, size)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "shapes_vector_geometry.create_ellipse",
+            EngineOperation::CreateEllipse { origin, size },
+        ) => EngineOperationOutput::Geometry(
+            ShapesVectorGeometryEngine
+                .create_ellipse(origin, size)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "shapes_vector_geometry.create_polygon",
+            EngineOperation::CreatePolygon { points },
+        ) => EngineOperationOutput::Geometry(
+            ShapesVectorGeometryEngine
+                .create_polygon(points)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "shapes_vector_geometry.create_star",
+            EngineOperation::CreateStar {
+                centre,
+                outer_radius,
+                inner_radius,
+                points,
+                rotation,
+            },
+        ) => EngineOperationOutput::Geometry(
+            ShapesVectorGeometryEngine
+                .create_star(centre, outer_radius, inner_radius, points, rotation)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
         (
             "shapes_vector_geometry.measure_geometry",
             EngineOperation::MeasureGeometry { geometry },
