@@ -68,7 +68,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.zoom_view",
@@ -77,7 +77,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.fit_canvas",
@@ -86,7 +86,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.fit_selection",
@@ -113,7 +113,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.toggle_rulers",
@@ -158,7 +158,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.add_to_selection",
@@ -392,7 +392,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::GeometryCommand,
         output: PayloadSchema::GeometryResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.convert_geometry",
@@ -410,7 +410,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.edit_anchor_points",
@@ -581,7 +581,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ColourCommand,
         output: PayloadSchema::ColourResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "colour_painting.convert_colour_space",
@@ -635,7 +635,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.resize_image",
@@ -644,7 +644,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.rotate_image",
@@ -680,7 +680,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.run_image_fft",
@@ -860,7 +860,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::EffectCommand,
         output: PayloadSchema::RenderResult,
         required_capability: EngineCapability::Render,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "effects_compositing.compose_effect_stack",
@@ -941,7 +941,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayoutCommand,
         output: PayloadSchema::LayoutResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layout_design_systems.set_layout_constraints",
@@ -1040,7 +1040,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.rename_layer",
@@ -1076,7 +1076,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.group_objects",
@@ -1103,7 +1103,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.set_layer_lock",
@@ -1157,7 +1157,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::DocumentCommand,
         output: PayloadSchema::DocumentArtifact,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "documents_publishing.duplicate_document",
@@ -1229,7 +1229,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::DocumentCommand,
         output: PayloadSchema::DocumentArtifact,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "documents_publishing.export_pdf",
@@ -1625,7 +1625,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::CollaborationCommand,
         output: PayloadSchema::VersionResult,
         required_capability: EngineCapability::Collaborate,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "collaboration_version_control.restore_document_version",
@@ -1760,7 +1760,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::AuditRequest,
         output: PayloadSchema::AuditReport,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "accessibility_quality.check_text_readability",
@@ -1805,7 +1805,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::AuditRequest,
         output: PayloadSchema::AuditReport,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "accessibility_quality.validate_export_quality",
@@ -1877,7 +1877,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::IntegrationRequest,
         output: PayloadSchema::IntegrationResult,
         required_capability: EngineCapability::UseExternalProvider,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "integration_interoperability.invoke_plugin_operation",
