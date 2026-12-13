@@ -117,3 +117,8 @@ The verified dispatcher now includes eight additional operations beyond the firs
 - Selection by geometry type (rectangle, ellipse or polygon).
 
 Each operation has a stable contract, explicit capability gate, typed dispatcher variant and execution tests. The canonical catalogue now reports **31 Implemented / 177 Planned / 0 BackendRequired** out of 208. The catalogue count assertion is updated to match. These operations currently act on explicitly supplied typed editor/view adapters; full authoritative StudioRuntime-owned mutation routing and the public API remain separate integration work.
+
+
+## Stage 7 — selection transforms
+
+Two additional selection tools now have concrete executors: rotation around the selected objects' aggregate bounds centre, and horizontal/vertical flipping around that same centre. Both validate their inputs, use the existing affine transform pipeline, preserve the selected object set and have dispatcher-level tests. The catalogue now reports **33 Implemented / 175 Planned / 0 BackendRequired**.
