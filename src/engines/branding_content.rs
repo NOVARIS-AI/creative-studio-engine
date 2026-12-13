@@ -18,10 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "branding_content",
     operation_capacity: 8,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "colour_science",
-        "typography_math",
-        "text_layout",
-        "svg_export",
-    ],
+    foundation_modules: &["colour_science", "typography_math", "text_layout", "svg_export"],
 };
