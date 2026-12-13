@@ -1992,6 +1992,8 @@ mod tests {
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
         );
-        assert!(TOOL_CONTRACTS.iter().any(|item| item.status == ContractStatus::Planned));
+        assert!(TOOL_CONTRACTS
+            .iter()
+            .any(|item| item.status == ContractStatus::Planned));
     }
 }
