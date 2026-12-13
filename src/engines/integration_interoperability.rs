@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "integration_interoperability",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "resource_store",
-        "runtime",
-        "svg_export",
-    ],
+    foundation_modules: &["resource_store", "runtime", "svg_export"],
 };
