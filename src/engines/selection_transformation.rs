@@ -43,6 +43,71 @@ impl SelectionTransformationEngine {
         editor.document.selection_bounds(&editor.selection)
     }
 
+    pub fn add_to_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        ids: &[crate::editor::ObjectId],
+    ) -> Vec<crate::editor::ObjectId> {
+        let mut selection = editor.selection.clone();
+        for id in ids.iter().copied() {
+            if editor.document.get(id).is_some() && !selection.contains(&id) {
+                selection.push(id);
+            }
+        }
+        editor.select(selection);
+        editor.selection.clone()
+    }
+
+    pub fn remove_from_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        ids: &[crate::editor::ObjectId],
+    ) -> Vec<crate::editor::ObjectId> {
+        let selection: Vec<_> = editor.selection.iter().copied()
+            .filter(|id| !ids.contains(id)).collect();
+        editor.select(selection);
+        editor.selection.clone()
+    }
+
+    pub fn toggle_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        ids: &[crate::editor::ObjectId],
+    ) -> Vec<crate::editor::ObjectId> {
+        let mut selection = editor.selection.clone();
+        for id in ids.iter().copied() {
+            if editor.document.get(id).is_none() { continue; }
+            if let Some(index) = selection.iter().position(|selected| *selected == id) {
+                selection.remove(index);
+            } else {
+                selection.push(id);
+            }
+        }
+        editor.select(selection);
+        editor.selection.clone()
+    }
+
+    pub fn select_all(
+        &self,
+        editor: &mut crate::editor::EditorState,
+    ) -> Vec<crate::editor::ObjectId> {
+        let ids = editor.document.objects.iter().map(|object| object.id).collect::<Vec<_>>();
+        editor.select(ids);
+        editor.selection.clone()
+    }
+
+    pub fn marquee_select(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        marquee: crate::geometry::Rect,
+    ) -> Vec<crate::editor::ObjectId> {
+        let ids = editor.document.objects.iter().filter_map(|object| {
+            object.world_bounds().filter(|bounds| bounds.intersects(marquee)).map(|_| object.id)
+        }).collect::<Vec<_>>();
+        editor.select(ids);
+        editor.selection.clone()
+    }
+
     pub fn transform_selection(
         &self,
         editor: &mut crate::editor::EditorState,
