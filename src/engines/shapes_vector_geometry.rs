@@ -33,7 +33,11 @@ impl ShapesVectorGeometryEngine {
     pub fn triangulate(&self, polygon: &[crate::math::Vec2]) -> Option<Vec<[usize; 3]>> {
         crate::advanced_geometry::triangulate_simple(polygon)
     }
-    pub fn clip_convex(&self, subject: &[crate::math::Vec2], clip: &[crate::math::Vec2]) -> Option<Vec<crate::math::Vec2>> {
+    pub fn clip_convex(
+        &self,
+        subject: &[crate::math::Vec2],
+        clip: &[crate::math::Vec2],
+    ) -> Option<Vec<crate::math::Vec2>> {
         crate::advanced_geometry::clip_convex(subject, clip)
     }
 }
