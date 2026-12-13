@@ -76,7 +76,7 @@ impl LayerTree {
             if !self.nodes.contains_key(&p) {
                 return Err(LayerError::InvalidParent);
             }
-            if p == id || self.descendant(p, id) {
+            if p == id || self.descendant(id, p) {
                 return Err(LayerError::Cycle);
             }
         }
@@ -211,4 +211,14 @@ mod tests {
             Err(LayerError::Cycle)
         );
     }
+    #[test]
+    fn invalid_reparent_index_leaves_tree_unchanged() {
+        let mut tree = LayerTree::default();
+        tree.insert(n(1, None), 0).unwrap();
+        tree.insert(n(2, Some(1)), 0).unwrap();
+        let before = tree.clone();
+        assert_eq!(tree.reparent(LayerId(2), None, 2), Err(LayerError::InvalidIndex));
+        assert_eq!(tree, before);
+    }
+
 }
