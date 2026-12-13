@@ -237,12 +237,7 @@ mod tests {
     use super::*;
     #[test]
     fn quarter_turn_rotation_and_axis_flips_preserve_pixel_data() {
-        let image = RgbaImage::new(
-            2,
-            1,
-            vec![255, 0, 0, 255, 0, 255, 0, 255],
-        )
-        .unwrap();
+        let image = RgbaImage::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
         let rotated = image.rotate_quarter_turns(1).unwrap();
         assert_eq!((rotated.width, rotated.height), (1, 2));
         assert_eq!(rotated.pixel(0, 0), Some([255, 0, 0, 255]));
