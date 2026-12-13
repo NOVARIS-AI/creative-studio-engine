@@ -47,7 +47,16 @@ mod engine_tests {
         let mut history = crate::document_history::DocumentHistory::new();
         let document = crate::editor::Document::new(80, 60).unwrap();
         let version = history.record(&document).unwrap();
-        assert!(CollaborationVersionControlEngine.restore_version(&history, version).is_ok());
-        assert_eq!(CollaborationVersionControlEngine.compare_versions(&history, version, version).unwrap().added.len(), 0);
+        assert!(CollaborationVersionControlEngine
+            .restore_version(&history, version)
+            .is_ok());
+        assert_eq!(
+            CollaborationVersionControlEngine
+                .compare_versions(&history, version, version)
+                .unwrap()
+                .added
+                .len(),
+            0
+        );
     }
 }
