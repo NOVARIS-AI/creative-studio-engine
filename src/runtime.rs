@@ -604,10 +604,22 @@ mod tests {
         let layer = rt.create_layer("Artwork", None).unwrap();
         rt.assign_object_to_layer(id, layer).unwrap();
         assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), Some(id));
-        rt.layers.nodes.get_mut(&layer).unwrap().visible = false;
+        rt.set_layer_state(layer, false, false, 1.0).unwrap();
         assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), None);
-        let target = rt.render(&RenderOptions::default()).unwrap();
-        assert_eq!(target.get_pixel(5, 8).unwrap().a, 255);
+        let transparent = RenderOptions {
+            background: crate::colour::Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+            ..RenderOptions::default()
+        };
+        let target = rt.render(&transparent).unwrap();
+        assert_eq!(
+            target.get_pixel(5, 8).unwrap(),
+            crate::render::Pixel::TRANSPARENT
+        );
     }
 
     #[test]
