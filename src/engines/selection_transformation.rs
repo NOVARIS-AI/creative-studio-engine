@@ -22,18 +22,35 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl SelectionTransformationEngine {
-    pub fn select_existing(&self, editor: &mut crate::editor::EditorState, ids: &[crate::editor::ObjectId]) -> Vec<crate::editor::ObjectId> {
-        let valid: Vec<_> = ids.iter().copied().filter(|id| editor.document.get(*id).is_some()).collect();
+    pub fn select_existing(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        ids: &[crate::editor::ObjectId],
+    ) -> Vec<crate::editor::ObjectId> {
+        let valid: Vec<_> = ids
+            .iter()
+            .copied()
+            .filter(|id| editor.document.get(*id).is_some())
+            .collect();
         editor.select(valid);
         editor.selection.clone()
     }
 
-    pub fn selection_bounds(&self, editor: &crate::editor::EditorState) -> Option<crate::geometry::Rect> {
+    pub fn selection_bounds(
+        &self,
+        editor: &crate::editor::EditorState,
+    ) -> Option<crate::geometry::Rect> {
         editor.document.selection_bounds(&editor.selection)
     }
 
-    pub fn transform_selection(&self, editor: &mut crate::editor::EditorState, transform: crate::math::Mat3) -> Result<(), crate::editor::EditError> {
-        if !transform.is_finite() { return Err(crate::editor::EditError::InvalidTransform); }
+    pub fn transform_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        transform: crate::math::Mat3,
+    ) -> Result<(), crate::editor::EditError> {
+        if !transform.is_finite() {
+            return Err(crate::editor::EditError::InvalidTransform);
+        }
         editor.transform_selection(transform)
     }
 }
@@ -41,11 +58,20 @@ impl SelectionTransformationEngine {
 #[cfg(test)]
 mod engine_tests {
     use super::*;
-    use crate::{editor::{Document, Geometry, GraphicObject, ObjectId}, geometry::Rect, math::{Mat3, Vec2}};
+    use crate::{
+        editor::{Document, Geometry, GraphicObject, ObjectId},
+        geometry::Rect,
+        math::{Mat3, Vec2},
+    };
     #[test]
     fn selection_filters_missing_ids_and_transforms_atomically() {
         let mut document = Document::new(100, 100).unwrap();
-        let object = GraphicObject::new(ObjectId(1), "box", Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(10.0, 10.0)).unwrap())).unwrap();
+        let object = GraphicObject::new(
+            ObjectId(1),
+            "box",
+            Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO, Vec2::new(10.0, 10.0)).unwrap()),
+        )
+        .unwrap();
         document.objects.push(object);
         let mut editor = crate::editor::EditorState::new(document);
         let engine = SelectionTransformationEngine;
