@@ -105,8 +105,7 @@ Example:
     assert_eq!(tool.status, ToolStatus::Implemented);
     let (total, implemented, planned) = registry_counts();
 
-The registry is metadata and discovery infrastructure, not a claim that all 100
-operations are complete. Planned entries become callable only after their engine
+The complete category-by-category catalogue is documented in [docs/100-tool-registry.md](docs/100-tool-registry.md). The registry is metadata and discovery infrastructure, not a claim that all 100 operations are complete. Planned entries become callable only after their engine
 operation, validation, UI/API integration and acceptance tests are delivered.
 
 ## Development
