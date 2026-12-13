@@ -685,6 +685,57 @@ mod tests {
     }
 
     #[test]
+    fn dispatches_selection_rotation_and_flip_about_selection_centre() {
+        use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
+
+        let bounds = Rect::from_origin_size(Vec2::ZERO, Vec2::new(10.0, 20.0)).unwrap();
+        let mut document = Document::new(100, 100).unwrap();
+        document.objects.push(
+            GraphicObject::new(ObjectId(4), "shape", Geometry::Rectangle(bounds)).unwrap(),
+        );
+        let mut editor = EditorState::new(document);
+        editor.select(vec![ObjectId(4)]);
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+
+        execute(
+            "selection_transformation",
+            "selection_transformation.rotate_selection",
+            EngineOperation::RotateSelection {
+                editor: &mut editor,
+                radians: core::f64::consts::FRAC_PI_2,
+            },
+            context,
+        )
+        .unwrap();
+        let rotated = editor.document.get(ObjectId(4)).unwrap().world_bounds().unwrap();
+        assert!((rotated.width() - 20.0).abs() < 1e-9);
+        assert!((rotated.height() - 10.0).abs() < 1e-9);
+        assert!((rotated.min.x + rotated.max.x - 10.0).abs() < 1e-9);
+        assert!((rotated.min.y + rotated.max.y - 20.0).abs() < 1e-9);
+
+        execute(
+            "selection_transformation",
+            "selection_transformation.flip_selection",
+            EngineOperation::FlipSelection {
+                editor: &mut editor,
+                axis: FlipAxis::Horizontal,
+            },
+            context,
+        )
+        .unwrap();
+        let flipped = editor.document.get(ObjectId(4)).unwrap().world_bounds().unwrap();
+        assert!((flipped.width() - rotated.width()).abs() < 1e-9);
+        assert!((flipped.height() - rotated.height()).abs() < 1e-9);
+    }
+
+    #[test]
     fn dispatch_checks_contract_and_runs_typed_viewport_operation() {
         let granted = [EngineCapability::ReadDocument];
         let context = EngineContext {
