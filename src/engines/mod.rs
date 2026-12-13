@@ -249,11 +249,7 @@ mod tests {
             granted_capabilities: &granted,
         };
         assert_eq!(
-            EngineCatalog::prepare_tool(
-                "canvas_navigation",
-                "canvas_navigation.pan_view",
-                context
-            ),
+            EngineCatalog::prepare_tool("canvas_navigation", "canvas_navigation.pan_view", context),
             Err(EngineError::ToolNotImplemented)
         );
         assert_eq!(
