@@ -88,6 +88,25 @@ pub enum EngineOperation<'a> {
         editor: &'a mut EditorState,
         ids: &'a [ObjectId],
     },
+    AddToSelection {
+        editor: &'a mut EditorState,
+        ids: &'a [ObjectId],
+    },
+    RemoveFromSelection {
+        editor: &'a mut EditorState,
+        ids: &'a [ObjectId],
+    },
+    ToggleSelection {
+        editor: &'a mut EditorState,
+        ids: &'a [ObjectId],
+    },
+    SelectAll {
+        editor: &'a mut EditorState,
+    },
+    MarqueeSelect {
+        editor: &'a mut EditorState,
+        bounds: Rect,
+    },
     MoveSelection {
         editor: &'a mut EditorState,
         delta: Vec2,
@@ -243,6 +262,36 @@ pub fn execute(
             EngineOperation::SelectObjects { editor, ids },
         ) => EngineOperationOutput::Selection(
             SelectionTransformationEngine.select_existing(editor, ids),
+        ),
+        (
+            "selection_transformation.add_to_selection",
+            EngineOperation::AddToSelection { editor, ids },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.add_to_selection(editor, ids),
+        ),
+        (
+            "selection_transformation.remove_from_selection",
+            EngineOperation::RemoveFromSelection { editor, ids },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.remove_from_selection(editor, ids),
+        ),
+        (
+            "selection_transformation.toggle_selection",
+            EngineOperation::ToggleSelection { editor, ids },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.toggle_selection(editor, ids),
+        ),
+        (
+            "selection_transformation.select_all",
+            EngineOperation::SelectAll { editor },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.select_all(editor),
+        ),
+        (
+            "selection_transformation.marquee_select",
+            EngineOperation::MarqueeSelect { editor, bounds },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine.marquee_select(editor, bounds),
         ),
         (
             "selection_transformation.move_selection",
@@ -411,6 +460,53 @@ pub fn execute(
 mod tests {
     use super::*;
     use crate::engines::EngineCapability;
+
+    #[test]
+    fn selection_dispatch_supports_add_remove_toggle_all_and_marquee() {
+        use crate::editor::{Document, Geometry, GraphicObject, ObjectId, EditorState};
+        let mut document = Document::new(100, 100).unwrap();
+        let make = |id, x| GraphicObject::new(
+            ObjectId(id),
+            format!("object-{id}"),
+            Geometry::Rectangle(Rect::from_origin_size(
+                Vec2::new(x, 0.0), Vec2::new(10.0, 10.0)
+            ).unwrap())
+        ).unwrap();
+        document.objects.push(make(1, 0.0));
+        document.objects.push(make(2, 30.0));
+        let mut editor = EditorState::new(document);
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+
+        execute("selection_transformation", "selection_transformation.add_to_selection",
+            EngineOperation::AddToSelection { editor: &mut editor, ids: &[ObjectId(1), ObjectId(99)] }, context).unwrap();
+        assert_eq!(editor.selection, vec![ObjectId(1)]);
+
+        execute("selection_transformation", "selection_transformation.toggle_selection",
+            EngineOperation::ToggleSelection { editor: &mut editor, ids: &[ObjectId(1), ObjectId(2)] }, context).unwrap();
+        assert_eq!(editor.selection, vec![ObjectId(2)]);
+
+        execute("selection_transformation", "selection_transformation.remove_from_selection",
+            EngineOperation::RemoveFromSelection { editor: &mut editor, ids: &[ObjectId(2)] }, context).unwrap();
+        assert!(editor.selection.is_empty());
+
+        execute("selection_transformation", "selection_transformation.select_all",
+            EngineOperation::SelectAll { editor: &mut editor }, context).unwrap();
+        assert_eq!(editor.selection, vec![ObjectId(1), ObjectId(2)]);
+
+        execute("selection_transformation", "selection_transformation.marquee_select",
+            EngineOperation::MarqueeSelect {
+                editor: &mut editor,
+                bounds: Rect::from_origin_size(Vec2::ZERO, Vec2::new(15.0, 15.0)).unwrap(),
+            }, context).unwrap();
+        assert_eq!(editor.selection, vec![ObjectId(1)]);
+    }
 
     #[test]
     fn dispatch_checks_contract_and_runs_typed_viewport_operation() {
