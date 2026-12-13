@@ -54,3 +54,16 @@ The AI layer remains an adapter boundary rather than a built-in model: actual im
 The `runtime` module now coordinates the authoritative editor document, registry-checked typed dispatch, the spatial BVH, inherited layer state, CPU rendering, undo/redo and document snapshots. It rebuilds the derived spatial index after committed document mutations and applies inherited layer visibility/opacity to a temporary render view. The dispatcher rejects unknown, planned and mismatched tool/action combinations.
 
 This is the first integrated execution slice, not a completed 100-tool runtime. Only registry operations explicitly mapped by `RuntimeAction` are dispatchable through this boundary. Image, layout, text shaping, animation, GPU, AI and publishing subsystems still need their own typed operation adapters and end-to-end tests.
+
+
+## Typed tool execution layer
+
+The new `tool_execution` module adds a typed adapter boundary for deterministic operations. It resolves stable registry IDs, rejects unknown/planned/mismatched tools, enforces explicit execution capabilities and input-element budgets, and returns typed outputs. It currently dispatches:
+- Adaptive vector-path flattening.
+- CIE76 and CIEDE2000 colour difference.
+- Font metric scaling and shaped-glyph line breaking.
+- Single-channel image convolution and bilinear resampling.
+- Even layout distribution and guide/grid snapping.
+- Transformed object bounds inspection.
+
+Document mutations remain in `StudioRuntime` so adapters cannot bypass transactional edits, revision tracking or undo/redo. GPU and external-provider capabilities are represented but are not granted by the default policy. This is a real executable subset, not a claim that all 100 tools are wired; remaining registry entries need operation-specific adapters and integration tests.
