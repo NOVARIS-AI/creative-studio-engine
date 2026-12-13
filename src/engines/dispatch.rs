@@ -213,7 +213,7 @@ pub enum EngineOperation<'a> {
 pub enum EngineOperationOutput {
     Viewport(CanvasView),
     Selection(Vec<ObjectId>),
-    GeometryBounds(Option<Rect>),
+    GeometryBounds(Option<Rect>),\n    Geometry(Geometry),
     ValidatedPath(VectorPath),
     ColourDifference(f64),
     Raster(RgbaImage),
