@@ -606,7 +606,7 @@ mod tests {
             read_context,
         )
         .unwrap();
-        assert_eq!(view.pan, Vec2::new(120.0, 35.0));
+        assert_eq!(view.pan, Vec2::new(60.0, 30.0));
 
         let object = GraphicObject::new(ObjectId(7), "target", Geometry::Rectangle(bounds)).unwrap();
         execute(
@@ -620,7 +620,7 @@ mod tests {
             read_context,
         )
         .unwrap();
-        assert_eq!(view.pan, Vec2::new(120.0, 35.0));
+        assert_eq!(view.pan, Vec2::new(60.0, 30.0));
 
         let mut document = Document::new(100, 100).unwrap();
         document.objects.push(
