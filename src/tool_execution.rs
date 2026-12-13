@@ -163,13 +163,12 @@ pub fn execute_registered(
                 .map(ToolOutput::ColourDifference)
                 .ok_or(ToolExecutionError::InvalidInput)
         }
-        (
-            Some("typography.scale_metrics"),
-            ToolInput::ScaleFontMetrics { metrics, font_size },
-        ) => metrics
-            .scale(font_size)
-            .map(ToolOutput::FontMetrics)
-            .ok_or(ToolExecutionError::InvalidInput),
+        (Some("typography.scale_metrics"), ToolInput::ScaleFontMetrics { metrics, font_size }) => {
+            metrics
+                .scale(font_size)
+                .map(ToolOutput::FontMetrics)
+                .ok_or(ToolExecutionError::InvalidInput)
+        }
         (Some("typography.line_break"), ToolInput::BreakTextLines { glyphs, max_width }) => {
             if glyphs.len() > policy.max_input_elements {
                 return Err(ToolExecutionError::InputLimitExceeded);
@@ -216,10 +215,7 @@ pub fn execute_registered(
                 .map(ToolOutput::ImagePlane)
                 .ok_or(ToolExecutionError::InvalidInput)
         }
-        (
-            Some("optimisation.distribute"),
-            ToolInput::DistributeLayout { items, start, end },
-        ) => {
+        (Some("optimisation.distribute"), ToolInput::DistributeLayout { items, start, end }) => {
             if items.len() > policy.max_input_elements {
                 return Err(ToolExecutionError::InputLimitExceeded);
             }
