@@ -133,4 +133,8 @@ Four catalogue operations now have typed, permission-gated dispatcher paths and 
 
 The shape engine validates finite coordinates, positive ellipse dimensions, non-degenerate polygon area and simple-polygon triangulability. Star generation bounds the point count and validates both radii before producing a polygon. The separate line-segment constructor is available as an engine primitive but is not counted as a live catalogue tool because the current document geometry model does not yet represent open line geometry.
 
-Catalogue status after this tranche: **37 Implemented / 171 Planned / 0 BackendRequired**. The next planned tranche remains subject to real typed dispatch and tests; no batch status promotion is used.
+Catalogue status after this tranche: **37 Implemented / 171 Planned / 0 BackendRequired**.
+
+## Stage 9 — selection-aware viewport fitting
+
+`canvas_navigation.fit_selection` now resolves the editor's current selection bounds and fits those bounds into the requested viewport using the same finite-input and padding validation as Fit Canvas. The operation has a typed dispatcher variant, remains read-only at the capability boundary, and rejects empty selections or invalid viewport geometry. Catalogue status: **38 Implemented / 170 Planned / 0 BackendRequired**. The next planned tranche remains subject to real typed dispatch and tests; no batch status promotion is used.
