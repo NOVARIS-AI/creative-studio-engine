@@ -18,5 +18,9 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "ai_creation_assistance",
     operation_capacity: 12,
     maturity: EngineMaturity::ExternalBackendRequired,
-    foundation_modules: &["resource_store", "runtime", "tool_execution"],
+    foundation_modules: &[
+        "resource_store",
+        "runtime",
+        "tool_execution",
+    ],
 };
