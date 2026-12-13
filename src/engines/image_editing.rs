@@ -22,10 +22,33 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl ImageEditingEngine {
-    pub fn crop(&self, image: &crate::image_pipeline::RgbaImage, rect: crate::image_pipeline::ImageRect) -> Option<crate::image_pipeline::RgbaImage> { image.crop(rect) }
-    pub fn resize(&self, image: &crate::image_pipeline::RgbaImage, width: usize, height: usize) -> Option<crate::image_pipeline::RgbaImage> { image.resize_bilinear(width, height) }
-    pub fn convolve(&self, image: &crate::image_pipeline::RgbaImage, kernel: &[f32], width: usize, height: usize) -> Option<crate::image_pipeline::RgbaImage> { image.convolve(kernel, width, height) }
-    pub fn edge_magnitude(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> { image.sobel_magnitude() }
+    pub fn crop(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        rect: crate::image_pipeline::ImageRect,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.crop(rect)
+    }
+    pub fn resize(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        width: usize,
+        height: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.resize_bilinear(width, height)
+    }
+    pub fn convolve(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        kernel: &[f32],
+        width: usize,
+        height: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.convolve(kernel, width, height)
+    }
+    pub fn edge_magnitude(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> {
+        image.sobel_magnitude()
+    }
 }
 
 #[cfg(test)]
@@ -34,8 +57,29 @@ mod engine_tests {
     use crate::image_pipeline::{ImageRect, RgbaImage};
     #[test]
     fn image_engine_runs_bounded_raster_operations() {
-        let image = RgbaImage::new(2, 2, vec![255,0,0,255, 0,255,0,255, 0,0,255,255, 255,255,255,255]).unwrap();
-        assert_eq!(ImageEditingEngine.crop(&image, ImageRect { x: 0, y: 0, width: 1, height: 2 }).unwrap().width, 1);
+        let image = RgbaImage::new(
+            2,
+            2,
+            vec![
+                255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 255, 255,
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            ImageEditingEngine
+                .crop(
+                    &image,
+                    ImageRect {
+                        x: 0,
+                        y: 0,
+                        width: 1,
+                        height: 2
+                    }
+                )
+                .unwrap()
+                .width,
+            1
+        );
         assert_eq!(ImageEditingEngine.resize(&image, 4, 4).unwrap().height, 4);
         assert_eq!(ImageEditingEngine.edge_magnitude(&image).unwrap().len(), 4);
     }
