@@ -48,3 +48,9 @@ All numerical inputs are validated. Solvers expose residuals and convergence rat
 | `document_history` | Immutable document snapshots, redo-branch truncation and structural version diffs | Durable storage, merge semantics and multi-user collaboration |
 
 The AI layer remains an adapter boundary rather than a built-in model: actual image generation, segmentation, inpainting and design reasoning require selected inference providers/models and explicit resource/permission handling.
+
+## Unified runtime milestone
+
+The `runtime` module now coordinates the authoritative editor document, registry-checked typed dispatch, the spatial BVH, inherited layer state, CPU rendering, undo/redo and document snapshots. It rebuilds the derived spatial index after committed document mutations and applies inherited layer visibility/opacity to a temporary render view. The dispatcher rejects unknown, planned and mismatched tool/action combinations.
+
+This is the first integrated execution slice, not a completed 100-tool runtime. Only registry operations explicitly mapped by `RuntimeAction` are dispatchable through this boundary. Image, layout, text shaping, animation, GPU, AI and publishing subsystems still need their own typed operation adapters and end-to-end tests.
