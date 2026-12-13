@@ -23,10 +23,11 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ContrastLevel {
-    AaNormal,
+    Fail,
     AaLarge,
-    AaaNormal,
+    AaNormal,
     AaaLarge,
+    AaaNormal,
 }
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ContrastAudit {
@@ -60,18 +61,11 @@ impl AccessibilityQualityEngine {
         let level = if ratio >= 7.0 {
             ContrastLevel::AaaNormal
         } else if ratio >= 4.5 {
-            ContrastLevel::AaNormal
-        } else if ratio >= 3.0 {
-            if large_text {
-                ContrastLevel::AaLarge
-            } else {
-                ContrastLevel::AaaLarge
-            }
+            if large_text { ContrastLevel::AaaLarge } else { ContrastLevel::AaNormal }
+        } else if ratio >= 3.0 && large_text {
+            ContrastLevel::AaLarge
         } else {
-            return Some(ContrastAudit {
-                ratio,
-                level: ContrastLevel::AaLarge,
-            });
+            ContrastLevel::Fail
         };
         Some(ContrastAudit { ratio, level })
     }
