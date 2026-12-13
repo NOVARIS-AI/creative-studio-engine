@@ -180,7 +180,10 @@ impl StudioRuntime {
     }
 
     pub fn remove_resource(&mut self, id: ResourceId) -> Result<(), RuntimeError> {
-        self.resources.remove(id).map(|_| ()).map_err(RuntimeError::Resource)
+        self.resources
+            .remove(id)
+            .map(|_| ())
+            .map_err(RuntimeError::Resource)
     }
 
     pub fn solve_layout(
