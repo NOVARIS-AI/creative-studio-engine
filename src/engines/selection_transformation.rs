@@ -22,6 +22,12 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FlipAxis {
+    Horizontal,
+    Vertical,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SelectGeometryKind {
     Rectangle,
     Ellipse,
@@ -164,6 +170,43 @@ impl SelectionTransformationEngine {
         editor.selection.clone()
     }
 
+
+    pub fn rotate_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        radians: f64,
+    ) -> Result<(), crate::editor::EditError> {
+        if !radians.is_finite() {
+            return Err(crate::editor::EditError::InvalidTransform);
+        }
+        let Some(bounds) = self.selection_bounds(editor) else {
+            return Ok(());
+        };
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let transform = crate::math::Mat3::translation(centre.x, centre.y)
+            * crate::math::Mat3::rotation(radians)
+            * crate::math::Mat3::translation(-centre.x, -centre.y);
+        self.transform_selection(editor, transform)
+    }
+
+    pub fn flip_selection(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        axis: FlipAxis,
+    ) -> Result<(), crate::editor::EditError> {
+        let Some(bounds) = self.selection_bounds(editor) else {
+            return Ok(());
+        };
+        let centre = (bounds.min + bounds.max) * 0.5;
+        let scale = match axis {
+            FlipAxis::Horizontal => crate::math::Mat3::scale(-1.0, 1.0),
+            FlipAxis::Vertical => crate::math::Mat3::scale(1.0, -1.0),
+        };
+        let transform = crate::math::Mat3::translation(centre.x, centre.y)
+            * scale
+            * crate::math::Mat3::translation(-centre.x, -centre.y);
+        self.transform_selection(editor, transform)
+    }
     pub fn transform_selection(
         &self,
         editor: &mut crate::editor::EditorState,
