@@ -18,5 +18,8 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "collaboration_version_control",
     operation_capacity: 8,
     maturity: EngineMaturity::ExternalBackendRequired,
-    foundation_modules: &["document_history", "resource_store"],
+    foundation_modules: &[
+        "document_history",
+        "resource_store",
+    ],
 };
