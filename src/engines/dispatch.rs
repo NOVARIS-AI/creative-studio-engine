@@ -192,6 +192,14 @@ pub enum EngineOperation<'a> {
         width: usize,
         height: usize,
     },
+    RotateImage {
+        image: &'a RgbaImage,
+        clockwise_quarter_turns: u8,
+    },
+    FlipImage {
+        image: &'a RgbaImage,
+        horizontal: bool,
+    },
     ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
@@ -520,6 +528,25 @@ pub fn execute(
         ) => EngineOperationOutput::Raster(
             ImageEditingEngine
                 .convolve(image, kernel, width, height)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "image_editing.rotate_image",
+            EngineOperation::RotateImage {
+                image,
+                clockwise_quarter_turns,
+            },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .rotate(image, clockwise_quarter_turns)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "image_editing.flip_image",
+            EngineOperation::FlipImage { image, horizontal },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .flip(image, horizontal)
                 .ok_or(DispatchError::InvalidInput)?,
         ),
         (
