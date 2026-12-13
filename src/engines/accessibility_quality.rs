@@ -22,23 +22,57 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ContrastLevel { AaNormal, AaLarge, AaaNormal, AaaLarge }
+pub enum ContrastLevel {
+    AaNormal,
+    AaLarge,
+    AaaNormal,
+    AaaLarge,
+}
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct ContrastAudit { pub ratio: f64, pub level: ContrastLevel }
+pub struct ContrastAudit {
+    pub ratio: f64,
+    pub level: ContrastLevel,
+}
 
 impl AccessibilityQualityEngine {
-    pub fn contrast_audit(&self, foreground: crate::colour::Rgba, background: crate::colour::Rgba, large_text: bool) -> Option<ContrastAudit> {
-        if !crate::render_advanced::valid_color(foreground) || !crate::render_advanced::valid_color(background) { return None; }
+    pub fn contrast_audit(
+        &self,
+        foreground: crate::colour::Rgba,
+        background: crate::colour::Rgba,
+        large_text: bool,
+    ) -> Option<ContrastAudit> {
+        if !crate::render_advanced::valid_color(foreground)
+            || !crate::render_advanced::valid_color(background)
+        {
+            return None;
+        }
         let luminance = |c: crate::colour::Rgba| {
-            let c = crate::colour::Rgb { r: c.r, g: c.g, b: c.b }.to_linear();
+            let c = crate::colour::Rgb {
+                r: c.r,
+                g: c.g,
+                b: c.b,
+            }
+            .to_linear();
             0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
         };
         let (a, b) = (luminance(foreground), luminance(background));
         let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
-        let level = if ratio >= 7.0 { ContrastLevel::AaaNormal }
-            else if ratio >= 4.5 { ContrastLevel::AaNormal }
-            else if ratio >= 3.0 { if large_text { ContrastLevel::AaLarge } else { ContrastLevel::AaaLarge } }
-            else { return Some(ContrastAudit { ratio, level: ContrastLevel::AaLarge }); };
+        let level = if ratio >= 7.0 {
+            ContrastLevel::AaaNormal
+        } else if ratio >= 4.5 {
+            ContrastLevel::AaNormal
+        } else if ratio >= 3.0 {
+            if large_text {
+                ContrastLevel::AaLarge
+            } else {
+                ContrastLevel::AaaLarge
+            }
+        } else {
+            return Some(ContrastAudit {
+                ratio,
+                level: ContrastLevel::AaLarge,
+            });
+        };
         Some(ContrastAudit { ratio, level })
     }
     pub fn has_alt_text(&self, alt_text: Option<&str>) -> bool {
@@ -52,9 +86,25 @@ mod engine_tests {
     use crate::colour::Rgba;
     #[test]
     fn accessibility_engine_audits_contrast_and_alt_text() {
-        let black = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
-        let white = Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 };
-        assert_eq!(AccessibilityQualityEngine.contrast_audit(black, white, false).unwrap().level, ContrastLevel::AaaNormal);
+        let black = Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 1.0,
+        };
+        let white = Rgba {
+            r: 1.0,
+            g: 1.0,
+            b: 1.0,
+            a: 1.0,
+        };
+        assert_eq!(
+            AccessibilityQualityEngine
+                .contrast_audit(black, white, false)
+                .unwrap()
+                .level,
+            ContrastLevel::AaaNormal
+        );
         assert!(AccessibilityQualityEngine.has_alt_text(Some("A mountain landscape")));
         assert!(!AccessibilityQualityEngine.has_alt_text(Some(" ")));
     }
