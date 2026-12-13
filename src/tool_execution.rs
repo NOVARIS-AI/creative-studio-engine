@@ -7,6 +7,7 @@ use crate::{
     colour_difference, colour_science,
     editor::GraphicObject,
     image_math::{self, Plane},
+    image_2d,
     math::Vec2,
     optimisation::{self, LayoutItem},
     snapping::SnapSettings,
@@ -77,6 +78,19 @@ pub enum ToolInput {
         width: usize,
         height: usize,
     },
+    ImageFft2d {
+        real: Vec<f64>,
+        imag: Vec<f64>,
+        width: usize,
+        height: usize,
+        inverse: bool,
+    },
+    ImageMorphology {
+        plane: Plane,
+        radius_x: usize,
+        radius_y: usize,
+        operation: MorphologyOperation,
+    },
     DistributeLayout {
         items: Vec<LayoutItem>,
         start: f64,
@@ -91,6 +105,9 @@ pub enum ToolInput {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MorphologyOperation { Dilate, Erode }
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum ToolOutput {
     Contours(Vec<Vec<Vec2>>),
@@ -98,6 +115,7 @@ pub enum ToolOutput {
     FontMetrics(typography_math::ScaledMetrics),
     TextLines(Vec<std::ops::Range<usize>>),
     ImagePlane(Plane),
+    ComplexImage { real: Vec<f64>, imag: Vec<f64> },
     Positions(Vec<f64>),
     SnappedPoint(crate::snapping::SnapResult),
     ObjectBounds(Option<crate::geometry::Rect>),
@@ -214,6 +232,31 @@ pub fn execute_registered(
             image_math::resample_bilinear(&plane, width, height)
                 .map(ToolOutput::ImagePlane)
                 .ok_or(ToolExecutionError::InvalidInput)
+        }
+        (
+            Some("image.fft2d"),
+            ToolInput::ImageFft2d { mut real, mut imag, width, height, inverse },
+        ) => {
+            let elements = width.checked_mul(height).ok_or(ToolExecutionError::InvalidInput)?;
+            if elements > policy.max_input_elements || real.len() != elements || imag.len() != elements {
+                return Err(ToolExecutionError::InputLimitExceeded);
+            }
+            image_2d::fft2d(&mut real, &mut imag, width, height, inverse)
+                .map(|()| ToolOutput::ComplexImage { real, imag })
+                .ok_or(ToolExecutionError::InvalidInput)
+        }
+        (
+            Some("image.morphology"),
+            ToolInput::ImageMorphology { plane, radius_x, radius_y, operation },
+        ) => {
+            if plane.data.len() > policy.max_input_elements {
+                return Err(ToolExecutionError::InputLimitExceeded);
+            }
+            let result = match operation {
+                MorphologyOperation::Dilate => image_2d::dilate(&plane, radius_x, radius_y),
+                MorphologyOperation::Erode => image_2d::erode(&plane, radius_x, radius_y),
+            };
+            result.map(ToolOutput::ImagePlane).ok_or(ToolExecutionError::InvalidInput)
         }
         (Some("optimisation.distribute"), ToolInput::DistributeLayout { items, start, end }) => {
             if items.len() > policy.max_input_elements {
@@ -387,6 +430,35 @@ mod tests {
             ),
             Ok(ToolOutput::Positions(_))
         ));
+    }
+
+    #[test]
+    fn dispatches_fft_and_grayscale_morphology() {
+        let fft = execute_registered(
+            "image.fft",
+            ToolInput::ImageFft2d {
+                real: vec![1.0, 2.0, 3.0, 4.0],
+                imag: vec![0.0; 4],
+                width: 2,
+                height: 2,
+                inverse: false,
+            },
+            &policy(),
+        ).unwrap();
+        assert!(matches!(fft, ToolOutput::ComplexImage { real, imag } if real.len() == 4 && imag.len() == 4));
+
+        let plane = Plane::new(3, 3, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]).unwrap();
+        let dilated = execute_registered(
+            "image.morphology",
+            ToolInput::ImageMorphology {
+                plane,
+                radius_x: 1,
+                radius_y: 1,
+                operation: MorphologyOperation::Dilate,
+            },
+            &policy(),
+        ).unwrap();
+        assert!(matches!(dilated, ToolOutput::ImagePlane(p) if p.data == vec![1.0; 9]));
     }
 
     #[test]
