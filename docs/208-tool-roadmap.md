@@ -122,3 +122,15 @@ Each operation has a stable contract, explicit capability gate, typed dispatcher
 ## Stage 7 — selection transforms
 
 Two additional selection tools now have concrete executors: rotation around the selected objects' aggregate bounds centre, and horizontal/vertical flipping around that same centre. Both validate their inputs, use the existing affine transform pipeline, preserve the selected object set and have dispatcher-level tests. The catalogue now reports **33 Implemented / 175 Planned / 0 BackendRequired**.
+
+## Stage 8 — validated vector shape creation
+
+Four catalogue operations now have typed, permission-gated dispatcher paths and deterministic tests:
+- `shapes_vector_geometry.create_rectangle`
+- `shapes_vector_geometry.create_ellipse`
+- `shapes_vector_geometry.create_polygon`
+- `shapes_vector_geometry.create_star`
+
+The shape engine validates finite coordinates, positive ellipse dimensions, non-degenerate polygon area and simple-polygon triangulability. Star generation bounds the point count and validates both radii before producing a polygon. The separate line-segment constructor is available as an engine primitive but is not counted as a live catalogue tool because the current document geometry model does not yet represent open line geometry.
+
+Catalogue status after this tranche: **37 Implemented / 171 Planned / 0 BackendRequired**. The next planned tranche remains subject to real typed dispatch and tests; no batch status promotion is used.
