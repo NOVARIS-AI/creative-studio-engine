@@ -18,7 +18,7 @@ use crate::{
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
         layers_components::LayersComponentsEngine,
         layout_design_systems::LayoutDesignSystemsEngine,
-        selection_transformation::{FlipAxis, SelectGeometryKind, SelectionTransformationEngine},
+        selection_transformation::{FlipAxis, SelectGeometryKind, SelectionTransformationEngine},\n        shapes_vector_geometry::ShapesVectorGeometryEngine,
         EngineCatalog, EngineContext, EngineError,
     },
     geometry::Rect,
@@ -796,4 +796,45 @@ mod tests {
             Err(DispatchError::OperationMismatch)
         );
     }
+    #[test]
+    fn dispatches_validated_vector_shape_constructors() {
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 256,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+        let rectangle = execute(
+            "shapes_vector_geometry",
+            "shapes_vector_geometry.create_rectangle",
+            EngineOperation::CreateRectangle { origin: Vec2::ZERO, size: Vec2::new(20.0, 10.0) },
+            context,
+        ).unwrap();
+        assert!(matches!(rectangle, EngineOperationOutput::Geometry(Geometry::Rectangle(_))));
+        let ellipse = execute(
+            "shapes_vector_geometry",
+            "shapes_vector_geometry.create_ellipse",
+            EngineOperation::CreateEllipse { origin: Vec2::ZERO, size: Vec2::new(20.0, 10.0) },
+            context,
+        ).unwrap();
+        assert!(matches!(ellipse, EngineOperationOutput::Geometry(Geometry::Ellipse(_))));
+        let polygon_points = [Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(5.0, 8.0)];
+        let polygon = execute(
+            "shapes_vector_geometry",
+            "shapes_vector_geometry.create_polygon",
+            EngineOperation::CreatePolygon { points: &polygon_points },
+            context,
+        ).unwrap();
+        assert!(matches!(polygon, EngineOperationOutput::Geometry(Geometry::Polygon(_))));
+        let star = execute(
+            "shapes_vector_geometry",
+            "shapes_vector_geometry.create_star",
+            EngineOperation::CreateStar { centre: Vec2::ZERO, outer_radius: 10.0, inner_radius: 4.0, points: 5, rotation: 0.0 },
+            context,
+        ).unwrap();
+        assert!(matches!(star, EngineOperationOutput::Geometry(Geometry::Polygon(points)) if points.len() == 10));
+    }
+
 }
