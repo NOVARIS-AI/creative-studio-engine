@@ -1,5 +1,4 @@
 //! Domain-engine foundation layer and guarded operation host.
-pub mod dispatch;
 pub mod accessibility_quality;
 pub mod ai_creation_assistance;
 pub mod automation_workflows;
@@ -7,6 +6,7 @@ pub mod branding_content;
 pub mod canvas_navigation;
 pub mod collaboration_version_control;
 pub mod colour_painting;
+pub mod dispatch;
 pub mod documents_publishing;
 pub mod drawing_vector_paths;
 pub mod effects_compositing;
@@ -250,7 +250,11 @@ mod tests {
             granted_capabilities: &granted,
         };
         assert_eq!(
-            EngineCatalog::prepare_tool("canvas_navigation", "canvas_navigation.toggle_rulers", context),
+            EngineCatalog::prepare_tool(
+                "canvas_navigation",
+                "canvas_navigation.toggle_rulers",
+                context
+            ),
             Err(EngineError::ToolNotImplemented)
         );
         assert_eq!(
