@@ -9,4 +9,15 @@ description = "Foundational mathematics and document engine for Creative Studio"
 name = "creative_studio_engine"
 path = "src/lib.rs"
 
+[features]
+default = []
+wgpu-backend = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
+
 [dependencies]
+wgpu = { version = "0.19.4", optional = true }
+pollster = { version = "0.3.0", optional = true }
+bytemuck = { version = "1.16", features = ["derive"], optional = true }
+
+[[example]]
+name = "gpu_composite"
+required-features = ["wgpu-backend"]

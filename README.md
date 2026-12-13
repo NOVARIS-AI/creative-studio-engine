@@ -4,26 +4,116 @@ An independent, cross-platform creative design and editing platform built around
 
 ## Project direction
 
-Creative Studio is intended for Web, Android, and Desktop. It combines an original core engine with carefully reviewed open-source components. Manual editing and AI-assisted editing will operate on the same document and command system.
+Creative Studio targets Web, Android and Desktop. It combines an original core engine with carefully reviewed open-source components. Manual editing and AI-assisted editing will operate on the same document and command system.
 
-The planned tool inventory is a target, not a claim of completed functionality. A tool is counted as implemented only when its operation, UI integration, state handling, tests, and acceptance checks are complete.
+The planned 160-tool inventory is a target, not a claim of completed functionality. A tool is counted only when its operation, UI integration, state handling, tests and acceptance checks are complete.
 
 ## Current milestone
 
-**Milestone 001 — Core foundations**
+**Foundation, editor and rendering milestones — implemented core**
 
-- Establish a Rust workspace and reusable engine crate.
-- Implement foundational 2D mathematics and geometry.
-- Define the initial document and command architecture.
-- Add automated tests and a benchmark foundation.
-- Record architecture and dependency decisions.
+The repository has progressed from the initial maths plan into a tested headless editor and a concrete CPU/WebGPU rendering engine.
+
+Implemented mathematical systems include:
+- 2D vectors, affine/projective transforms, homography fitting and matrix inversion.
+- Robust computational geometry: convex hulls, clipping, triangulation, orientation, point classification and segment intersections.
+- Calculus, Newton root finding, adaptive integration, automatic differentiation and numerical optimisation.
+- Image convolution, bilinear resampling, 1D/2D FFT and grayscale morphology.
+- Colour-space conversion, linear-light alpha compositing, CIE76 and CIEDE2000 colour difference.
+- Typography metrics, baseline and line-layout primitives.
+- 3D vectors, matrices, quaternion rotations, camera look-at and projection transforms.
+
+Implemented editing and rendering systems include:
+- A headless document/object model with stable IDs, transforms, visibility, locking, bounds and hit testing.
+- Atomic edit commands, batch transforms, undo/redo, selection and grid/alignment snapping.
+- A platform-neutral canvas interaction controller for pan/zoom, selection, drag, resize, rotation, preview and cancellation.
+- A deterministic CPU raster renderer for rectangles, ellipses, polygons, gradients, opacity, antialiasing, strokes, Bézier paths, shadows, blur and blend modes.
+- A concrete optional WebGPU backend with GPU compositing, triangle-based document rasterization, transformed shapes, tessellated polygons/ellipses, gradients, strokes and multisample coverage.
+- Standalone GPU Gaussian blur, seven GPU blend modes and a three-pass GPU drop-shadow compositor.
+
+See [the mathematical foundation](docs/mathematical-foundation.md) for the broader research and implementation programme. The document distinguishes implemented code from future work.
+
+## GPU compute backend
+
+The optional `wgpu-backend` feature provides a concrete WebGPU compute device and
+source-over compositing pipeline. It requests a high-performance adapter and then
+tries a fallback/software adapter, validates image dimensions and premultiplied
+RGBA inputs, dispatches the WGSL kernel, and reads the RGBA32F result back.
+
+    cargo test --all-targets --all-features
+    cargo run --features wgpu-backend --example gpu_composite
+
+The backend now also includes a first GPU-native primitive rasterizer for
+axis-aligned rectangles and ellipses. It composites ordered shapes in linear-light,
+premultiplied RGBA, initializes from a supplied background, and reads the result
+back into the engine's `RenderTarget`.
+
+Example API (inside a program built with `wgpu-backend`):
+
+    let gpu = WgpuCompositor::new_blocking()?;
+    let frame = gpu.rasterize_primitives(
+        640,
+        480,
+        Rgba { r: 1.0, g: 1.0, b: 1.0, a: 1.0 },
+        &[
+            GpuPrimitive::rectangle([40.0, 40.0, 300.0, 220.0], [0.1, 0.4, 0.9, 1.0]),
+            GpuPrimitive::ellipse([180.0, 100.0, 420.0, 340.0], [0.9, 0.2, 0.3, 0.8]),
+        ],
+    )?;
+
+The triangle scene path now also supports transformed rectangles, tessellated
+ellipses, simple concave polygons (ear-clipped), local linear-gradient vertex
+colour interpolation, multisample antialiasing, object opacity, object outline
+strokes and flattened Bézier-path strokes. It converts scene geometry into a
+triangle list, then performs coverage, interpolation and source-over compositing
+in the GPU compute shader.
+
+The GPU scene API is intentionally named `render_document_basic` because it
+does not yet replace every CPU renderer feature. Per-object shadows, blur and
+non-normal blend modes are explicitly rejected with `UnsupportedEffect`
+rather than silently ignored. The CPU renderer remains the complete reference
+path for those effects, including text/image resources and advanced stroke joins.
+The WebGPU compositor implements the shared `GpuRenderBackend`
+contract, so hosts can use the existing `render_with_fallback` policy: try the
+GPU when its capabilities fit, then fall back to the deterministic CPU renderer
+if GPU submission fails. A hardware-conditional CPU/GPU parity test covers the
+solid axis-aligned document path. The current GPU triangle path still uses
+CPU-side geometry preparation and readback; native Web/Android/Desktop surface
+presentation and a persistent GPU-resident scene graph remain future integration
+work.
+
+
+## 100-tool registry
+
+The engine now exposes a canonical, stable-ID catalogue through `tool_registry`.
+The registry contains exactly 100 entries across canvas, shapes, paths, colour,
+typography, image, effects, layout, document, AI and automation categories.
+
+The catalogue distinguishes executable capabilities from roadmap entries:
+- `ToolStatus::Implemented` entries carry an operation key and refer to an existing engine capability.
+- `ToolStatus::Planned` entries have no operation key and must not be presented as callable tools.
+- `find_tool`, `tools_in_category`, `implemented_tools` and `registry_counts`
+  provide lookup, discovery and readiness reporting.
+
+Example:
+
+    use creative_studio_engine::tool_registry::{
+        find_tool, registry_counts, ToolStatus, TOOL_REGISTRY,
+    };
+
+    let tool = find_tool("effect.gpu_shadow").expect("known tool");
+    assert_eq!(tool.status, ToolStatus::Implemented);
+    let (total, implemented, planned) = registry_counts();
+
+The complete category-by-category catalogue is documented in [docs/100-tool-registry.md](docs/100-tool-registry.md). The registry is metadata and discovery infrastructure, not a claim that all 100 operations are complete. Planned entries become callable only after their engine
+operation, validation, UI/API integration and acceptance tests are delivered.
 
 ## Development
 
 Requires a stable Rust toolchain.
 
-    cargo test
-    cargo fmt --check
+    cargo test --all-targets
+    cargo fmt --all -- --check
     cargo clippy --all-targets --all-features -- -D warnings
 
 ## Engineering principles
@@ -31,11 +121,41 @@ Requires a stable Rust toolchain.
 1. Correctness before feature count.
 2. Non-destructive, versioned document editing.
 3. Deterministic commands with undo/redo.
-4. CPU fallback for rendering paths that use GPU acceleration.
+4. CPU reference implementations and GPU fallback.
 5. Explicit validation and tests for every released tool.
 6. Dependency and licence review before integrating third-party code.
 7. AI must use the same validated command engine as manual editing.
+8. Numeric conventions, precision limits and colour-space assumptions must be explicit.
+
+## Next milestones
+
+1. Integrate standalone GPU shadows, blur and blend operations into per-object document rendering, preserving explicit CPU fallback and CPU/GPU conformance.
+2. Improve GPU stroke join/cap parity and broaden document-rendering conformance fixtures.
+3. Add GPU-resident scene buffers, caching and batching to reduce CPU preparation and readback overhead.
+4. Connect the engine to real Web, Android and Desktop canvas surfaces and input events.
+5. Extend the document model with groups/layers, persistence, serialization and resource management.
+6. Add text and image resource pipelines, shaping integration and colour-profile handling.
+7. Expand layout constraints, smart spacing and design-specific operations.
+8. Add performance benchmarks, adversarial numeric tests and cross-device reference fixtures.
 
 ## Status
 
-This repository is at the foundation stage. The roadmap describes intended work; it does not imply that unimplemented systems already exist.
+This repository is in active foundation development. The roadmap describes intended work; it does not imply that unimplemented systems already exist.
+
+
+### GPU blend-mode compositing
+- Added a standalone WebGPU blend compositor for Normal, Multiply, Screen, Overlay, Darken, Lighten and Difference.
+- Uses linear-light premultiplied RGBA32F, transparent-pixel-safe channel recovery, and checked dispatch/storage limits.
+- This render-target operation is separate from per-object document blend-mode integration.
+
+### GPU image filtering
+- Added a separable two-pass Gaussian blur compute pipeline for existing render targets, operating in linear-light premultiplied RGBA to avoid transparent-edge colour fringes.
+- The filter validates sigma and GPU buffer limits, clamps samples at image edges, and preserves the source unchanged for a zero-radius request.
+- Document-level blur effects are not yet routed through this standalone filter.
+
+
+### Standalone GPU drop-shadow compositor
+- Added a three-pass WebGPU drop-shadow pipeline: horizontal alpha-mask blur, vertical alpha-mask blur, and final foreground/shadow/destination composition.
+- Supports shadow colour, opacity, pixel offset and Gaussian sigma up to 8 px; the original foreground is composited above the shadow.
+- Uses linear-light premultiplied RGBA32F for colour compositing, transparent-outside image bounds for the shadow mask, and checked dispatch/storage-buffer limits.
+- This is a standalone render-target operation. Per-object shadows are still explicitly unsupported by GPU document rendering until scene integration is completed.

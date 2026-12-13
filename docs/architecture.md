@@ -52,3 +52,10 @@ Each feature needs unit tests, integration tests where it crosses subsystem boun
 ## Dependency policy
 
 Third-party components are candidates, not automatic dependencies. Review licence compatibility, security posture, maintenance activity, platform support, API stability, and measurable benefit before integration. Keep core document semantics and critical editing behavior under this project's control.
+
+
+## Platform-neutral canvas interaction layer
+
+The Rust engine exposes a pointer-driven interaction controller for native UI adapters. It maps screen coordinates through a pan/zoom view, supports click selection and shift-toggle selection, previews object movement, resizes through eight selection handles, and rotates around the selection centre. Drag previews are transient and pointer-up commits one batch command so a complete gesture is one undo step; cancellation restores the original transforms. Movement can use the existing grid/alignment snapping settings.
+
+This is an input/state layer, not a rendered graphical canvas widget. Web, Android and Desktop frontends still need to forward pointer/touch events, draw selection bounds and handles, and present the renderer output.
