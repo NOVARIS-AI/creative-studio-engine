@@ -3,15 +3,15 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::{
-    engines::{
-        dispatch::{self, DispatchError, EngineOperation, EngineOperationOutput},
-        EngineContext,
-    },
     animation::ScalarTrack,
     colour::Rgba,
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, EditError, EditorState, Geometry, GraphicObject, ObjectId},
+    engines::{
+        dispatch::{self, DispatchError, EngineOperation, EngineOperationOutput},
+        EngineContext,
+    },
     geometry::Rect,
     image_pipeline::{ImageRect, RgbaImage},
     layout_solver::{self, LinearConstraint, SolveReport},
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn runtime_gateway_dispatches_engine_operations_at_current_revision() {
-        use crate::engines::{EngineCapability, dispatch::EngineOperation};
+        use crate::engines::{dispatch::EngineOperation, EngineCapability};
         use crate::interaction::CanvasView;
 
         let rt = runtime();
@@ -598,17 +598,22 @@ mod tests {
             granted_capabilities: &granted,
         };
         let mut view = CanvasView::default();
-        let result = rt.dispatch_engine_operation(
-            "canvas_navigation",
-            "canvas_navigation.zoom_view",
-            EngineOperation::ZoomView {
-                view: &mut view,
-                anchor: Vec2::new(10.0, 10.0),
-                factor: 2.0,
-            },
-            context,
-        ).unwrap();
-        assert!(matches!(result, crate::engines::dispatch::EngineOperationOutput::Viewport(_)));
+        let result = rt
+            .dispatch_engine_operation(
+                "canvas_navigation",
+                "canvas_navigation.zoom_view",
+                EngineOperation::ZoomView {
+                    view: &mut view,
+                    anchor: Vec2::new(10.0, 10.0),
+                    factor: 2.0,
+                },
+                context,
+            )
+            .unwrap();
+        assert!(matches!(
+            result,
+            crate::engines::dispatch::EngineOperationOutput::Viewport(_)
+        ));
         assert_eq!(view.zoom, 2.0);
     }
 
@@ -637,10 +642,13 @@ mod tests {
             },
             context,
         );
-        assert_eq!(error, Err(RuntimeError::StaleEngineContext {
-            expected: rt.revision(),
-            actual: rt.revision() + 1,
-        }));
+        assert_eq!(
+            error,
+            Err(RuntimeError::StaleEngineContext {
+                expected: rt.revision(),
+                actual: rt.revision() + 1,
+            })
+        );
         assert_eq!(view.zoom, 1.0);
     }
 
