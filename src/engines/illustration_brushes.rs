@@ -65,12 +65,45 @@ impl IllustrationBrushesEngine {
 #[cfg(test)]
 mod engine_tests {
     use super::*;
-    use crate::{colour::Rgba, geometry::CubicBezier, math::{Mat3, Vec2}, render_advanced::{BezierPath, StrokeStyle}};
+    use crate::{
+        colour::Rgba,
+        geometry::CubicBezier,
+        math::{Mat3, Vec2},
+        render_advanced::{BezierPath, StrokeStyle},
+    };
     #[test]
     fn brush_engine_flattens_valid_paths_and_tests_strokes() {
-        let path = BezierPath { segments: vec![CubicBezier::new(Vec2::ZERO, Vec2::new(0.0, 4.0), Vec2::new(4.0, 4.0), Vec2::new(4.0, 0.0))], transform: Mat3::IDENTITY, closed: false, stroke: StrokeStyle::new(Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }, 2.0) };
-        let points = IllustrationBrushesEngine.flatten_stroke(&path, 0.1, 12).unwrap();
+        let path = BezierPath {
+            segments: vec![CubicBezier::new(
+                Vec2::ZERO,
+                Vec2::new(0.0, 4.0),
+                Vec2::new(4.0, 4.0),
+                Vec2::new(4.0, 0.0),
+            )],
+            transform: Mat3::IDENTITY,
+            closed: false,
+            stroke: StrokeStyle::new(
+                Rgba {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 1.0,
+                },
+                2.0,
+            ),
+        };
+        let points = IllustrationBrushesEngine
+            .flatten_stroke(&path, 0.1, 12)
+            .unwrap();
         assert!(points.len() > 2);
-        assert!(IllustrationBrushesEngine.hit_test_stroke(Vec2::new(2.0, 1.5), &[Vec2::ZERO, Vec2::new(4.0, 0.0)], false, 4.0, crate::render_advanced::StrokeCap::Round, crate::render_advanced::StrokeJoin::Round, 4.0));
+        assert!(IllustrationBrushesEngine.hit_test_stroke(
+            Vec2::new(2.0, 1.5),
+            &[Vec2::ZERO, Vec2::new(4.0, 0.0)],
+            false,
+            4.0,
+            crate::render_advanced::StrokeCap::Round,
+            crate::render_advanced::StrokeJoin::Round,
+            4.0
+        ));
     }
 }
