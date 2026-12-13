@@ -23,6 +23,7 @@ pub mod gpu_conformance;
 #[cfg(feature = "wgpu-backend")]
 pub mod gpu_shadow;
 pub mod image_2d;
+pub mod tool_roadmap;
 pub mod image_math;
 pub mod image_pipeline;
 pub mod interaction;
