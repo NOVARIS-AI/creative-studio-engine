@@ -7,7 +7,18 @@ use std::collections::{BTreeMap,BTreeSet};
 impl LayerTree{
  pub fn insert(&mut self,n:LayerNode,index:usize)->Result<(),LayerError>{if self.nodes.contains_key(&n.id){return Err(LayerError::DuplicateLayer)}if !n.opacity.is_finite()||!(0.0..=1.0).contains(&n.opacity){return Err(LayerError::InvalidOpacity)}let list=if let Some(p)=n.parent{let q=self.nodes.get(&p).ok_or(LayerError::InvalidParent)?;&q.children}else{&self.roots};if index>list.len(){return Err(LayerError::InvalidIndex)}let id=n.id;let parent=n.parent;self.nodes.insert(id,n);if let Some(p)=parent{self.nodes.get_mut(&p).ok_or(LayerError::InvalidParent)?.children.insert(index,id)}else{self.roots.insert(index,id)}Ok(())}
  pub fn get(&self,id:LayerId)->Option<&LayerNode>{self.nodes.get(&id)}pub fn roots(&self)->&[LayerId]{&self.roots}
- pub fn reparent(&mut self,id:LayerId,parent:Option<LayerId>,index:usize)->Result<(),LayerError>{if !self.nodes.contains_key(&id){return Err(LayerError::MissingLayer)}if let Some(p)=parent{if !self.nodes.contains_key(&p){return Err(LayerError::InvalidParent)}if p==id||self.descendant(p,id){return Err(LayerError::Cycle)}}let old=self.nodes[&id].parent;let list=if let Some(p)=old{&mut self.nodes.get_mut(&p).ok_or(LayerError::InvalidParent)?.children}else{&mut self.roots};let pos=list.iter().position(|v|*v==id).ok_or(LayerError::MissingLayer)?;list.remove(pos);let list=if let Some(p)=parent{&mut self.nodes.get_mut(&p).ok_or(LayerError::InvalidParent)?.children}else{&mut self.roots};if index>list.len(){return Err(LayerError::InvalidIndex)}list.insert(index,id);self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?.parent=parent;Ok(())}
+ pub fn reparent(&mut self,id:LayerId,parent:Option<LayerId>,index:usize)->Result<(),LayerError>{
+  if !self.nodes.contains_key(&id){return Err(LayerError::MissingLayer)}
+  if let Some(p)=parent{if !self.nodes.contains_key(&p){return Err(LayerError::InvalidParent)}if p==id||self.descendant(p,id){return Err(LayerError::Cycle)}}
+  let old=self.nodes[&id].parent;
+  let target_len=if parent==old{if let Some(p)=parent{self.nodes.get(&p).ok_or(LayerError::InvalidParent)?.children.len()}else{self.roots.len()}}else if let Some(p)=parent{self.nodes.get(&p).ok_or(LayerError::InvalidParent)?.children.len()}else{self.roots.len()};
+  let max_index=if parent==old{target_len.saturating_sub(1)}else{target_len};
+  if index>max_index{return Err(LayerError::InvalidIndex)}
+  let old_list=if let Some(p)=old{&mut self.nodes.get_mut(&p).ok_or(LayerError::InvalidParent)?.children}else{&mut self.roots};
+  let pos=old_list.iter().position(|v|*v==id).ok_or(LayerError::MissingLayer)?;old_list.remove(pos);
+  let new_list=if let Some(p)=parent{&mut self.nodes.get_mut(&p).ok_or(LayerError::InvalidParent)?.children}else{&mut self.roots};
+  new_list.insert(index,id);self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?.parent=parent;Ok(())
+ }
  pub fn effective_state(&self,id:LayerId)->Option<(bool,bool,f64)>{let(mut v,mut l,mut o)=(true,false,1.);let mut p=Some(id);while let Some(k)=p{let n=self.nodes.get(&k)?;v&=n.visible;l|=n.locked;o*=n.opacity;p=n.parent}Some((v,l,o))}
  pub fn validate(&self)->bool{let mut seen=BTreeSet::new();self.roots.iter().all(|r|self.check(*r,None,&mut seen))&&seen.len()==self.nodes.len()}
  fn descendant(&self,root:LayerId,target:LayerId)->bool{let mut s=vec![root];while let Some(id)=s.pop(){if id==target{return true}if let Some(n)=self.nodes.get(&id){s.extend(n.children.iter().copied())}}false}
