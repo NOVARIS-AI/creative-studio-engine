@@ -3,15 +3,36 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::{
+    animation::ScalarTrack,
+    colour::Rgba,
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, EditError, EditorState, Geometry, GraphicObject, ObjectId},
     geometry::Rect,
+    image_pipeline::{ImageRect, RgbaImage},
+    layout_solver::{self, LinearConstraint, SolveReport},
     math::{Mat3, Vec2},
     render::{self, RenderError, RenderOptions, RenderTarget},
+    resource_store::{ResourceError, ResourceId, ResourceKind, ResourceStore},
     spatial_index::{SpatialEntry, SpatialIndex},
+    svg_export,
+    text_layout::{self, ShapedGlyph, TextAlign, TextLayout},
     tool_registry::{find_tool, ToolStatus},
 };
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ImageOperation {
+    Crop(ImageRect),
+    Resize { width: usize, height: usize },
+    Convolve { kernel: Vec<f32>, width: usize, height: usize },
+    Sobel,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ImageResult {
+    Raster(RgbaImage),
+    EdgeMagnitude(Vec<f32>),
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum RuntimeAction {
@@ -41,6 +62,7 @@ pub enum RuntimeError {
     Render(RenderError),
     RevisionOverflow,
     InvalidLayerAssignment,
+    Resource(ResourceError),
 }
 
 impl From<EditError> for RuntimeError {
@@ -65,6 +87,7 @@ pub struct StudioRuntime {
     layers: LayerTree,
     object_layers: BTreeMap<ObjectId, LayerId>,
     spatial: SpatialIndex,
+    resources: ResourceStore,
     history: DocumentHistory,
     revision: u64,
     next_layer_id: u64,
@@ -81,6 +104,7 @@ impl StudioRuntime {
             layers: LayerTree::default(),
             object_layers: BTreeMap::new(),
             spatial,
+            resources: ResourceStore::new(32 * 1024 * 1024).expect("nonzero resource budget"),
             history,
             revision: 0,
             next_layer_id: 1,
@@ -91,6 +115,41 @@ impl StudioRuntime {
     pub fn selection(&self) -> &[ObjectId] { &self.editor.selection }
     pub fn layers(&self) -> &LayerTree { &self.layers }
     pub fn revision(&self) -> u64 { self.revision }
+    pub fn resources(&self) -> &ResourceStore { &self.resources }
+
+    /// Reserve a stable object ID and validate a new object before dispatch.
+    pub fn make_object(&mut self, name: impl Into<String>, geometry: Geometry) -> Result<GraphicObject, RuntimeError> {
+        if !geometry.validate() { return Err(RuntimeError::InvalidDocument); }
+        let id = self.editor.document.allocate_id();
+        GraphicObject::new(id, name, geometry).ok_or(RuntimeError::InvalidDocument)
+    }
+
+    pub fn insert_resource(&mut self, kind: ResourceKind, mime_type: impl Into<String>, bytes: Vec<u8>) -> Result<ResourceId, RuntimeError> {
+        self.resources.insert(kind, mime_type, bytes).map_err(RuntimeError::Resource)
+    }
+
+    pub fn solve_layout(&self, initial: &[f64], constraints: &[LinearConstraint], max_iterations: usize, tolerance: f64) -> Option<SolveReport> {
+        layout_solver::solve_constraints(initial, constraints, max_iterations, tolerance)
+    }
+
+    pub fn layout_text(&self, glyphs: &[ShapedGlyph], width: f64, line_height: f64, align: TextAlign) -> Option<TextLayout> {
+        text_layout::layout_shaped_glyphs(glyphs, width, line_height, align)
+    }
+
+    pub fn sample_animation(&self, track: &ScalarTrack, time: f64) -> Option<f64> { track.sample(time) }
+
+    pub fn process_image(&self, image: &RgbaImage, operation: ImageOperation) -> Option<ImageResult> {
+        match operation {
+            ImageOperation::Crop(rect) => image.crop(rect).map(ImageResult::Raster),
+            ImageOperation::Resize { width, height } => image.resize_bilinear(width, height).map(ImageResult::Raster),
+            ImageOperation::Convolve { kernel, width, height } => image.convolve(&kernel, width, height).map(ImageResult::Raster),
+            ImageOperation::Sobel => image.sobel_magnitude().map(ImageResult::EdgeMagnitude),
+        }
+    }
+
+    pub fn export_svg(&self, styles: &std::collections::HashMap<ObjectId, Rgba>) -> Option<String> {
+        svg_export::export_svg(&self.editor.document, styles)
+    }
     pub fn current_version(&self) -> Option<VersionId> { self.history.current().map(|v| v.id) }
     pub fn history_diff(&self, a: VersionId, b: VersionId) -> Result<DocumentDiff, RuntimeError> {
         Ok(self.history.diff(a, b)?)
