@@ -57,3 +57,12 @@ The initial engine layer lives under `src/engines/`:
 - Engine capacity totals are checked against the 208-operation roadmap.
 
 **Sequencing rule:** this phase creates the 18 domain-engine foundations and shared engine host. It intentionally does not assign tool IDs or mark the 208 tools executable. The next phase will define each tool's typed contract and attach it to exactly one responsible engine. Engine maturity is explicit: existing primitives are not confused with a complete engine implementation, and AI, collaboration and automation remain backend-dependent until their real services exist.
+
+
+## 208 contract catalogue and engine dispatch gate
+
+The canonical `src/tool_contracts.rs` catalogue defines all 208 stable operation IDs and assigns every operation to exactly one of the 18 domain engines. Each contract declares a domain-specific typed input payload family, output payload family, required capability and implementation status. Tests enforce unique IDs, the exact 208 count, engine ownership and per-engine capacity matching.
+
+The domain-engine trait exposes a shared `prepare_tool` entry point. `EngineCatalog::prepare_tool` checks the requested engine, contract ID, single-engine ownership, implementation status, required capability and input budget. Unknown, misrouted and still-planned operations are rejected before execution. The `EngineContext` capability slice now uses a normal borrow lifetime rather than requiring a static array.
+
+**Honest implementation boundary:** all 208 contracts are defined and assigned, but they remain `Planned` until each operation has its field-level request/response schema, real engine executor, validation, permissions and tests. The existing 100-entry registry and its already implemented subset remain intact; they are not silently re-labelled as 208 working tools.
