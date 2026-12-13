@@ -21,6 +21,13 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     foundation_modules: &["editor::EditorState", "editor::EditCommand", "math::Mat3"],
 };
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SelectGeometryKind {
+    Rectangle,
+    Ellipse,
+    Polygon,
+}
+
 impl SelectionTransformationEngine {
     pub fn select_existing(
         &self,
@@ -33,6 +40,24 @@ impl SelectionTransformationEngine {
             .filter(|id| editor.document.get(*id).is_some())
             .collect();
         editor.select(valid);
+        editor.selection.clone()
+    }
+
+    pub fn select_by_type(
+        &self,
+        editor: &mut crate::editor::EditorState,
+        kind: SelectGeometryKind,
+    ) -> Vec<crate::editor::ObjectId> {
+        let ids = editor.document.objects.iter().filter_map(|object| {
+            let matches = matches!(
+                (&object.geometry, kind),
+                (crate::editor::Geometry::Rectangle(_), SelectGeometryKind::Rectangle)
+                    | (crate::editor::Geometry::Ellipse(_), SelectGeometryKind::Ellipse)
+                    | (crate::editor::Geometry::Polygon(_), SelectGeometryKind::Polygon)
+            );
+            matches.then_some(object.id)
+        }).collect::<Vec<_>>();
+        editor.select(ids);
         editor.selection.clone()
     }
 
