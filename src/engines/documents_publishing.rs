@@ -20,3 +20,22 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     maturity: EngineMaturity::FoundationPartial,
     foundation_modules: &["document_history", "svg_export", "runtime"],
 };
+
+impl DocumentsPublishingEngine {
+    pub fn validate_document(&self, document: &crate::editor::Document) -> bool { document.validate() }
+    pub fn export_svg(&self, document: &crate::editor::Document, styles: &std::collections::HashMap<crate::editor::ObjectId, crate::colour::Rgba>) -> Option<String> {
+        crate::svg_export::export_svg(document, styles)
+    }
+}
+
+#[cfg(test)]
+mod engine_tests {
+    use super::*;
+    #[test]
+    fn publishing_engine_validates_before_export() {
+        let document = crate::editor::Document::new(320, 240).unwrap();
+        assert!(DocumentsPublishingEngine.validate_document(&document));
+        let svg = DocumentsPublishingEngine.export_svg(&document, &std::collections::HashMap::new()).unwrap();
+        assert!(svg.contains("viewBox=\"0 0 320 240\""));
+    }
+}
