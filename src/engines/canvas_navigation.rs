@@ -100,6 +100,22 @@ impl CanvasNavigationEngine {
         true
     }
 
+    /// Fit the current editor selection into the viewport with validated padding.
+    pub fn fit_selection(
+        &self,
+        view: &mut crate::interaction::CanvasView,
+        editor: &crate::editor::EditorState,
+        viewport: crate::geometry::Rect,
+        padding: f64,
+    ) -> bool {
+        let Some(bounds) = crate::engines::selection_transformation::SelectionTransformationEngine
+            .selection_bounds(editor)
+        else {
+            return false;
+        };
+        self.fit_bounds(view, bounds, viewport, padding)
+    }
+
     pub fn navigate_to_object(
         &self,
         view: &mut crate::interaction::CanvasView,
