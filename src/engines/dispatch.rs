@@ -357,7 +357,7 @@ pub fn execute(
         ) => {
             SelectionTransformationEngine.flip_selection(editor, axis)?;
             EngineOperationOutput::Selection(editor.selection.clone())
-        },
+        }
         (
             "selection_transformation.move_selection",
             EngineOperation::MoveSelection { editor, delta },
@@ -690,9 +690,9 @@ mod tests {
 
         let bounds = Rect::from_origin_size(Vec2::ZERO, Vec2::new(10.0, 20.0)).unwrap();
         let mut document = Document::new(100, 100).unwrap();
-        document.objects.push(
-            GraphicObject::new(ObjectId(4), "shape", Geometry::Rectangle(bounds)).unwrap(),
-        );
+        document
+            .objects
+            .push(GraphicObject::new(ObjectId(4), "shape", Geometry::Rectangle(bounds)).unwrap());
         let mut editor = EditorState::new(document);
         editor.select(vec![ObjectId(4)]);
         let granted = [EngineCapability::WriteDocument];
@@ -714,7 +714,12 @@ mod tests {
             context,
         )
         .unwrap();
-        let rotated = editor.document.get(ObjectId(4)).unwrap().world_bounds().unwrap();
+        let rotated = editor
+            .document
+            .get(ObjectId(4))
+            .unwrap()
+            .world_bounds()
+            .unwrap();
         assert!((rotated.width() - 20.0).abs() < 1e-9);
         assert!((rotated.height() - 10.0).abs() < 1e-9);
         assert!((rotated.min.x + rotated.max.x - 10.0).abs() < 1e-9);
@@ -730,7 +735,12 @@ mod tests {
             context,
         )
         .unwrap();
-        let flipped = editor.document.get(ObjectId(4)).unwrap().world_bounds().unwrap();
+        let flipped = editor
+            .document
+            .get(ObjectId(4))
+            .unwrap()
+            .world_bounds()
+            .unwrap();
         assert!((flipped.width() - rotated.width()).abs() < 1e-9);
         assert!((flipped.height() - rotated.height()).abs() < 1e-9);
     }
