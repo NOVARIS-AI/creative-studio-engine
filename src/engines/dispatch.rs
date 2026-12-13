@@ -18,7 +18,7 @@ use crate::{
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
         layers_components::LayersComponentsEngine,
         layout_design_systems::LayoutDesignSystemsEngine,
-        selection_transformation::{SelectGeometryKind, SelectionTransformationEngine},
+        selection_transformation::{FlipAxis, SelectGeometryKind, SelectionTransformationEngine},
         EngineCatalog, EngineContext, EngineError,
     },
     geometry::Rect,
@@ -120,6 +120,14 @@ pub enum EngineOperation<'a> {
     MarqueeSelect {
         editor: &'a mut EditorState,
         bounds: Rect,
+    },
+    RotateSelection {
+        editor: &'a mut EditorState,
+        radians: f64,
+    },
+    FlipSelection {
+        editor: &'a mut EditorState,
+        axis: FlipAxis,
     },
     MoveSelection {
         editor: &'a mut EditorState,
@@ -336,6 +344,20 @@ pub fn execute(
         ) => EngineOperationOutput::Selection(
             SelectionTransformationEngine.marquee_select(editor, bounds),
         ),
+        (
+            "selection_transformation.rotate_selection",
+            EngineOperation::RotateSelection { editor, radians },
+        ) => {
+            SelectionTransformationEngine.rotate_selection(editor, radians)?;
+            EngineOperationOutput::Selection(editor.selection.clone())
+        }
+        (
+            "selection_transformation.flip_selection",
+            EngineOperation::FlipSelection { editor, axis },
+        ) => {
+            SelectionTransformationEngine.flip_selection(editor, axis)?;
+            EngineOperationOutput::Selection(editor.selection.clone())
+        },
         (
             "selection_transformation.move_selection",
             EngineOperation::MoveSelection { editor, delta },
