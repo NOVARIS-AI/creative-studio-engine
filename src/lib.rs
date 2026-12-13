@@ -30,8 +30,8 @@ pub mod projective;
 pub mod render;
 pub mod render_advanced;
 pub mod snapping;
-pub mod tool_registry;
 pub mod spatial;
+pub mod tool_registry;
 pub mod typography_math;
 #[cfg(feature = "wgpu-backend")]
 pub mod wgpu_backend;
