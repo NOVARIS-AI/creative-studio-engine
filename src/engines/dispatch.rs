@@ -88,9 +88,9 @@ pub enum EngineOperation<'a> {
         editor: &'a mut EditorState,
         ids: &'a [ObjectId],
     },
-    TransformSelection {
+    MoveSelection {
         editor: &'a mut EditorState,
-        transform: Mat3,
+        delta: Vec2,
     },
     MeasureGeometry {
         geometry: &'a Geometry,
@@ -118,8 +118,8 @@ pub enum EngineOperation<'a> {
         height: usize,
     },
     ApplyBlendMode {
-        source: Rgba,
-        destination: Rgba,
+        source: &'a RgbaImage,
+        destination: &'a RgbaImage,
         mode: BlendMode,
     },
     DistributeObjects {
@@ -246,9 +246,10 @@ pub fn execute(
         ),
         (
             "selection_transformation.move_selection",
-            EngineOperation::TransformSelection { editor, transform },
+            EngineOperation::MoveSelection { editor, delta },
         ) => {
-            SelectionTransformationEngine.transform_selection(editor, transform)?;
+            SelectionTransformationEngine
+                .transform_selection(editor, Mat3::translation(delta.x, delta.y))?;
             EngineOperationOutput::Selection(editor.selection.clone())
         }
         (
@@ -308,9 +309,9 @@ pub fn execute(
                 destination,
                 mode,
             },
-        ) => EngineOperationOutput::BlendedPixel(
+        ) => EngineOperationOutput::Raster(
             EffectsCompositingEngine
-                .blend_pixel(source, destination, mode)
+                .blend_images(source, destination, mode)
                 .ok_or(DispatchError::InvalidInput)?,
         ),
         (
