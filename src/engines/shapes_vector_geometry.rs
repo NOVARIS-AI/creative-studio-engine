@@ -27,7 +27,6 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl ShapesVectorGeometryEngine {
-
     /// Construct a rectangle from a finite origin and non-negative dimensions.
     pub fn create_rectangle(
         &self,
