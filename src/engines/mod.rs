@@ -19,7 +19,11 @@ pub mod selection_transformation;
 pub mod shapes_vector_geometry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum EngineMaturity { FoundationAvailable, FoundationPartial, ExternalBackendRequired }
+pub enum EngineMaturity {
+    FoundationAvailable,
+    FoundationPartial,
+    ExternalBackendRequired,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EngineDescriptor {
@@ -33,8 +37,15 @@ pub struct EngineDescriptor {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineCapability {
-    ReadDocument, WriteDocument, Render, ReadResources, WriteResources,
-    UseGpu, UseExternalProvider, Collaborate, ScheduleAutomation,
+    ReadDocument,
+    WriteDocument,
+    Render,
+    ReadResources,
+    WriteResources,
+    UseGpu,
+    UseExternalProvider,
+    Collaborate,
+    ScheduleAutomation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,8 +59,12 @@ pub struct EngineContext<'a> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineError {
-    UnknownEngine, UnknownTool, WrongEngine, ToolNotImplemented,
-    MissingCapability, InputBudgetExceeded,
+    UnknownEngine,
+    UnknownTool,
+    WrongEngine,
+    ToolNotImplemented,
+    MissingCapability,
+    InputBudgetExceeded,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -103,7 +118,10 @@ impl EngineCatalog {
     }
 
     pub fn total_operation_capacity() -> usize {
-        Self::all().iter().map(|engine| engine.operation_capacity).sum()
+        Self::all()
+            .iter()
+            .map(|engine| engine.operation_capacity)
+            .sum()
     }
 
     pub fn contracts(
@@ -143,7 +161,10 @@ impl EngineCatalog {
         if context.input_bytes > context.max_input_bytes {
             return Err(EngineError::InputBudgetExceeded);
         }
-        if !context.granted_capabilities.contains(&context.required_capability) {
+        if !context
+            .granted_capabilities
+            .contains(&context.required_capability)
+        {
             return Err(EngineError::MissingCapability);
         }
         Ok(PreparedEngineCall {
@@ -166,20 +187,27 @@ mod tests {
         assert_eq!(engines.len(), 18);
         let ids: BTreeSet<_> = engines.iter().map(|engine| engine.id).collect();
         assert_eq!(ids.len(), 18);
-        assert!(engines.iter().all(|engine| !engine.foundation_modules.is_empty()));
+        assert!(engines
+            .iter()
+            .all(|engine| !engine.foundation_modules.is_empty()));
     }
 
     #[test]
     fn engine_capacity_matches_the_208_operation_roadmap() {
         assert_eq!(EngineCatalog::total_operation_capacity(), 208);
-        assert_eq!(EngineCatalog::total_operation_capacity(), crate::tool_roadmap::roadmap_tool_count());
+        assert_eq!(
+            EngineCatalog::total_operation_capacity(),
+            crate::tool_roadmap::roadmap_tool_count()
+        );
     }
 
     #[test]
     fn prepare_enforces_capability_and_input_budget() {
         let granted = [EngineCapability::ReadDocument];
         let context = EngineContext {
-            document_revision: 7, input_bytes: 64, max_input_bytes: 128,
+            document_revision: 7,
+            input_bytes: 64,
+            max_input_bytes: 128,
             required_capability: EngineCapability::ReadDocument,
             granted_capabilities: &granted,
         };
@@ -187,27 +215,53 @@ mod tests {
         assert_eq!(prepared.document_revision, 7);
         assert_eq!(prepared.engine_id, "canvas_navigation");
         assert_eq!(prepared.tool_id, None);
-        let denied = EngineContext { required_capability: EngineCapability::WriteDocument, ..context };
-        assert_eq!(EngineCatalog::prepare("canvas_navigation", denied), Err(EngineError::MissingCapability));
-        let oversized = EngineContext { input_bytes: 129, ..context };
-        assert_eq!(EngineCatalog::prepare("canvas_navigation", oversized), Err(EngineError::InputBudgetExceeded));
-        assert_eq!(EngineCatalog::prepare("missing_engine", context), Err(EngineError::UnknownEngine));
+
+        let denied = EngineContext {
+            required_capability: EngineCapability::WriteDocument,
+            ..context
+        };
+        assert_eq!(
+            EngineCatalog::prepare("canvas_navigation", denied),
+            Err(EngineError::MissingCapability)
+        );
+        let oversized = EngineContext {
+            input_bytes: 129,
+            ..context
+        };
+        assert_eq!(
+            EngineCatalog::prepare("canvas_navigation", oversized),
+            Err(EngineError::InputBudgetExceeded)
+        );
+        assert_eq!(
+            EngineCatalog::prepare("missing_engine", context),
+            Err(EngineError::UnknownEngine)
+        );
     }
 
     #[test]
     fn operation_preparation_checks_engine_ownership_and_status() {
         let granted = [EngineCapability::ReadDocument];
         let context = EngineContext {
-            document_revision: 1, input_bytes: 4, max_input_bytes: 64,
+            document_revision: 1,
+            input_bytes: 4,
+            max_input_bytes: 64,
             required_capability: EngineCapability::ReadDocument,
             granted_capabilities: &granted,
         };
         assert_eq!(
-            EngineCatalog::prepare_tool("canvas_navigation", "canvas_navigation.pan_view", context),
+            EngineCatalog::prepare_tool(
+                "canvas_navigation",
+                "canvas_navigation.pan_view",
+                context
+            ),
             Err(EngineError::ToolNotImplemented)
         );
         assert_eq!(
-            EngineCatalog::prepare_tool("selection_transformation", "canvas_navigation.pan_view", context),
+            EngineCatalog::prepare_tool(
+                "selection_transformation",
+                "canvas_navigation.pan_view",
+                context
+            ),
             Err(EngineError::WrongEngine)
         );
         assert_eq!(
