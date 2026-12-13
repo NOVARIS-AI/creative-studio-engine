@@ -107,3 +107,13 @@ The remaining **185 operations stay Planned**. This is intentional: the engine d
 This is an integration gateway for typed engine adapters. The operation payload remains an explicit typed input supplied by the caller; editor mutations that affect the authoritative document must continue through the runtime's transactional edit APIs so document history, spatial indexing and revision tracking stay coherent. The first gateway tests cover successful viewport dispatch and stale-revision rejection.
 
 The 23-operation dispatcher is now reachable from StudioRuntime; this does **not** mean all 23 are yet mapped to authoritative runtime-owned document state or exposed through a network API. That is the next integration boundary. The remaining 185 operations remain Planned.
+
+
+## Stage 6 — second executable selection/navigation tranche
+
+The verified dispatcher now includes eight additional operations beyond the first 23:
+- Selection set operations: add to selection, remove from selection, toggle selection, select all and marquee selection.
+- Canvas centering and navigation to a specific object.
+- Selection by geometry type (rectangle, ellipse or polygon).
+
+Each operation has a stable contract, explicit capability gate, typed dispatcher variant and execution tests. The canonical catalogue now reports **31 Implemented / 177 Planned / 0 BackendRequired** out of 208. The catalogue count assertion is updated to match. These operations currently act on explicitly supplied typed editor/view adapters; full authoritative StudioRuntime-owned mutation routing and the public API remain separate integration work.
