@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "image_editing",
     operation_capacity: 18,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "image_pipeline",
-        "image_math",
-        "image_2d",
-    ],
+    foundation_modules: &["image_pipeline", "image_math", "image_2d"],
 };
