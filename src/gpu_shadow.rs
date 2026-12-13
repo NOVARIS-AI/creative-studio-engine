@@ -196,6 +196,14 @@ impl GpuShadowCompositor {
             mapped_at_creation: false,
         });
         let sigma = shadow.blur_radius as f32;
+        let linearize = |channel: f64| {
+            let value = channel.clamp(0.0, 1.0) as f32;
+            if value <= 0.04045 {
+                value / 12.92
+            } else {
+                ((value + 0.055) / 1.055).powf(2.4)
+            }
+        };
         let params = ShadowParams {
             width: source.width,
             height: source.height,
@@ -206,9 +214,9 @@ impl GpuShadowCompositor {
             offset_y: shadow.offset.y as f32,
             padding1: 0.0,
             color: [
-                to_linear(shadow.color.r),
-                to_linear(shadow.color.g),
-                to_linear(shadow.color.b),
+                linearize(shadow.color.r),
+                linearize(shadow.color.g),
+                linearize(shadow.color.b),
                 shadow.color.a as f32,
             ],
         };
