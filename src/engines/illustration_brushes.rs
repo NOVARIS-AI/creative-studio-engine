@@ -18,5 +18,9 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "illustration_brushes",
     operation_capacity: 10,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &["vector_path", "adaptive_stroke", "render_advanced"],
+    foundation_modules: &[
+        "vector_path",
+        "adaptive_stroke",
+        "render_advanced",
+    ],
 };
