@@ -89,3 +89,12 @@ The 18 engine modules now expose concrete, deterministic operations where the re
 - **Integration/interoperability:** plugin manifest validation only; third-party plugin loading/execution remains outside this local foundation.
 
 These are engine-level capabilities, not a declaration that every similarly named operation in the 208 catalogue is live. The 208 tool contracts remain Planned until each individual tool has its own field-level contract, permission mapping, runtime dispatcher and tests. No external AI, plugin, collaboration server or scheduler is simulated.
+
+
+## Stage 4 — first executable tool tranche
+
+The new `src/engines/dispatch.rs` is the permission-aware execution boundary for stable catalogue IDs. It accepts typed Rust payloads, verifies the engine owner and contract status through `EngineCatalog::prepare_tool`, checks the caller's capability grants and input budget, and rejects payload/ID mismatches before dispatch.
+
+**23 of 208 operations are now marked Implemented** and routed to real domain-engine operations: four viewport controls; selection and movement; geometry measurement; pen-path validation/creation; CIEDE2000 colour difference; image crop, resize and convolution; full-raster blend modes; object distribution; layer create/reparent/visibility; document validation and SVG export; version comparison; WCAG contrast and alt-text checks; and plugin-manifest validation.
+
+The remaining **185 operations stay Planned**. This is intentional: the engine dispatcher is not yet the full public StudioRuntime/API integration, and external AI generation, plugin execution, live collaboration transport and scheduled job execution still need their real backends. Each remaining tool will be promoted only after its own typed fields, permission mapping, executor and tests are complete.
