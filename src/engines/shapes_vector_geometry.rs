@@ -151,7 +151,6 @@ mod engine_tests {
             4
         );
     }
-}
     #[test]
     fn shape_constructors_validate_dimensions_and_geometry() {
         let engine = ShapesVectorGeometryEngine;
@@ -170,4 +169,4 @@ mod engine_tests {
             Some([Vec2::ZERO, Vec2::new(1.0, 0.0)])
         );
     }
-
+}
