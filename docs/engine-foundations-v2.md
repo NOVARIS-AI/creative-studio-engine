@@ -38,3 +38,13 @@ All numerical inputs are validated. Solvers expose residuals and convergence rat
 - Animation samples interpolation and clamps outside the keyframe interval.
 - Text layout wraps pre-shaped glyphs and computes aligned positions.
 - Layer hierarchy checks inherited state and prevents ancestor cycles.
+
+## Additional engines added in the follow-up batch
+
+| Module | Delivered capability | Remaining boundary |
+|---|---|---|
+| `resource_store` | Typed in-memory resource records, byte-budget enforcement, revision-checked replacement and removal | Disk persistence, content hashing, codecs and garbage collection |
+| `svg_export` | Deterministic SVG export for document rectangles, ellipses and polygons, including affine transforms, opacity and XML escaping | SVG import, gradients, strokes, filters, embedded raster resources and PDF |
+| `document_history` | Immutable document snapshots, redo-branch truncation and structural version diffs | Durable storage, merge semantics and multi-user collaboration |
+
+The AI layer remains an adapter boundary rather than a built-in model: actual image generation, segmentation, inpainting and design reasoning require selected inference providers/models and explicit resource/permission handling.
