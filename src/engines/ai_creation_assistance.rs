@@ -33,19 +33,36 @@ pub struct AiGenerationResult {
     pub content: String,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AiRequestError { EmptyTask, EmptyPrompt, PromptTooLarge, InvalidOutputLimit, InvalidProviderResult }
+pub enum AiRequestError {
+    EmptyTask,
+    EmptyPrompt,
+    PromptTooLarge,
+    InvalidOutputLimit,
+    InvalidProviderResult,
+}
 
 impl AiCreationAssistanceEngine {
     /// Validate a provider-neutral request before handing it to an external model adapter.
     pub fn validate_request(&self, request: &AiGenerationRequest) -> Result<(), AiRequestError> {
-        if request.task.trim().is_empty() { return Err(AiRequestError::EmptyTask); }
-        if request.prompt.trim().is_empty() { return Err(AiRequestError::EmptyPrompt); }
-        if request.prompt.len() > 32_768 || request.task.len() > 128 { return Err(AiRequestError::PromptTooLarge); }
-        if !(1..=8_192).contains(&request.max_output_tokens) { return Err(AiRequestError::InvalidOutputLimit); }
+        if request.task.trim().is_empty() {
+            return Err(AiRequestError::EmptyTask);
+        }
+        if request.prompt.trim().is_empty() {
+            return Err(AiRequestError::EmptyPrompt);
+        }
+        if request.prompt.len() > 32_768 || request.task.len() > 128 {
+            return Err(AiRequestError::PromptTooLarge);
+        }
+        if !(1..=8_192).contains(&request.max_output_tokens) {
+            return Err(AiRequestError::InvalidOutputLimit);
+        }
         Ok(())
     }
     pub fn validate_result(&self, result: &AiGenerationResult) -> Result<(), AiRequestError> {
-        if result.provider_id.trim().is_empty() || result.content.trim().is_empty() || result.content.len() > 2_000_000 {
+        if result.provider_id.trim().is_empty()
+            || result.content.trim().is_empty()
+            || result.content.len() > 2_000_000
+        {
             return Err(AiRequestError::InvalidProviderResult);
         }
         Ok(())
