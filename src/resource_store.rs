@@ -164,7 +164,7 @@ mod tests {
             Err(ResourceError::RevisionConflict)
         );
         assert_eq!(
-            store.replace(id, 1, vec![4, 5, 6, 7]),
+            store.replace(id, 1, vec![4, 5, 6, 7, 8, 9]),
             Err(ResourceError::CapacityExceeded)
         );
         assert_eq!(store.total_bytes(), 3);
