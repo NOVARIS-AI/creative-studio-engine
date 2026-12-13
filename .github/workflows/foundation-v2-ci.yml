@@ -1,0 +1,26 @@
+name: Foundation Engines v2 CI
+
+on:
+  push:
+    branches: [feature/foundation-engines-v2]
+  pull_request:
+    branches: [feature/advanced-mathematical-core]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Format, test and lint foundation engines
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run all tests and features
+        run: cargo test --all-targets --all-features
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
