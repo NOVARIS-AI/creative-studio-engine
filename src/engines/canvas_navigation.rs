@@ -31,7 +31,7 @@ impl CanvasNavigationEngine {
         if !delta.is_finite() || !view.pan.is_finite() || !view.zoom.is_finite() || view.zoom <= 0.0 {
             return false;
         }
-        view.pan += delta;
+        view.pan = view.pan + delta;
         true
     }
 
