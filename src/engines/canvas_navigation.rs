@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "canvas_navigation",
     operation_capacity: 10,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "interaction::CanvasView",
-        "interaction::CanvasInteraction",
-        "snapping",
-    ],
+    foundation_modules: &["interaction::CanvasView", "interaction::CanvasInteraction", "snapping"],
 };
