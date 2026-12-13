@@ -95,6 +95,12 @@ pub enum EngineOperation<'a> {
         viewport: Rect,
         padding: f64,
     },
+    FitSelection {
+        view: &'a mut CanvasView,
+        editor: &'a EditorState,
+        viewport: Rect,
+        padding: f64,
+    },
     SelectObjects {
         editor: &'a mut EditorState,
         ids: &'a [ObjectId],
@@ -276,6 +282,15 @@ pub fn execute(
             },
         ) => {
             if !CanvasNavigationEngine.center_bounds(view, bounds, viewport) {
+                return Err(DispatchError::InvalidInput);
+            }
+            EngineOperationOutput::Viewport(*view)
+        }
+        (
+            "canvas_navigation.fit_selection",
+            EngineOperation::FitSelection { view, editor, viewport, padding },
+        ) => {
+            if !CanvasNavigationEngine.fit_selection(view, editor, viewport, padding) {
                 return Err(DispatchError::InvalidInput);
             }
             EngineOperationOutput::Viewport(*view)
@@ -867,5 +882,4 @@ mod tests {
             matches!(star, EngineOperationOutput::Geometry(Geometry::Polygon(points)) if points.len() == 10)
         );
     }
-
 }
