@@ -41,8 +41,8 @@ pub mod spatial;
 pub mod spatial_index;
 pub mod svg_export;
 pub mod text_layout;
-pub mod tool_registry;
 pub mod tool_execution;
+pub mod tool_registry;
 pub mod typography_math;
 pub mod vector_path;
 #[cfg(feature = "wgpu-backend")]
