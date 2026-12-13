@@ -104,14 +104,32 @@ mod engine_tests {
     #[test]
     fn workflow_engine_orders_dependencies_and_rejects_cycles() {
         let nodes = vec![
-            WorkflowNode { id: "export".into(), depends_on: vec!["render".into()] },
-            WorkflowNode { id: "render".into(), depends_on: vec![] },
+            WorkflowNode {
+                id: "export".into(),
+                depends_on: vec!["render".into()],
+            },
+            WorkflowNode {
+                id: "render".into(),
+                depends_on: vec![],
+            },
         ];
-        assert_eq!(AutomationWorkflowsEngine.execution_order(&nodes).unwrap(), vec!["render", "export"]);
+        assert_eq!(
+            AutomationWorkflowsEngine.execution_order(&nodes).unwrap(),
+            vec!["render", "export"]
+        );
         let cycle = vec![
-            WorkflowNode { id: "a".into(), depends_on: vec!["b".into()] },
-            WorkflowNode { id: "b".into(), depends_on: vec!["a".into()] },
+            WorkflowNode {
+                id: "a".into(),
+                depends_on: vec!["b".into()],
+            },
+            WorkflowNode {
+                id: "b".into(),
+                depends_on: vec!["a".into()],
+            },
         ];
-        assert_eq!(AutomationWorkflowsEngine.execution_order(&cycle), Err(WorkflowError::Cycle));
+        assert_eq!(
+            AutomationWorkflowsEngine.execution_order(&cycle),
+            Err(WorkflowError::Cycle)
+        );
     }
 }
