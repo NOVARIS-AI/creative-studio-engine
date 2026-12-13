@@ -18,5 +18,11 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "effects_compositing",
     operation_capacity: 14,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &["render", "render_advanced", "gpu_compute", "gpu_blend", "gpu_shadow"],
+    foundation_modules: &[
+        "render",
+        "render_advanced",
+        "gpu_compute",
+        "gpu_blend",
+        "gpu_shadow",
+    ],
 };
