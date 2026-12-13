@@ -75,8 +75,22 @@ mod engine_tests {
         document.objects.push(object);
         let mut editor = crate::editor::EditorState::new(document);
         let engine = SelectionTransformationEngine;
-        assert_eq!(engine.select_existing(&mut editor, &[ObjectId(1), ObjectId(99)]), vec![ObjectId(1)]);
-        engine.transform_selection(&mut editor, Mat3::translation(5.0, 3.0)).unwrap();
-        assert_eq!(editor.document.get(ObjectId(1)).unwrap().world_bounds().unwrap().min, Vec2::new(5.0, 3.0));
+        assert_eq!(
+            engine.select_existing(&mut editor, &[ObjectId(1), ObjectId(99)]),
+            vec![ObjectId(1)]
+        );
+        engine
+            .transform_selection(&mut editor, Mat3::translation(5.0, 3.0))
+            .unwrap();
+        assert_eq!(
+            editor
+                .document
+                .get(ObjectId(1))
+                .unwrap()
+                .world_bounds()
+                .unwrap()
+                .min,
+            Vec2::new(5.0, 3.0)
+        );
     }
 }
