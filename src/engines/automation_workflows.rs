@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "automation_workflows",
     operation_capacity: 8,
     maturity: EngineMaturity::ExternalBackendRequired,
-    foundation_modules: &[
-        "runtime",
-        "tool_execution",
-        "document_history",
-    ],
+    foundation_modules: &["runtime", "tool_execution", "document_history"],
 };
