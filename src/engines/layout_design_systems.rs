@@ -18,5 +18,9 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "layout_design_systems",
     operation_capacity: 14,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &["layout_solver", "optimisation", "snapping"],
+    foundation_modules: &[
+        "layout_solver",
+        "optimisation",
+        "snapping",
+    ],
 };
