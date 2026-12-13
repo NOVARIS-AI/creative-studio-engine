@@ -266,7 +266,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::GeometryCommand,
         output: PayloadSchema::GeometryResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.create_ellipse",
@@ -275,7 +275,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::GeometryCommand,
         output: PayloadSchema::GeometryResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.create_polygon",
@@ -284,7 +284,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::GeometryCommand,
         output: PayloadSchema::GeometryResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.create_star",
@@ -293,7 +293,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::GeometryCommand,
         output: PayloadSchema::GeometryResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.create_line",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 33, 0));
+        assert_eq!(contract_counts(), (208, 37, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
