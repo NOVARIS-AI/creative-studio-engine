@@ -105,11 +105,13 @@ mod engine_tests {
         assert!(IllustrationBrushesEngine.hit_test_stroke(
             Vec2::new(2.0, 1.5),
             &[Vec2::ZERO, Vec2::new(4.0, 0.0)],
-            false,
-            4.0,
-            crate::render_advanced::StrokeCap::Round,
-            crate::render_advanced::StrokeJoin::Round,
-            4.0
+            StrokeHitTestOptions {
+                closed: false,
+                width: 4.0,
+                cap: crate::render_advanced::StrokeCap::Round,
+                join: crate::render_advanced::StrokeJoin::Round,
+                miter_limit: 4.0,
+            },
         ));
     }
 }
