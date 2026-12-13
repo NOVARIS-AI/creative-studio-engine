@@ -999,6 +999,40 @@ mod tests {
         );
     }
     #[test]
+    fn dispatches_image_rotation_and_flip() {
+        let image = RgbaImage::new(2, 1, vec![255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+        let granted = [EngineCapability::WriteResources];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 8,
+            max_input_bytes: 64,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &granted,
+        };
+        let rotated = execute(
+            "image_editing",
+            "image_editing.rotate_image",
+            EngineOperation::RotateImage {
+                image: &image,
+                clockwise_quarter_turns: 1,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(matches!(rotated, EngineOperationOutput::Raster(ref output) if output.width == 1 && output.height == 2));
+        let flipped = execute(
+            "image_editing",
+            "image_editing.flip_image",
+            EngineOperation::FlipImage {
+                image: &image,
+                horizontal: true,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(matches!(flipped, EngineOperationOutput::Raster(ref output) if output.pixel(0, 0) == Some([0, 255, 0, 255])));
+    }
+    #[test]
     fn dispatches_fit_selection_into_viewport() {
         use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
         let shape = Rect::from_origin_size(Vec2::new(10.0, 20.0), Vec2::new(40.0, 20.0)).unwrap();
