@@ -248,7 +248,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.flip_selection",
@@ -257,7 +257,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "shapes_vector_geometry.create_rectangle",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 31, 0));
+        assert_eq!(contract_counts(), (208, 33, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
