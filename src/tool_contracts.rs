@@ -1985,10 +1985,13 @@ mod tests {
     }
 
     #[test]
-    fn lookup_rejects_unknown_ids_and_planned_contracts_are_not_live() {
+    fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert!(TOOL_CONTRACTS
-            .iter()
-            .all(|item| item.status == ContractStatus::Planned));
+        assert_eq!(contract_counts(), (208, 23, 0));
+        assert_eq!(
+            find_contract("canvas_navigation.pan_view").unwrap().status,
+            ContractStatus::Implemented
+        );
+        assert!(TOOL_CONTRACTS.iter().any(|item| item.status == ContractStatus::Planned));
     }
 }
