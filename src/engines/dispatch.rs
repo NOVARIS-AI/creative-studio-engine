@@ -176,7 +176,6 @@ pub enum EngineOperationOutput {
     ValidatedPath(VectorPath),
     ColourDifference(f64),
     Raster(RgbaImage),
-    BlendedPixel(Rgba),
     LayoutPositions(Vec<f64>),
     LayerCreated(LayerId),
     LayerState((bool, bool, f64)),
