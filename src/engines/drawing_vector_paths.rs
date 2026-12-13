@@ -41,11 +41,22 @@ impl DrawingVectorPathsEngine {
 #[cfg(test)]
 mod engine_tests {
     use super::*;
-    use crate::{math::Vec2, vector_path::{PathCommand, VectorPath}};
+    use crate::{
+        math::Vec2,
+        vector_path::{PathCommand, VectorPath},
+    };
     #[test]
     fn path_engine_validates_and_flattens_curves() {
-        let path = VectorPath { commands: vec![PathCommand::MoveTo(Vec2::ZERO), PathCommand::LineTo(Vec2::new(4.0, 0.0))] };
+        let path = VectorPath {
+            commands: vec![
+                PathCommand::MoveTo(Vec2::ZERO),
+                PathCommand::LineTo(Vec2::new(4.0, 0.0)),
+            ],
+        };
         assert!(DrawingVectorPathsEngine.validate(&path).is_ok());
-        assert_eq!(DrawingVectorPathsEngine.flatten(&path, 0.1, 8).unwrap()[0].len(), 2);
+        assert_eq!(
+            DrawingVectorPathsEngine.flatten(&path, 0.1, 8).unwrap()[0].len(),
+            2
+        );
     }
 }
