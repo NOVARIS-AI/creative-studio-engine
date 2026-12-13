@@ -18,9 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "documents_publishing",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &[
-        "document_history",
-        "svg_export",
-        "runtime",
-    ],
+    foundation_modules: &["document_history", "svg_export", "runtime"],
 };
