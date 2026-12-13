@@ -811,32 +811,61 @@ mod tests {
         let rectangle = execute(
             "shapes_vector_geometry",
             "shapes_vector_geometry.create_rectangle",
-            EngineOperation::CreateRectangle { origin: Vec2::ZERO, size: Vec2::new(20.0, 10.0) },
+            EngineOperation::CreateRectangle {
+                origin: Vec2::ZERO,
+                size: Vec2::new(20.0, 10.0),
+            },
             context,
-        ).unwrap();
-        assert!(matches!(rectangle, EngineOperationOutput::Geometry(Geometry::Rectangle(_))));
+        )
+        .unwrap();
+        assert!(matches!(
+            rectangle,
+            EngineOperationOutput::Geometry(Geometry::Rectangle(_))
+        ));
         let ellipse = execute(
             "shapes_vector_geometry",
             "shapes_vector_geometry.create_ellipse",
-            EngineOperation::CreateEllipse { origin: Vec2::ZERO, size: Vec2::new(20.0, 10.0) },
+            EngineOperation::CreateEllipse {
+                origin: Vec2::ZERO,
+                size: Vec2::new(20.0, 10.0),
+            },
             context,
-        ).unwrap();
-        assert!(matches!(ellipse, EngineOperationOutput::Geometry(Geometry::Ellipse(_))));
+        )
+        .unwrap();
+        assert!(matches!(
+            ellipse,
+            EngineOperationOutput::Geometry(Geometry::Ellipse(_))
+        ));
         let polygon_points = [Vec2::ZERO, Vec2::new(10.0, 0.0), Vec2::new(5.0, 8.0)];
         let polygon = execute(
             "shapes_vector_geometry",
             "shapes_vector_geometry.create_polygon",
-            EngineOperation::CreatePolygon { points: &polygon_points },
+            EngineOperation::CreatePolygon {
+                points: &polygon_points,
+            },
             context,
-        ).unwrap();
-        assert!(matches!(polygon, EngineOperationOutput::Geometry(Geometry::Polygon(_))));
+        )
+        .unwrap();
+        assert!(matches!(
+            polygon,
+            EngineOperationOutput::Geometry(Geometry::Polygon(_))
+        ));
         let star = execute(
             "shapes_vector_geometry",
             "shapes_vector_geometry.create_star",
-            EngineOperation::CreateStar { centre: Vec2::ZERO, outer_radius: 10.0, inner_radius: 4.0, points: 5, rotation: 0.0 },
+            EngineOperation::CreateStar {
+                centre: Vec2::ZERO,
+                outer_radius: 10.0,
+                inner_radius: 4.0,
+                points: 5,
+                rotation: 0.0,
+            },
             context,
-        ).unwrap();
-        assert!(matches!(star, EngineOperationOutput::Geometry(Geometry::Polygon(points)) if points.len() == 10));
+        )
+        .unwrap();
+        assert!(
+            matches!(star, EngineOperationOutput::Geometry(Geometry::Polygon(points)) if points.len() == 10)
+        );
     }
 
 }
