@@ -30,6 +30,30 @@ pub enum EngineMaturity {
     FoundationPartial,
     /// A real external model/service/backend must be connected before execution.
     ExternalBackendRequired,
+    #[test]
+    fn operation_preparation_checks_engine_ownership_and_status() {
+        let granted = [EngineCapability::ReadDocument];
+        let context = EngineContext {
+            document_revision: 1,
+            input_bytes: 4,
+            max_input_bytes: 64,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        assert_eq!(
+            EngineCatalog::prepare_tool("canvas_navigation", "canvas_navigation.pan_view", context),
+            Err(EngineError::ToolNotImplemented)
+        );
+        assert_eq!(
+            EngineCatalog::prepare_tool("selection_transformation", "canvas_navigation.pan_view", context),
+            Err(EngineError::WrongEngine)
+        );
+        assert_eq!(
+            EngineCatalog::prepare_tool("canvas_navigation", "missing.tool", context),
+            Err(EngineError::UnknownTool)
+        );
+    }
+
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +68,16 @@ pub struct EngineDescriptor {
 
 pub trait DomainEngine {
     fn descriptor(&self) -> &'static EngineDescriptor;
+
+    /// Validate and prepare an operation owned by this engine. Preparation is
+    /// separate from execution: planned contracts cannot run.
+    fn prepare_tool(
+        &self,
+        tool_id: &str,
+        context: EngineContext<'_>,
+    ) -> Result<PreparedEngineCall, EngineError> {
+        EngineCatalog::prepare_tool(self.descriptor().id, tool_id, context)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,12 +94,12 @@ pub enum EngineCapability {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EngineContext {
+pub struct EngineContext<'a> {
     pub document_revision: u64,
     pub input_bytes: usize,
     pub max_input_bytes: usize,
     pub required_capability: EngineCapability,
-    pub granted_capabilities: &'static [EngineCapability],
+    pub granted_capabilities: &'a [EngineCapability],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +107,9 @@ pub enum EngineError {
     UnknownEngine,
     MissingCapability,
     InputBudgetExceeded,
+    UnknownTool,
+    WrongEngine,
+    ToolNotImplemented,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,6 +117,7 @@ pub struct PreparedEngineCall {
     pub engine_id: &'static str,
     pub document_revision: u64,
     pub input_bytes: usize,
+    pub tool_id: Option<&'static str>,
 }
 
 /// Immutable engine catalogue. Tools are intentionally not assigned here yet.
@@ -120,6 +158,35 @@ impl EngineCatalog {
             .sum()
     }
 
+    /// Prepare a canonical operation contract for exactly one owning engine.
+    /// Ownership, status, capability and input budget are checked before execution.
+    pub fn prepare_tool(
+        engine_id: &str,
+        tool_id: &str,
+        context: EngineContext<'_>,
+    ) -> Result<PreparedEngineCall, EngineError> {
+        let engine = Self::find(engine_id).ok_or(EngineError::UnknownEngine)?;
+        let contract = crate::tool_contracts::find_contract(tool_id)
+            .ok_or(EngineError::UnknownTool)?;
+        if contract.engine_id != engine.id {
+            return Err(EngineError::WrongEngine);
+        }
+        if contract.status != crate::tool_contracts::ContractStatus::Implemented {
+            return Err(EngineError::ToolNotImplemented);
+        }
+        if contract.required_capability != context.required_capability {
+            return Err(EngineError::MissingCapability);
+        }
+        let mut prepared = Self::prepare(engine_id, context)?;
+        prepared.tool_id = Some(contract.id);
+        Ok(prepared)
+    }
+
+    /// Return the canonical contracts owned by a domain engine.
+    pub fn contracts(engine_id: &str) -> impl Iterator<Item = &'static crate::tool_contracts::ToolContract> + '_ {
+        crate::tool_contracts::contracts_for_engine(engine_id)
+    }
+
     pub fn prepare(
         engine_id: &str,
         context: EngineContext,
@@ -138,6 +205,7 @@ impl EngineCatalog {
             engine_id: engine.id,
             document_revision: context.document_revision,
             input_bytes: context.input_bytes,
+            tool_id: None,
         })
     }
 }
@@ -180,6 +248,7 @@ mod tests {
         let prepared = EngineCatalog::prepare("canvas_navigation", context).unwrap();
         assert_eq!(prepared.document_revision, 7);
         assert_eq!(prepared.engine_id, "canvas_navigation");
+        assert_eq!(prepared.tool_id, None);
 
         let denied = EngineContext {
             required_capability: EngineCapability::WriteDocument,
