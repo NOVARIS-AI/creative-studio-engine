@@ -147,3 +147,12 @@ Two more selection operations now have validated typed dispatch:
 - `selection_transformation.resize_selection` scales the selected group around its aggregate centre to the requested positive width and height, rejecting non-finite or degenerate inputs.
 
 Both operations require write capability and have dispatcher-level tests. Catalogue status: **40 Implemented / 168 Planned / 0 BackendRequired**.
+
+
+## Stage 11 — raster rotation and flipping
+
+Two image-editing operations now have complete typed execution paths:
+- `image_editing.rotate_image` rotates an RGBA raster by zero to three clockwise quarter-turns, swaps dimensions for odd quarter-turn counts, and preserves exact pixel bytes.
+- `image_editing.flip_image` mirrors a raster horizontally or vertically without resampling.
+
+Both operations require resource-write capability, reject mismatched operation payloads through the dispatcher, and have pixel-level engine tests plus permission-gated dispatcher tests. Catalogue status: **42 Implemented / 166 Planned / 0 BackendRequired**.
