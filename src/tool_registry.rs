@@ -699,7 +699,9 @@ pub fn find_tool(id: &str) -> Option<&'static ToolDefinition> {
 
 /// Iterate over tools in a category, preserving registry order.
 pub fn tools_in_category(category: &str) -> impl Iterator<Item = &'static ToolDefinition> {
-    TOOL_REGISTRY.iter().filter(move |tool| tool.category == category)
+    TOOL_REGISTRY
+        .iter()
+        .filter(move |tool| tool.category == category)
 }
 
 /// Iterate over operations that are currently implemented.
@@ -741,7 +743,10 @@ mod tests {
 
     #[test]
     fn category_filter_and_lookup_are_stable() {
-        assert_eq!(find_tool("effect.gpu_shadow").unwrap().name, "GPU drop shadow");
+        assert_eq!(
+            find_tool("effect.gpu_shadow").unwrap().name,
+            "GPU drop shadow"
+        );
         assert_eq!(tools_in_category("effects").count(), 10);
         assert!(find_tool("not.a.real.tool").is_none());
     }
