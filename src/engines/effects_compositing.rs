@@ -78,7 +78,6 @@ impl EffectsCompositingEngine {
         }
         crate::image_pipeline::RgbaImage::new(source.width, source.height, pixels)
     }
-
 }
 
 #[cfg(test)]
@@ -106,5 +105,14 @@ mod engine_tests {
         assert!(EffectsCompositingEngine
             .blend_pixel(invalid, bg, crate::render_advanced::BlendMode::Normal)
             .is_none());
+        let source = crate::image_pipeline::RgbaImage::new(1, 1, vec![255, 0, 0, 255]).unwrap();
+        let destination = crate::image_pipeline::RgbaImage::new(1, 1, vec![0, 0, 255, 255]).unwrap();
+        assert_eq!(
+            EffectsCompositingEngine
+                .blend_images(&source, &destination, crate::render_advanced::BlendMode::Multiply)
+                .unwrap()
+                .pixels,
+            vec![0, 0, 0, 255]
+        );
     }
 }
