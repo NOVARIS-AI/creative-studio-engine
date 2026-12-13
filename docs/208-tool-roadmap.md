@@ -138,3 +138,12 @@ Catalogue status after this tranche: **37 Implemented / 171 Planned / 0 BackendR
 ## Stage 9 — selection-aware viewport fitting
 
 `canvas_navigation.fit_selection` now resolves the editor's current selection bounds and fits those bounds into the requested viewport using the same finite-input and padding validation as Fit Canvas. The operation has a typed dispatcher variant, remains read-only at the capability boundary, and rejects empty selections or invalid viewport geometry. Catalogue status: **38 Implemented / 170 Planned / 0 BackendRequired**. The next planned tranche remains subject to real typed dispatch and tests; no batch status promotion is used.
+
+
+## Stage 10 — lasso selection and selection resizing
+
+Two more selection operations now have validated typed dispatch:
+- `selection_transformation.lasso_select` selects objects whose world-bounds centres fall inside a finite, non-degenerate lasso polygon. The centre-based hit rule is explicit and deterministic.
+- `selection_transformation.resize_selection` scales the selected group around its aggregate centre to the requested positive width and height, rejecting non-finite or degenerate inputs.
+
+Both operations require write capability and have dispatcher-level tests. Catalogue status: **40 Implemented / 168 Planned / 0 BackendRequired**.
