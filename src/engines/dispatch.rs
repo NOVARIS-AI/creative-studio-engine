@@ -259,7 +259,11 @@ pub fn execute(
         }
         (
             "canvas_navigation.center_canvas",
-            EngineOperation::CenterCanvas { view, bounds, viewport },
+            EngineOperation::CenterCanvas {
+                view,
+                bounds,
+                viewport,
+            },
         ) => {
             if !CanvasNavigationEngine.center_bounds(view, bounds, viewport) {
                 return Err(DispatchError::InvalidInput);
@@ -268,7 +272,11 @@ pub fn execute(
         }
         (
             "canvas_navigation.navigate_to_object",
-            EngineOperation::NavigateToObject { view, object, viewport },
+            EngineOperation::NavigateToObject {
+                view,
+                object,
+                viewport,
+            },
         ) => {
             if !CanvasNavigationEngine.navigate_to_object(view, object, viewport) {
                 return Err(DispatchError::InvalidInput);
@@ -602,13 +610,18 @@ mod tests {
         execute(
             "canvas_navigation",
             "canvas_navigation.center_canvas",
-            EngineOperation::CenterCanvas { view: &mut view, bounds, viewport },
+            EngineOperation::CenterCanvas {
+                view: &mut view,
+                bounds,
+                viewport,
+            },
             read_context,
         )
         .unwrap();
         assert_eq!(view.pan, Vec2::new(60.0, 30.0));
 
-        let object = GraphicObject::new(ObjectId(7), "target", Geometry::Rectangle(bounds)).unwrap();
+        let object =
+            GraphicObject::new(ObjectId(7), "target", Geometry::Rectangle(bounds)).unwrap();
         execute(
             "canvas_navigation",
             "canvas_navigation.navigate_to_object",
@@ -624,19 +637,11 @@ mod tests {
 
         let mut document = Document::new(100, 100).unwrap();
         document.objects.push(
-            GraphicObject::new(
-                ObjectId(1),
-                "rectangle",
-                Geometry::Rectangle(bounds),
-            ).unwrap(),
+            GraphicObject::new(ObjectId(1), "rectangle", Geometry::Rectangle(bounds)).unwrap(),
         );
-        document.objects.push(
-            GraphicObject::new(
-                ObjectId(2),
-                "ellipse",
-                Geometry::Ellipse(bounds),
-            ).unwrap(),
-        );
+        document
+            .objects
+            .push(GraphicObject::new(ObjectId(2), "ellipse", Geometry::Ellipse(bounds)).unwrap());
         let mut editor = EditorState::new(document);
         let write = [EngineCapability::WriteDocument];
         let write_context = EngineContext {
