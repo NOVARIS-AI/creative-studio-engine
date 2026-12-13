@@ -1019,7 +1019,9 @@ mod tests {
             context,
         )
         .unwrap();
-        assert!(matches!(rotated, EngineOperationOutput::Raster(ref output) if output.width == 1 && output.height == 2));
+        assert!(
+            matches!(rotated, EngineOperationOutput::Raster(ref output) if output.width == 1 && output.height == 2)
+        );
         let flipped = execute(
             "image_editing",
             "image_editing.flip_image",
@@ -1030,7 +1032,9 @@ mod tests {
             context,
         )
         .unwrap();
-        assert!(matches!(flipped, EngineOperationOutput::Raster(ref output) if output.pixel(0, 0) == Some([0, 255, 0, 255])));
+        assert!(
+            matches!(flipped, EngineOperationOutput::Raster(ref output) if output.pixel(0, 0) == Some([0, 255, 0, 255]))
+        );
     }
     #[test]
     fn dispatches_fit_selection_into_viewport() {
