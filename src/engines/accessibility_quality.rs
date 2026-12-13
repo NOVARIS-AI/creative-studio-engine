@@ -18,5 +18,9 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "accessibility_quality",
     operation_capacity: 8,
     maturity: EngineMaturity::FoundationPartial,
-    foundation_modules: &["geometry_robust", "colour_difference", "document_history"],
+    foundation_modules: &[
+        "geometry_robust",
+        "colour_difference",
+        "document_history",
+    ],
 };
