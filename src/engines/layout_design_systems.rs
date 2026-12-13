@@ -26,7 +26,7 @@ impl LayoutDesignSystemsEngine {
         crate::layout_solver::solve_constraints(initial, constraints, max_iterations, tolerance)
     }
     pub fn distribute(&self, items: &[crate::optimisation::LayoutItem], start: f64, end: f64) -> Option<Vec<f64>> {
-        crate::optimisation::distribute(items, start, end)
+        crate::optimisation::distribute_evenly(items, start, end)
     }
 }
 
