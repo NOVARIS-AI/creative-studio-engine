@@ -1,0 +1,30 @@
+# Foundation Engines v2
+
+This milestone adds reusable, tested primitives; it does not claim all 210 tools or all platform integrations are complete.
+
+| Module | Delivered capability | Remaining boundary |
+|---|---|---|
+| vector_path | Validated move/line/cubic/close paths and adaptive Bézier flattening | Boolean path ops, offsets, fill tessellation |
+| spatial_index | Immutable packed BVH with point and rectangle queries | Incremental updates and editor hit-test integration |
+| image_pipeline | RGBA storage, crop, linear-light premultiplied resize, convolution, Sobel magnitude | Codecs, ICC transforms, denoising, AI segmentation |
+| layout_solver | Weighted projection for linear equalities and inequalities with residual reporting | General LP/QP, priorities and conflict explanations |
+| animation | Scalar keyframe tracks with deterministic easing | Multi-track clips, timeline UI and rendering |
+| text_layout | Wrapping and positioning of pre-shaped glyph runs | Font parsing, shaping, bidi and hyphenation |
+| document_tree | Nested layer hierarchy, cycle-safe reparenting and inherited visibility/lock/opacity | Persistence, resource graph and collaboration |
+
+## Additional work required
+
+1. Robust polygon Boolean operations with holes and filtered predicates.
+2. Incremental spatial-index updates and document/editor integration.
+3. Image codecs, mipmaps, Lanczos, denoising, ICC/OCIO colour management and GPU filters.
+4. General constraint graph solving, responsive layout policies and conflict diagnostics.
+5. Font loading, Unicode shaping, bidi, hyphenation and paragraph composition.
+6. Document resource ownership, serialization, schema migration, autosave and recovery.
+7. GPU scene residency, batching, per-object effect integration and broader CPU/GPU conformance.
+8. Multi-track animation, clip editing and deterministic video export.
+9. SVG/PDF import/export and print preflight.
+10. AI inference adapters and a permissioned executable tool runtime.
+11. Collaboration protocol, presence and conflict recovery.
+12. Web, Android and desktop canvas/input integration and accessibility.
+
+All numerical inputs are validated. Solvers expose residuals and convergence rather than claiming success for unsatisfied constraints. GPU output must remain checked against the CPU reference renderer.
