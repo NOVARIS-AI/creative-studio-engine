@@ -18,8 +18,5 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     roadmap_category: "layers_components",
     operation_capacity: 12,
     maturity: EngineMaturity::FoundationAvailable,
-    foundation_modules: &[
-        "document_tree",
-        "resource_store",
-    ],
+    foundation_modules: &["document_tree", "resource_store"],
 };
