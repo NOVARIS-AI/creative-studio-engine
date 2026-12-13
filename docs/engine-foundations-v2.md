@@ -28,3 +28,13 @@ This milestone adds reusable, tested primitives; it does not claim all 210 tools
 12. Web, Android and desktop canvas/input integration and accessibility.
 
 All numerical inputs are validated. Solvers expose residuals and convergence rather than claiming success for unsatisfied constraints. GPU output must remain checked against the CPU reference renderer.
+
+## Initial test coverage
+
+- Adaptive path flattening preserves endpoints and rejects invalid command ordering.
+- BVH queries filter candidates for point and rectangle intersections.
+- RGBA crop/resize preserves dimensions and constant opaque colour; Sobel emits one magnitude per pixel.
+- Constraint solving reports convergence and rejects invalid dimensions.
+- Animation samples interpolation and clamps outside the keyframe interval.
+- Text layout wraps pre-shaped glyphs and computes aligned positions.
+- Layer hierarchy checks inherited state and prevents ancestor cycles.
