@@ -47,6 +47,38 @@ impl EffectsCompositingEngine {
     pub fn validate_stroke(&self, stroke: crate::render_advanced::StrokeStyle) -> bool {
         stroke.validate()
     }
+    pub fn blend_images(
+        &self,
+        source: &crate::image_pipeline::RgbaImage,
+        destination: &crate::image_pipeline::RgbaImage,
+        mode: crate::render_advanced::BlendMode,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        if source.width != destination.width || source.height != destination.height {
+            return None;
+        }
+        let mut pixels = Vec::with_capacity(source.pixels.len());
+        for (foreground, background) in source
+            .pixels
+            .chunks_exact(4)
+            .zip(destination.pixels.chunks_exact(4))
+        {
+            let to_rgba = |pixel: &[u8]| crate::colour::Rgba {
+                r: pixel[0] as f64 / 255.0,
+                g: pixel[1] as f64 / 255.0,
+                b: pixel[2] as f64 / 255.0,
+                a: pixel[3] as f64 / 255.0,
+            };
+            let blended = self.blend_pixel(to_rgba(foreground), to_rgba(background), mode)?;
+            pixels.extend([
+                (blended.r * 255.0).round() as u8,
+                (blended.g * 255.0).round() as u8,
+                (blended.b * 255.0).round() as u8,
+                (blended.a * 255.0).round() as u8,
+            ]);
+        }
+        crate::image_pipeline::RgbaImage::new(source.width, source.height, pixels)
+    }
+
 }
 
 #[cfg(test)]
