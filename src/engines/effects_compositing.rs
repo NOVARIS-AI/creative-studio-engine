@@ -28,12 +28,25 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl EffectsCompositingEngine {
-    pub fn blend_pixel(&self, source: crate::colour::Rgba, destination: crate::colour::Rgba, mode: crate::render_advanced::BlendMode) -> Option<crate::colour::Rgba> {
-        if !crate::render_advanced::valid_color(source) || !crate::render_advanced::valid_color(destination) { return None; }
+    pub fn blend_pixel(
+        &self,
+        source: crate::colour::Rgba,
+        destination: crate::colour::Rgba,
+        mode: crate::render_advanced::BlendMode,
+    ) -> Option<crate::colour::Rgba> {
+        if !crate::render_advanced::valid_color(source)
+            || !crate::render_advanced::valid_color(destination)
+        {
+            return None;
+        }
         Some(crate::render_advanced::blend(source, destination, mode))
     }
-    pub fn validate_shadow(&self, shadow: crate::render_advanced::ShadowStyle) -> bool { shadow.validate() }
-    pub fn validate_stroke(&self, stroke: crate::render_advanced::StrokeStyle) -> bool { stroke.validate() }
+    pub fn validate_shadow(&self, shadow: crate::render_advanced::ShadowStyle) -> bool {
+        shadow.validate()
+    }
+    pub fn validate_stroke(&self, stroke: crate::render_advanced::StrokeStyle) -> bool {
+        stroke.validate()
+    }
 }
 
 #[cfg(test)]
