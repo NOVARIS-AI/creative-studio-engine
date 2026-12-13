@@ -29,17 +29,44 @@ pub struct PluginManifest {
     pub requested_permissions: Vec<String>,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ManifestError { EmptyId, InvalidVersion, NoOperations, InvalidOperation, TooManyOperations, InvalidPermission }
+pub enum ManifestError {
+    EmptyId,
+    InvalidVersion,
+    NoOperations,
+    InvalidOperation,
+    TooManyOperations,
+    InvalidPermission,
+}
 
 impl IntegrationInteroperabilityEngine {
     /// Validate metadata only; this does not load or execute third-party code.
     pub fn validate_manifest(&self, manifest: &PluginManifest) -> Result<(), ManifestError> {
-        if manifest.id.trim().is_empty() || manifest.id.len() > 128 { return Err(ManifestError::EmptyId); }
-        if manifest.version.trim().is_empty() || manifest.version.len() > 64 { return Err(ManifestError::InvalidVersion); }
-        if manifest.operations.is_empty() { return Err(ManifestError::NoOperations); }
-        if manifest.operations.len() > 256 { return Err(ManifestError::TooManyOperations); }
-        if manifest.operations.iter().any(|op| op.trim().is_empty() || op.len() > 128) { return Err(ManifestError::InvalidOperation); }
-        if manifest.requested_permissions.iter().any(|p| p.trim().is_empty() || p.len() > 64) { return Err(ManifestError::InvalidPermission); }
+        if manifest.id.trim().is_empty() || manifest.id.len() > 128 {
+            return Err(ManifestError::EmptyId);
+        }
+        if manifest.version.trim().is_empty() || manifest.version.len() > 64 {
+            return Err(ManifestError::InvalidVersion);
+        }
+        if manifest.operations.is_empty() {
+            return Err(ManifestError::NoOperations);
+        }
+        if manifest.operations.len() > 256 {
+            return Err(ManifestError::TooManyOperations);
+        }
+        if manifest
+            .operations
+            .iter()
+            .any(|op| op.trim().is_empty() || op.len() > 128)
+        {
+            return Err(ManifestError::InvalidOperation);
+        }
+        if manifest
+            .requested_permissions
+            .iter()
+            .any(|p| p.trim().is_empty() || p.len() > 64)
+        {
+            return Err(ManifestError::InvalidPermission);
+        }
         Ok(())
     }
 }
