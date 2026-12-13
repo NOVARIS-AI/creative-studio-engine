@@ -43,3 +43,17 @@ Every executable operation must have:
 - Transactional document mutation through the unified runtime, preserving revisions and undo/redo.
 - Deterministic unit tests, negative tests and integration tests for its real engine adapter.
 - A clear status: planned, implemented, or unavailable because a required backend is not configured.
+
+
+## Engine-first implementation architecture
+
+The engine layer is established before tool assignment. The 208 operations are grouped under 18 domain engines, one per roadmap category. Each engine owns its domain boundary and declares the existing foundation modules it composes, its maturity, and its operation capacity.
+
+The initial engine layer lives under `src/engines/`:
+- Each domain has a separate module and stable engine ID.
+- `EngineCatalog` is the canonical discovery and preparation surface.
+- `EngineContext` carries document revision, bounded input size and granted capabilities.
+- Preparation rejects unknown engines, missing capabilities and oversized inputs.
+- Engine capacity totals are checked against the 208-operation roadmap.
+
+**Sequencing rule:** this phase creates the 18 domain-engine foundations and shared engine host. It intentionally does not assign tool IDs or mark the 208 tools executable. The next phase will define each tool's typed contract and attach it to exactly one responsible engine. Engine maturity is explicit: existing primitives are not confused with a complete engine implementation, and AI, collaboration and automation remain backend-dependent until their real services exist.
