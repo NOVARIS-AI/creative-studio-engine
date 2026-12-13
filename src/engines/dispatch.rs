@@ -283,7 +283,7 @@ pub fn execute(
         ),
         ("selection_transformation.select_all", EngineOperation::SelectAll { editor }) => {
             EngineOperationOutput::Selection(SelectionTransformationEngine.select_all(editor))
-        },
+        }
         (
             "selection_transformation.marquee_select",
             EngineOperation::MarqueeSelect { editor, bounds },
@@ -524,7 +524,9 @@ mod tests {
         execute(
             "selection_transformation",
             "selection_transformation.select_all",
-            EngineOperation::SelectAll { editor: &mut editor },
+            EngineOperation::SelectAll {
+                editor: &mut editor,
+            },
             context,
         )
         .unwrap();
