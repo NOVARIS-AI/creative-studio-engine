@@ -21,6 +21,15 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
     foundation_modules: &["vector_path", "adaptive_stroke", "render_advanced"],
 };
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StrokeHitTestOptions {
+    pub closed: bool,
+    pub width: f64,
+    pub cap: crate::render_advanced::StrokeCap,
+    pub join: crate::render_advanced::StrokeJoin,
+    pub miter_limit: f64,
+}
+
 impl IllustrationBrushesEngine {
     pub fn flatten_stroke(
         &self,
@@ -36,28 +45,23 @@ impl IllustrationBrushesEngine {
         {
             return None;
         }
-        Some(crate::adaptive_stroke::flatten_path(
-            path, tolerance, max_depth,
-        ))
+        Some(crate::adaptive_stroke::flatten_path(path, tolerance, max_depth))
     }
+
     pub fn hit_test_stroke(
         &self,
         point: crate::math::Vec2,
         points: &[crate::math::Vec2],
-        closed: bool,
-        width: f64,
-        cap: crate::render_advanced::StrokeCap,
-        join: crate::render_advanced::StrokeJoin,
-        miter_limit: f64,
+        options: StrokeHitTestOptions,
     ) -> bool {
         crate::adaptive_stroke::stroke_contains(
             point,
             points,
-            closed,
-            width,
-            cap,
-            join,
-            miter_limit,
+            options.closed,
+            options.width,
+            options.cap,
+            options.join,
+            options.miter_limit,
         )
     }
 }
