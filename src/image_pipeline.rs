@@ -31,6 +31,46 @@ impl RgbaImage {
         let i = (y * self.width + x) * 4;
         self.pixels[i..i + 4].try_into().ok()
     }
+    /// Rotate clockwise by an integer number of quarter turns.
+    pub fn rotate_quarter_turns(&self, turns: u8) -> Option<Self> {
+        let turns = turns % 4;
+        if turns == 0 {
+            return Some(self.clone());
+        }
+        let (width, height) = if turns % 2 == 0 {
+            (self.width, self.height)
+        } else {
+            (self.height, self.width)
+        };
+        let mut pixels = vec![0; width.checked_mul(height)?.checked_mul(4)?];
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let (nx, ny) = match turns {
+                    1 => (self.height - 1 - y, x),
+                    2 => (self.width - 1 - x, self.height - 1 - y),
+                    _ => (y, self.width - 1 - x),
+                };
+                let src = (y * self.width + x) * 4;
+                let dst = (ny * width + nx) * 4;
+                pixels[dst..dst + 4].copy_from_slice(&self.pixels[src..src + 4]);
+            }
+        }
+        Self::new(width, height, pixels)
+    }
+    /// Flip pixels across the horizontal or vertical image axis.
+    pub fn flip(&self, horizontal: bool) -> Option<Self> {
+        let mut pixels = vec![0; self.pixels.len()];
+        for y in 0..self.height {
+            for x in 0..self.width {
+                let nx = if horizontal { self.width - 1 - x } else { x };
+                let ny = if horizontal { y } else { self.height - 1 - y };
+                let src = (y * self.width + x) * 4;
+                let dst = (ny * self.width + nx) * 4;
+                pixels[dst..dst + 4].copy_from_slice(&self.pixels[src..src + 4]);
+            }
+        }
+        Self::new(self.width, self.height, pixels)
+    }
     pub fn crop(&self, r: ImageRect) -> Option<Self> {
         if r.width == 0
             || r.height == 0
