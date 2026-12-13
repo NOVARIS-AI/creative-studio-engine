@@ -98,3 +98,12 @@ The new `src/engines/dispatch.rs` is the permission-aware execution boundary for
 **23 of 208 operations are now marked Implemented** and routed to real domain-engine operations: four viewport controls; selection and movement; geometry measurement; pen-path validation/creation; CIEDE2000 colour difference; image crop, resize and convolution; full-raster blend modes; object distribution; layer create/reparent/visibility; document validation and SVG export; version comparison; WCAG contrast and alt-text checks; and plugin-manifest validation.
 
 The remaining **185 operations stay Planned**. This is intentional: the engine dispatcher is not yet the full public StudioRuntime/API integration, and external AI generation, plugin execution, live collaboration transport and scheduled job execution still need their real backends. Each remaining tool will be promoted only after its own typed fields, permission mapping, executor and tests are complete.
+
+
+## Stage 5 — StudioRuntime engine gateway
+
+`StudioRuntime::dispatch_engine_operation` now exposes the typed 18-engine dispatcher through the main runtime boundary. It checks that the adapter's document revision matches the current runtime revision before dispatch, then delegates to the engine catalogue's ownership, implementation-status, capability and input-budget checks.
+
+This is an integration gateway for typed engine adapters. The operation payload remains an explicit typed input supplied by the caller; editor mutations that affect the authoritative document must continue through the runtime's transactional edit APIs so document history, spatial indexing and revision tracking stay coherent. The first gateway tests cover successful viewport dispatch and stale-revision rejection.
+
+The 23-operation dispatcher is now reachable from StudioRuntime; this does **not** mean all 23 are yet mapped to authoritative runtime-owned document state or exposed through a network API. That is the next integration boundary. The remaining 185 operations remain Planned.
