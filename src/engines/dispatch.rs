@@ -128,6 +128,15 @@ pub enum EngineOperation<'a> {
         editor: &'a mut EditorState,
         bounds: Rect,
     },
+    LassoSelect {
+        editor: &'a mut EditorState,
+        points: &'a [Vec2],
+    },
+    ResizeSelection {
+        editor: &'a mut EditorState,
+        width: f64,
+        height: f64,
+    },
     RotateSelection {
         editor: &'a mut EditorState,
         radians: f64,
@@ -366,6 +375,21 @@ pub fn execute(
         ) => EngineOperationOutput::Selection(
             SelectionTransformationEngine.marquee_select(editor, bounds),
         ),
+        (
+            "selection_transformation.lasso_select",
+            EngineOperation::LassoSelect { editor, points },
+        ) => EngineOperationOutput::Selection(
+            SelectionTransformationEngine
+                .lasso_select(editor, points)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "selection_transformation.resize_selection",
+            EngineOperation::ResizeSelection { editor, width, height },
+        ) => {
+            SelectionTransformationEngine.resize_selection(editor, width, height)?;
+            EngineOperationOutput::Selection(editor.selection.clone())
+        }
         (
             "selection_transformation.rotate_selection",
             EngineOperation::RotateSelection { editor, radians },
@@ -921,5 +945,24 @@ mod tests {
         .unwrap();
         assert!(matches!(output, EngineOperationOutput::Viewport(_)));
         assert!((view.zoom - 9.0).abs() < 1e-9);
+    }
+    #[test]
+    fn dispatches_lasso_selection_and_resize() {
+        use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
+        let mut document = Document::new(200, 200).unwrap();
+        for (id, x) in [(1, 10.0), (2, 100.0)] {
+            let rect = Rect::from_origin_size(Vec2::new(x, 10.0), Vec2::new(20.0, 20.0)).unwrap();
+            document.objects.push(GraphicObject::new(ObjectId(id), "shape", Geometry::Rectangle(rect)).unwrap());
+        }
+        let mut editor = EditorState::new(document);
+        let polygon = [Vec2::ZERO, Vec2::new(60.0, 0.0), Vec2::new(60.0, 60.0), Vec2::new(0.0, 60.0)];
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 512, required_capability: EngineCapability::WriteDocument, granted_capabilities: &granted };
+        let result = execute("selection_transformation", "selection_transformation.lasso_select", EngineOperation::LassoSelect { editor: &mut editor, points: &polygon }, context).unwrap();
+        assert_eq!(result, EngineOperationOutput::Selection(vec![ObjectId(1)]));
+        execute("selection_transformation", "selection_transformation.resize_selection", EngineOperation::ResizeSelection { editor: &mut editor, width: 40.0, height: 30.0 }, context).unwrap();
+        let bounds = editor.document.selection_bounds(&editor.selection).unwrap();
+        assert!((bounds.width() - 40.0).abs() < 1e-9);
+        assert!((bounds.height() - 30.0).abs() < 1e-9);
     }
 }
