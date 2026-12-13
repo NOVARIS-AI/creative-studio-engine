@@ -3,24 +3,24 @@
 //! Engines are created before individual tools are assigned to them. This
 //! catalogue deliberately contains no tool bindings; the next phase will add
 //! stable operation contracts to the appropriate domain engine.
+pub mod accessibility_quality;
+pub mod ai_creation_assistance;
+pub mod automation_workflows;
+pub mod branding_content;
 pub mod canvas_navigation;
+pub mod collaboration_version_control;
+pub mod colour_painting;
+pub mod documents_publishing;
+pub mod drawing_vector_paths;
+pub mod effects_compositing;
+pub mod image_editing;
+pub mod illustration_brushes;
+pub mod integration_interoperability;
+pub mod layers_components;
+pub mod layout_design_systems;
+pub mod photo_retouching;
 pub mod selection_transformation;
 pub mod shapes_vector_geometry;
-pub mod drawing_vector_paths;
-pub mod colour_painting;
-pub mod image_editing;
-pub mod effects_compositing;
-pub mod layout_design_systems;
-pub mod layers_components;
-pub mod documents_publishing;
-pub mod illustration_brushes;
-pub mod photo_retouching;
-pub mod ai_creation_assistance;
-pub mod branding_content;
-pub mod collaboration_version_control;
-pub mod automation_workflows;
-pub mod accessibility_quality;
-pub mod integration_interoperability;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EngineMaturity {
@@ -105,7 +105,7 @@ impl EngineCatalog {
             collaboration_version_control::DEFINITION,
             automation_workflows::DEFINITION,
             accessibility_quality::DEFINITION,
-            integration_interoperability::DEFINITION
+            integration_interoperability::DEFINITION,
         ]
     }
 
@@ -114,7 +114,10 @@ impl EngineCatalog {
     }
 
     pub fn total_operation_capacity() -> usize {
-        Self::all().iter().map(|engine| engine.operation_capacity).sum()
+        Self::all()
+            .iter()
+            .map(|engine| engine.operation_capacity)
+            .sum()
     }
 
     pub fn prepare(
@@ -125,7 +128,10 @@ impl EngineCatalog {
         if context.input_bytes > context.max_input_bytes {
             return Err(EngineError::InputBudgetExceeded);
         }
-        if !context.granted_capabilities.contains(&context.required_capability) {
+        if !context
+            .granted_capabilities
+            .contains(&context.required_capability)
+        {
             return Err(EngineError::MissingCapability);
         }
         Ok(PreparedEngineCall {
@@ -184,7 +190,10 @@ mod tests {
             Err(EngineError::MissingCapability)
         );
 
-        let oversized = EngineContext { input_bytes: 129, ..context };
+        let oversized = EngineContext {
+            input_bytes: 129,
+            ..context
+        };
         assert_eq!(
             EngineCatalog::prepare("canvas_navigation", oversized),
             Err(EngineError::InputBudgetExceeded)
