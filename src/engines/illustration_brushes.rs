@@ -22,12 +22,43 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl IllustrationBrushesEngine {
-    pub fn flatten_stroke(&self, path: &crate::render_advanced::BezierPath, tolerance: f64, max_depth: u8) -> Option<Vec<crate::math::Vec2>> {
-        if !path.validate() || !tolerance.is_finite() || tolerance <= 0.0 || max_depth == 0 || max_depth > 16 { return None; }
-        Some(crate::adaptive_stroke::flatten_path(path, tolerance, max_depth))
+    pub fn flatten_stroke(
+        &self,
+        path: &crate::render_advanced::BezierPath,
+        tolerance: f64,
+        max_depth: u8,
+    ) -> Option<Vec<crate::math::Vec2>> {
+        if !path.validate()
+            || !tolerance.is_finite()
+            || tolerance <= 0.0
+            || max_depth == 0
+            || max_depth > 16
+        {
+            return None;
+        }
+        Some(crate::adaptive_stroke::flatten_path(
+            path, tolerance, max_depth,
+        ))
     }
-    pub fn hit_test_stroke(&self, point: crate::math::Vec2, points: &[crate::math::Vec2], closed: bool, width: f64, cap: crate::render_advanced::StrokeCap, join: crate::render_advanced::StrokeJoin, miter_limit: f64) -> bool {
-        crate::adaptive_stroke::stroke_contains(point, points, closed, width, cap, join, miter_limit)
+    pub fn hit_test_stroke(
+        &self,
+        point: crate::math::Vec2,
+        points: &[crate::math::Vec2],
+        closed: bool,
+        width: f64,
+        cap: crate::render_advanced::StrokeCap,
+        join: crate::render_advanced::StrokeJoin,
+        miter_limit: f64,
+    ) -> bool {
+        crate::adaptive_stroke::stroke_contains(
+            point,
+            points,
+            closed,
+            width,
+            cap,
+            join,
+            miter_limit,
+        )
     }
 }
 
