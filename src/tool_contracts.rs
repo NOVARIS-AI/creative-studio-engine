@@ -167,7 +167,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.remove_from_selection",
@@ -176,7 +176,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.toggle_selection",
@@ -185,7 +185,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.select_all",
@@ -194,7 +194,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.select_by_type",
@@ -212,7 +212,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::SelectionCommand,
         output: PayloadSchema::SelectionState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "selection_transformation.lasso_select",
