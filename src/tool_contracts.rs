@@ -95,7 +95,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.center_canvas",
