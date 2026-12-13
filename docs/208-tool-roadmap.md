@@ -106,7 +106,7 @@ The remaining **185 operations stay Planned**. This is intentional: the engine d
 
 This is an integration gateway for typed engine adapters. The operation payload remains an explicit typed input supplied by the caller; editor mutations that affect the authoritative document must continue through the runtime's transactional edit APIs so document history, spatial indexing and revision tracking stay coherent. The first gateway tests cover successful viewport dispatch and stale-revision rejection.
 
-The 23-operation dispatcher is now reachable from StudioRuntime; this does **not** mean all 23 are yet mapped to authoritative runtime-owned document state or exposed through a network API. That is the next integration boundary. The remaining 185 operations remain Planned.
+The typed dispatcher is reachable from StudioRuntime; this does **not** mean every implemented operation is mapped to authoritative runtime-owned document state or exposed through a network API. That is the next integration boundary. Current catalogue status is 31 Implemented and 177 Planned.
 
 
 ## Stage 6 — second executable selection/navigation tranche
