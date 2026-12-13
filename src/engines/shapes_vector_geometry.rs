@@ -48,8 +48,25 @@ mod engine_tests {
     use crate::math::Vec2;
     #[test]
     fn geometry_engine_exposes_validated_polygon_operations() {
-        let polygon = [Vec2::ZERO, Vec2::new(4.0, 0.0), Vec2::new(4.0, 4.0), Vec2::new(0.0, 4.0)];
-        assert_eq!(ShapesVectorGeometryEngine.triangulate(&polygon).unwrap().len(), 2);
-        assert_eq!(ShapesVectorGeometryEngine.convex_hull(&polygon).unwrap().len(), 4);
+        let polygon = [
+            Vec2::ZERO,
+            Vec2::new(4.0, 0.0),
+            Vec2::new(4.0, 4.0),
+            Vec2::new(0.0, 4.0),
+        ];
+        assert_eq!(
+            ShapesVectorGeometryEngine
+                .triangulate(&polygon)
+                .unwrap()
+                .len(),
+            2
+        );
+        assert_eq!(
+            ShapesVectorGeometryEngine
+                .convex_hull(&polygon)
+                .unwrap()
+                .len(),
+            4
+        );
     }
 }
