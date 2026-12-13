@@ -6,8 +6,8 @@ use crate::{
     colour::Lab,
     colour_difference, colour_science,
     editor::GraphicObject,
-    image_math::{self, Plane},
     image_2d,
+    image_math::{self, Plane},
     math::Vec2,
     optimisation::{self, LayoutItem},
     snapping::SnapSettings,
@@ -106,7 +106,10 @@ pub enum ToolInput {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MorphologyOperation { Dilate, Erode }
+pub enum MorphologyOperation {
+    Dilate,
+    Erode,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ToolOutput {
@@ -235,10 +238,21 @@ pub fn execute_registered(
         }
         (
             Some("image.fft2d"),
-            ToolInput::ImageFft2d { mut real, mut imag, width, height, inverse },
+            ToolInput::ImageFft2d {
+                mut real,
+                mut imag,
+                width,
+                height,
+                inverse,
+            },
         ) => {
-            let elements = width.checked_mul(height).ok_or(ToolExecutionError::InvalidInput)?;
-            if elements > policy.max_input_elements || real.len() != elements || imag.len() != elements {
+            let elements = width
+                .checked_mul(height)
+                .ok_or(ToolExecutionError::InvalidInput)?;
+            if elements > policy.max_input_elements
+                || real.len() != elements
+                || imag.len() != elements
+            {
                 return Err(ToolExecutionError::InputLimitExceeded);
             }
             image_2d::fft2d(&mut real, &mut imag, width, height, inverse)
@@ -247,7 +261,12 @@ pub fn execute_registered(
         }
         (
             Some("image.morphology"),
-            ToolInput::ImageMorphology { plane, radius_x, radius_y, operation },
+            ToolInput::ImageMorphology {
+                plane,
+                radius_x,
+                radius_y,
+                operation,
+            },
         ) => {
             if plane.data.len() > policy.max_input_elements {
                 return Err(ToolExecutionError::InputLimitExceeded);
@@ -256,7 +275,9 @@ pub fn execute_registered(
                 MorphologyOperation::Dilate => image_2d::dilate(&plane, radius_x, radius_y),
                 MorphologyOperation::Erode => image_2d::erode(&plane, radius_x, radius_y),
             };
-            result.map(ToolOutput::ImagePlane).ok_or(ToolExecutionError::InvalidInput)
+            result
+                .map(ToolOutput::ImagePlane)
+                .ok_or(ToolExecutionError::InvalidInput)
         }
         (Some("optimisation.distribute"), ToolInput::DistributeLayout { items, start, end }) => {
             if items.len() > policy.max_input_elements {
@@ -444,10 +465,18 @@ mod tests {
                 inverse: false,
             },
             &policy(),
-        ).unwrap();
-        assert!(matches!(fft, ToolOutput::ComplexImage { real, imag } if real.len() == 4 && imag.len() == 4));
+        )
+        .unwrap();
+        assert!(
+            matches!(fft, ToolOutput::ComplexImage { real, imag } if real.len() == 4 && imag.len() == 4)
+        );
 
-        let plane = Plane::new(3, 3, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]).unwrap();
+        let plane = Plane::new(
+            3,
+            3,
+            vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0],
+        )
+        .unwrap();
         let dilated = execute_registered(
             "image.morphology",
             ToolInput::ImageMorphology {
@@ -457,7 +486,8 @@ mod tests {
                 operation: MorphologyOperation::Dilate,
             },
             &policy(),
-        ).unwrap();
+        )
+        .unwrap();
         assert!(matches!(dilated, ToolOutput::ImagePlane(p) if p.data == vec![1.0; 9]));
     }
 
