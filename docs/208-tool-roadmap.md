@@ -200,3 +200,5 @@ A further fourteen catalogue operations have typed executors and dispatcher test
 - Accessibility: identify objects fully outside the canvas and objects whose bounds overflow the canvas.
 
 The implementations use deterministic local CPU operations; they do not claim AI background removal, model-based retouching, or a connected rendering service. Catalogue status: **78 Implemented / 130 Planned / 0 BackendRequired**. Full CI verification is still pending because the earlier Rust formatting gate failed before tests and Clippy ran.
+
+The formatting diffs reported by the latest CI run have been applied to the affected Rust files. A fresh CI run is required to confirm the formatter gate and proceed to tests and Clippy.
