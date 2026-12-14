@@ -437,7 +437,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.smooth_path",
@@ -446,7 +446,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.simplify_path",
@@ -455,7 +455,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.close_path",
@@ -473,7 +473,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.join_paths",
@@ -491,7 +491,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::PathCommand,
         output: PayloadSchema::PathResult,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "drawing_vector_paths.expand_stroke",
@@ -707,7 +707,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.edit_vector_mask",
@@ -743,7 +743,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.sharpen_image",
@@ -752,7 +752,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.adjust_image_levels",
@@ -761,7 +761,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.adjust_image_curves",
@@ -770,7 +770,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ImageCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "image_editing.export_image",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 49, 0));
+        assert_eq!(contract_counts(), (208, 59, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
