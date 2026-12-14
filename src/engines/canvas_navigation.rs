@@ -4,6 +4,13 @@
 //! foundation layer is established before any individual tool is assigned.
 use super::{EngineDescriptor, EngineMaturity};
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CanvasDisplayOptions {
+    pub rulers: bool,
+    pub guides: bool,
+    pub grid: bool,
+}
+
 pub struct CanvasNavigationEngine;
 
 impl super::DomainEngine for CanvasNavigationEngine {
@@ -26,6 +33,18 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl CanvasNavigationEngine {
+    pub fn toggle_rulers(&self, options: &mut CanvasDisplayOptions, enabled: bool) {
+        options.rulers = enabled;
+    }
+
+    pub fn toggle_guides(&self, options: &mut CanvasDisplayOptions, enabled: bool) {
+        options.guides = enabled;
+    }
+
+    pub fn toggle_grid(&self, options: &mut CanvasDisplayOptions, enabled: bool) {
+        options.grid = enabled;
+    }
+
     /// Translate the viewport in screen-space pixels.
     pub fn pan_by(
         &self,
