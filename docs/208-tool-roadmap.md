@@ -165,3 +165,12 @@ Two image-processing contracts now have concrete, bounded execution paths:
 - `image_editing.apply_morphology` performs rectangular grayscale dilation (maximum filter) or erosion (minimum filter) on a validated finite grayscale plane. Kernel radii are capped at 64 pixels per axis.
 
 Both operations route through the image-editing engine and typed dispatcher, require resource-write capability, reject invalid dimensions/inputs, and have dispatcher tests. Catalogue status: **44 Implemented / 164 Planned / 0 BackendRequired**.
+
+
+## Stage 13 — raster resampling and colour conversion
+
+Two further tools now have executable typed paths:
+- `image_editing.resample_image` performs nearest-neighbour RGBA resampling, preserving exact source pixel values without interpolation. The existing `resize_image` remains the bilinear interpolation path.
+- `colour_painting.convert_colour_space` converts finite XYZ D65 input values to linear sRGB using the existing colour-science matrix. Out-of-gamut results are retained rather than silently clipped.
+
+Both operations are dispatched through their owning domain engines, require the relevant write capability, and have dispatcher tests. Catalogue status: **46 Implemented / 162 Planned / 0 BackendRequired**.
