@@ -2,7 +2,7 @@
 //! concrete domain-engine implementations. Only contracts marked Implemented
 //! are executable through this boundary.
 use crate::{
-    colour::{Lab, Rgba},
+    colour::{Lab, Rgb, Rgba, Xyz},
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
     editor::{Document, EditError, EditorState, Geometry, ObjectId},
@@ -201,6 +201,14 @@ pub enum EngineOperation<'a> {
         image: &'a RgbaImage,
         horizontal: bool,
     },
+    ResampleImage {
+        image: &'a RgbaImage,
+        width: usize,
+        height: usize,
+    },
+    ConvertColourSpace {
+        xyz: Xyz,
+    },
     RunImageFft {
         real: &'a [f64],
         imag: &'a [f64],
@@ -273,6 +281,7 @@ pub enum EngineOperationOutput {
     Geometry(Geometry),
     ValidatedPath(VectorPath),
     ColourDifference(f64),
+    LinearRgb(Rgb),
     Raster(RgbaImage),
     GrayscalePlane(Plane),
     Spectrum {
@@ -568,6 +577,26 @@ pub fn execute(
                     .ok_or(DispatchError::InvalidInput)?,
             )
         }
+        (
+            "image_editing.resample_image",
+            EngineOperation::ResampleImage {
+                image,
+                width,
+                height,
+            },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .resample_nearest(image, width, height)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "colour_painting.convert_colour_space",
+            EngineOperation::ConvertColourSpace { xyz },
+        ) => EngineOperationOutput::LinearRgb(
+            ColourPaintingEngine
+                .xyz_to_linear_srgb(xyz)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
         (
             "image_editing.run_image_fft",
             EngineOperation::RunImageFft {
