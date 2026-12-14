@@ -80,11 +80,16 @@ impl AccessibilityQualityEngine {
         let canvas = crate::geometry::Rect::from_origin_size(
             crate::math::Vec2::ZERO,
             crate::math::Vec2::new(document.width as f64, document.height as f64),
-        ).expect("non-zero document dimensions define a valid canvas");
-        document.objects.iter().filter_map(|object| {
-            let bounds = object.world_bounds()?;
-            (!bounds.intersects(canvas)).then_some(object.id)
-        }).collect()
+        )
+        .expect("non-zero document dimensions define a valid canvas");
+        document
+            .objects
+            .iter()
+            .filter_map(|object| {
+                let bounds = object.world_bounds()?;
+                (!bounds.intersects(canvas)).then_some(object.id)
+            })
+            .collect()
     }
 
     pub fn find_overflow_objects(
@@ -94,13 +99,20 @@ impl AccessibilityQualityEngine {
         let canvas = crate::geometry::Rect::from_origin_size(
             crate::math::Vec2::ZERO,
             crate::math::Vec2::new(document.width as f64, document.height as f64),
-        ).expect("non-zero document dimensions define a valid canvas");
-        document.objects.iter().filter_map(|object| {
-            let bounds = object.world_bounds()?;
-            (bounds.min.x < canvas.min.x || bounds.min.y < canvas.min.y
-                || bounds.max.x > canvas.max.x || bounds.max.y > canvas.max.y)
-                .then_some(object.id)
-        }).collect()
+        )
+        .expect("non-zero document dimensions define a valid canvas");
+        document
+            .objects
+            .iter()
+            .filter_map(|object| {
+                let bounds = object.world_bounds()?;
+                (bounds.min.x < canvas.min.x
+                    || bounds.min.y < canvas.min.y
+                    || bounds.max.x > canvas.max.x
+                    || bounds.max.y > canvas.max.y)
+                    .then_some(object.id)
+            })
+            .collect()
     }
 
     pub fn has_alt_text(&self, alt_text: Option<&str>) -> bool {
