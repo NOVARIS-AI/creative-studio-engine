@@ -12,7 +12,7 @@ use crate::{
         collaboration_version_control::CollaborationVersionControlEngine,
         colour_painting::ColourPaintingEngine,
         documents_publishing::DocumentsPublishingEngine,
-        drawing_vector_paths::DrawingVectorPathsEngine,
+        drawing_vector_paths::{DrawingVectorPathsEngine, PathMetrics},
         effects_compositing::EffectsCompositingEngine,
         image_editing::ImageEditingEngine,
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
@@ -66,6 +66,9 @@ impl From<HistoryError> for DispatchError {
 /// Typed operation inputs. Frontends deserialize and validate into these types;
 /// arbitrary JSON never reaches the domain engines directly.
 pub enum EngineOperation<'a> {
+    ClosePath { path: &'a VectorPath },
+    MeasurePath { path: &'a VectorPath, tolerance: f64, max_depth: u8 },
+    GenerateColourHarmony { colour: Rgb, kind: crate::engines::colour_painting::HarmonyKind },
     PanView {
         view: &'a mut CanvasView,
         delta: Vec2,
@@ -280,6 +283,8 @@ pub enum EngineOperationOutput {
     GeometryBounds(Option<Rect>),
     Geometry(Geometry),
     ValidatedPath(VectorPath),
+    PathMetrics(PathMetrics),
+    ColourHarmony(Vec<Rgb>),
     ColourDifference(f64),
     LinearRgb(Rgb),
     Raster(RgbaImage),
@@ -513,12 +518,21 @@ pub fn execute(
             "shapes_vector_geometry.measure_geometry",
             EngineOperation::MeasureGeometry { geometry },
         ) => EngineOperationOutput::GeometryBounds(geometry.bounds()),
+        ("drawing_vector_paths.close_path", EngineOperation::ClosePath { path }) => EngineOperationOutput::ValidatedPath(
+            DrawingVectorPathsEngine.close_path(path).map_err(|_| DispatchError::InvalidInput)?,
+        ),
+        ("drawing_vector_paths.measure_path", EngineOperation::MeasurePath { path, tolerance, max_depth }) => EngineOperationOutput::PathMetrics(
+            DrawingVectorPathsEngine.measure_path(path, tolerance, max_depth).map_err(|_| DispatchError::InvalidInput)?,
+        ),
         ("drawing_vector_paths.create_pen_path", EngineOperation::CreatePenPath { path }) => {
             DrawingVectorPathsEngine
                 .validate(path)
                 .map_err(|_| DispatchError::InvalidInput)?;
             EngineOperationOutput::ValidatedPath(path.clone())
         }
+        ("colour_painting.generate_colour_harmony", EngineOperation::GenerateColourHarmony { colour, kind }) => EngineOperationOutput::ColourHarmony(
+            ColourPaintingEngine.generate_harmony(colour, kind).ok_or(DispatchError::InvalidInput)?,
+        ),
         (
             "colour_painting.calculate_colour_difference",
             EngineOperation::CalculateColourDifference { a, b },
