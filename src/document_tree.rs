@@ -20,6 +20,7 @@ pub enum LayerError {
     InvalidOpacity,
     InvalidParent,
     InvalidIndex,
+    InvalidName,
 }
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LayerTree {
@@ -57,6 +58,33 @@ impl LayerTree {
         }
         Ok(())
     }
+    pub fn rename(&mut self, id: LayerId, name: String) -> Result<(), LayerError> {
+        if name.trim().is_empty() || name.len() > 256 {
+            return Err(LayerError::InvalidName);
+        }
+        let node = self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?;
+        node.name = name;
+        Ok(())
+    }
+
+    /// Remove a leaf layer without orphaning child nodes.
+    pub fn remove_leaf(&mut self, id: LayerId) -> Result<(), LayerError> {
+        let node = self.nodes.get(&id).ok_or(LayerError::MissingLayer)?;
+        if !node.children.is_empty() {
+            return Err(LayerError::InvalidParent);
+        }
+        let parent = node.parent;
+        let list = if let Some(parent_id) = parent {
+            &mut self.nodes.get_mut(&parent_id).ok_or(LayerError::InvalidParent)?.children
+        } else {
+            &mut self.roots
+        };
+        let index = list.iter().position(|child| *child == id).ok_or(LayerError::MissingLayer)?;
+        list.remove(index);
+        self.nodes.remove(&id);
+        Ok(())
+    }
+
     pub fn get(&self, id: LayerId) -> Option<&LayerNode> {
         self.nodes.get(&id)
     }
