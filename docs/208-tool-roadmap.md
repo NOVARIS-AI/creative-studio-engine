@@ -188,3 +188,15 @@ Each operation has a stable contract ID, typed dispatch variant, capability gate
 ## Stage 14 — layer management tranche
 
 Five additional layer operations now have typed engine methods, catalogue permission checks and dispatcher coverage: rename a layer (with non-empty bounded names), delete a leaf layer without orphaning descendants, reorder a layer within its current sibling list, set lock state, and set local opacity with the existing 0–1 validation. The dispatcher test exercises all five operations and verifies tree integrity after deletion. Catalogue status: **64 Implemented / 144 Planned / 0 BackendRequired**. The earlier formatting failure still needs resolution before this tranche can be CI-verified.
+
+
+## Stage 15 — canvas, effects, retouching, path editing and accessibility
+
+A further fourteen catalogue operations have typed executors and dispatcher tests:
+- Canvas display: toggle rulers, guides and grid state.
+- Effects: bounded Gaussian blur and directional motion blur using validated convolution kernels.
+- Photo retouching: median noise reduction, bounded white-balance channel adjustment, and localized dodge/burn exposure brushes.
+- Vector paths: join validated paths, edit an anchor endpoint, and edit cubic Bézier control handles.
+- Accessibility: identify objects fully outside the canvas and objects whose bounds overflow the canvas.
+
+The implementations use deterministic local CPU operations; they do not claim AI background removal, model-based retouching, or a connected rendering service. Catalogue status: **78 Implemented / 130 Planned / 0 BackendRequired**. Full CI verification is still pending because the earlier Rust formatting gate failed before tests and Clippy ran.
