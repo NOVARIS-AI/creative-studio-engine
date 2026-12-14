@@ -67,25 +67,82 @@ impl From<HistoryError> for DispatchError {
 /// Typed operation inputs. Frontends deserialize and validate into these types;
 /// arbitrary JSON never reaches the domain engines directly.
 pub enum EngineOperation<'a> {
-    FreehandPath { points: &'a [Vec2] },
-    ReversePath { path: &'a VectorPath },
-    SimplifyPath { path: &'a VectorPath, tolerance: f64 },
-    SmoothPath { path: &'a VectorPath, strength: f64 },
-    SplitPath { path: &'a VectorPath },
-    CreateAlphaMask { image: &'a RgbaImage },
-    SharpenImage { image: &'a RgbaImage, amount: f32 },
-    DenoiseImage { image: &'a RgbaImage, radius: usize },
-    AdjustImageLevels { image: &'a RgbaImage, black: f64, white: f64, gamma: f64 },
-    AdjustImageCurves { image: &'a RgbaImage, points: &'a [(u8,u8)] },
-    JoinPaths { paths: &'a [VectorPath] },
-    EditAnchorPoint { path: &'a VectorPath, command_index: usize, point: Vec2 },
-    EditBezierHandles { path: &'a VectorPath, command_index: usize, control1: Vec2, control2: Vec2 },
-    ClosePath { path: &'a VectorPath },
-    MeasurePath { path: &'a VectorPath, tolerance: f64, max_depth: u8 },
-    GenerateColourHarmony { colour: Rgb, kind: crate::engines::colour_painting::HarmonyKind },
-    ToggleRulers { options: &'a mut CanvasDisplayOptions, enabled: bool },
-    ToggleGuides { options: &'a mut CanvasDisplayOptions, enabled: bool },
-    ToggleGrid { options: &'a mut CanvasDisplayOptions, enabled: bool },
+    FreehandPath {
+        points: &'a [Vec2],
+    },
+    ReversePath {
+        path: &'a VectorPath,
+    },
+    SimplifyPath {
+        path: &'a VectorPath,
+        tolerance: f64,
+    },
+    SmoothPath {
+        path: &'a VectorPath,
+        strength: f64,
+    },
+    SplitPath {
+        path: &'a VectorPath,
+    },
+    CreateAlphaMask {
+        image: &'a RgbaImage,
+    },
+    SharpenImage {
+        image: &'a RgbaImage,
+        amount: f32,
+    },
+    DenoiseImage {
+        image: &'a RgbaImage,
+        radius: usize,
+    },
+    AdjustImageLevels {
+        image: &'a RgbaImage,
+        black: f64,
+        white: f64,
+        gamma: f64,
+    },
+    AdjustImageCurves {
+        image: &'a RgbaImage,
+        points: &'a [(u8, u8)],
+    },
+    JoinPaths {
+        paths: &'a [VectorPath],
+    },
+    EditAnchorPoint {
+        path: &'a VectorPath,
+        command_index: usize,
+        point: Vec2,
+    },
+    EditBezierHandles {
+        path: &'a VectorPath,
+        command_index: usize,
+        control1: Vec2,
+        control2: Vec2,
+    },
+    ClosePath {
+        path: &'a VectorPath,
+    },
+    MeasurePath {
+        path: &'a VectorPath,
+        tolerance: f64,
+        max_depth: u8,
+    },
+    GenerateColourHarmony {
+        colour: Rgb,
+        kind: crate::engines::colour_painting::HarmonyKind,
+    },
+    ToggleRulers {
+        options: &'a mut CanvasDisplayOptions,
+        enabled: bool,
+    },
+    ToggleGuides {
+        options: &'a mut CanvasDisplayOptions,
+        enabled: bool,
+    },
+    ToggleGrid {
+        options: &'a mut CanvasDisplayOptions,
+        enabled: bool,
+    },
     PanView {
         view: &'a mut CanvasView,
         delta: Vec2,
@@ -242,12 +299,36 @@ pub enum EngineOperation<'a> {
         radius_y: usize,
         dilate: bool,
     },
-    ReduceImageNoise { image: &'a RgbaImage, radius: usize },
-    AdjustWhiteBalance { image: &'a RgbaImage, temperature: f64, tint: f64 },
-    DodgeImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },
-    BurnImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },
-    GaussianBlur { image: &'a RgbaImage, sigma: f64 },
-    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },
+    ReduceImageNoise {
+        image: &'a RgbaImage,
+        radius: usize,
+    },
+    AdjustWhiteBalance {
+        image: &'a RgbaImage,
+        temperature: f64,
+        tint: f64,
+    },
+    DodgeImageRegion {
+        image: &'a RgbaImage,
+        centre: Vec2,
+        radius: f64,
+        strength: f64,
+    },
+    BurnImageRegion {
+        image: &'a RgbaImage,
+        centre: Vec2,
+        radius: f64,
+        strength: f64,
+    },
+    GaussianBlur {
+        image: &'a RgbaImage,
+        sigma: f64,
+    },
+    MotionBlur {
+        image: &'a RgbaImage,
+        angle_radians: f64,
+        length: usize,
+    },
     ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
@@ -286,8 +367,12 @@ pub enum EngineOperation<'a> {
         base: VersionId,
         head: VersionId,
     },
-    FindOffCanvasObjects { document: &'a Document },
-    FindOverflowContent { document: &'a Document },
+    FindOffCanvasObjects {
+        document: &'a Document,
+    },
+    FindOverflowContent {
+        document: &'a Document,
+    },
     InspectColourContrast {
         foreground: Rgba,
         background: Rgba,
@@ -558,30 +643,134 @@ pub fn execute(
             "shapes_vector_geometry.measure_geometry",
             EngineOperation::MeasureGeometry { geometry },
         ) => EngineOperationOutput::GeometryBounds(geometry.bounds()),
-        ("drawing_vector_paths.freehand_path",EngineOperation::FreehandPath{points})=>EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.freehand_path(points).map_err(|_|DispatchError::InvalidInput)?),
-        ("drawing_vector_paths.reverse_path",EngineOperation::ReversePath{path})=>EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.reverse_path(path).map_err(|_|DispatchError::InvalidInput)?),
-        ("drawing_vector_paths.simplify_path",EngineOperation::SimplifyPath{path,tolerance})=>EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.simplify_path(path,tolerance).map_err(|_|DispatchError::InvalidInput)?),
-        ("drawing_vector_paths.smooth_path",EngineOperation::SmoothPath{path,strength})=>EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.smooth_path(path,strength).map_err(|_|DispatchError::InvalidInput)?),
-        ("drawing_vector_paths.split_path",EngineOperation::SplitPath{path})=>EngineOperationOutput::Paths(DrawingVectorPathsEngine.split_path(path).map_err(|_|DispatchError::InvalidInput)?),
-        ("image_editing.create_alpha_mask",EngineOperation::CreateAlphaMask{image})=>EngineOperationOutput::Raster(ImageEditingEngine.create_alpha_mask(image).ok_or(DispatchError::InvalidInput)?),
-        ("image_editing.sharpen_image",EngineOperation::SharpenImage{image,amount})=>EngineOperationOutput::Raster(ImageEditingEngine.sharpen(image,amount).ok_or(DispatchError::InvalidInput)?),
-        ("image_editing.denoise_image",EngineOperation::DenoiseImage{image,radius})=>EngineOperationOutput::Raster(ImageEditingEngine.denoise(image,radius).ok_or(DispatchError::InvalidInput)?),
-        ("image_editing.adjust_image_levels",EngineOperation::AdjustImageLevels{image,black,white,gamma})=>EngineOperationOutput::Raster(ImageEditingEngine.adjust_levels(image,black,white,gamma).ok_or(DispatchError::InvalidInput)?),
-        ("image_editing.adjust_image_curves",EngineOperation::AdjustImageCurves{image,points})=>EngineOperationOutput::Raster(ImageEditingEngine.adjust_curves(image,points).ok_or(DispatchError::InvalidInput)?),
-        ("drawing_vector_paths.join_paths", EngineOperation::JoinPaths { paths }) => {
-            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.join_paths(paths).map_err(|_| DispatchError::InvalidInput)?)
+        ("drawing_vector_paths.freehand_path", EngineOperation::FreehandPath { points }) => {
+            EngineOperationOutput::ValidatedPath(
+                DrawingVectorPathsEngine
+                    .freehand_path(points)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
         }
-        ("drawing_vector_paths.edit_anchor_points", EngineOperation::EditAnchorPoint { path, command_index, point }) => {
-            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.edit_anchor(path, command_index, point).map_err(|_| DispatchError::InvalidInput)?)
+        ("drawing_vector_paths.reverse_path", EngineOperation::ReversePath { path }) => {
+            EngineOperationOutput::ValidatedPath(
+                DrawingVectorPathsEngine
+                    .reverse_path(path)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
         }
-        ("drawing_vector_paths.edit_bezier_handles", EngineOperation::EditBezierHandles { path, command_index, control1, control2 }) => {
-            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.edit_bezier_handles(path, command_index, control1, control2).map_err(|_| DispatchError::InvalidInput)?)
-        }
-        ("drawing_vector_paths.close_path", EngineOperation::ClosePath { path }) => EngineOperationOutput::ValidatedPath(
-            DrawingVectorPathsEngine.close_path(path).map_err(|_| DispatchError::InvalidInput)?,
+        (
+            "drawing_vector_paths.simplify_path",
+            EngineOperation::SimplifyPath { path, tolerance },
+        ) => EngineOperationOutput::ValidatedPath(
+            DrawingVectorPathsEngine
+                .simplify_path(path, tolerance)
+                .map_err(|_| DispatchError::InvalidInput)?,
         ),
-        ("drawing_vector_paths.measure_path", EngineOperation::MeasurePath { path, tolerance, max_depth }) => EngineOperationOutput::PathMetrics(
-            DrawingVectorPathsEngine.measure_path(path, tolerance, max_depth).map_err(|_| DispatchError::InvalidInput)?,
+        ("drawing_vector_paths.smooth_path", EngineOperation::SmoothPath { path, strength }) => {
+            EngineOperationOutput::ValidatedPath(
+                DrawingVectorPathsEngine
+                    .smooth_path(path, strength)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
+        }
+        ("drawing_vector_paths.split_path", EngineOperation::SplitPath { path }) => {
+            EngineOperationOutput::Paths(
+                DrawingVectorPathsEngine
+                    .split_path(path)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
+        }
+        ("image_editing.create_alpha_mask", EngineOperation::CreateAlphaMask { image }) => {
+            EngineOperationOutput::Raster(
+                ImageEditingEngine
+                    .create_alpha_mask(image)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
+        ("image_editing.sharpen_image", EngineOperation::SharpenImage { image, amount }) => {
+            EngineOperationOutput::Raster(
+                ImageEditingEngine
+                    .sharpen(image, amount)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
+        ("image_editing.denoise_image", EngineOperation::DenoiseImage { image, radius }) => {
+            EngineOperationOutput::Raster(
+                ImageEditingEngine
+                    .denoise(image, radius)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
+        (
+            "image_editing.adjust_image_levels",
+            EngineOperation::AdjustImageLevels {
+                image,
+                black,
+                white,
+                gamma,
+            },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .adjust_levels(image, black, white, gamma)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "image_editing.adjust_image_curves",
+            EngineOperation::AdjustImageCurves { image, points },
+        ) => EngineOperationOutput::Raster(
+            ImageEditingEngine
+                .adjust_curves(image, points)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
+        ("drawing_vector_paths.join_paths", EngineOperation::JoinPaths { paths }) => {
+            EngineOperationOutput::ValidatedPath(
+                DrawingVectorPathsEngine
+                    .join_paths(paths)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
+        }
+        (
+            "drawing_vector_paths.edit_anchor_points",
+            EngineOperation::EditAnchorPoint {
+                path,
+                command_index,
+                point,
+            },
+        ) => EngineOperationOutput::ValidatedPath(
+            DrawingVectorPathsEngine
+                .edit_anchor(path, command_index, point)
+                .map_err(|_| DispatchError::InvalidInput)?,
+        ),
+        (
+            "drawing_vector_paths.edit_bezier_handles",
+            EngineOperation::EditBezierHandles {
+                path,
+                command_index,
+                control1,
+                control2,
+            },
+        ) => EngineOperationOutput::ValidatedPath(
+            DrawingVectorPathsEngine
+                .edit_bezier_handles(path, command_index, control1, control2)
+                .map_err(|_| DispatchError::InvalidInput)?,
+        ),
+        ("drawing_vector_paths.close_path", EngineOperation::ClosePath { path }) => {
+            EngineOperationOutput::ValidatedPath(
+                DrawingVectorPathsEngine
+                    .close_path(path)
+                    .map_err(|_| DispatchError::InvalidInput)?,
+            )
+        }
+        (
+            "drawing_vector_paths.measure_path",
+            EngineOperation::MeasurePath {
+                path,
+                tolerance,
+                max_depth,
+            },
+        ) => EngineOperationOutput::PathMetrics(
+            DrawingVectorPathsEngine
+                .measure_path(path, tolerance, max_depth)
+                .map_err(|_| DispatchError::InvalidInput)?,
         ),
         ("drawing_vector_paths.create_pen_path", EngineOperation::CreatePenPath { path }) => {
             DrawingVectorPathsEngine
@@ -589,8 +778,13 @@ pub fn execute(
                 .map_err(|_| DispatchError::InvalidInput)?;
             EngineOperationOutput::ValidatedPath(path.clone())
         }
-        ("colour_painting.generate_colour_harmony", EngineOperation::GenerateColourHarmony { colour, kind }) => EngineOperationOutput::ColourHarmony(
-            ColourPaintingEngine.generate_harmony(colour, kind).ok_or(DispatchError::InvalidInput)?,
+        (
+            "colour_painting.generate_colour_harmony",
+            EngineOperation::GenerateColourHarmony { colour, kind },
+        ) => EngineOperationOutput::ColourHarmony(
+            ColourPaintingEngine
+                .generate_harmony(colour, kind)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "colour_painting.calculate_colour_difference",
@@ -716,37 +910,67 @@ pub fn execute(
             "photo_retouching.reduce_image_noise",
             EngineOperation::ReduceImageNoise { image, radius },
         ) => EngineOperationOutput::Raster(
-            PhotoRetouchingEngine.reduce_noise(image, radius).ok_or(DispatchError::InvalidInput)?,
+            PhotoRetouchingEngine
+                .reduce_noise(image, radius)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "photo_retouching.adjust_white_balance",
-            EngineOperation::AdjustWhiteBalance { image, temperature, tint },
+            EngineOperation::AdjustWhiteBalance {
+                image,
+                temperature,
+                tint,
+            },
         ) => EngineOperationOutput::Raster(
-            PhotoRetouchingEngine.adjust_white_balance(image, temperature, tint).ok_or(DispatchError::InvalidInput)?,
+            PhotoRetouchingEngine
+                .adjust_white_balance(image, temperature, tint)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "photo_retouching.dodge_image_region",
-            EngineOperation::DodgeImageRegion { image, centre, radius, strength },
+            EngineOperation::DodgeImageRegion {
+                image,
+                centre,
+                radius,
+                strength,
+            },
         ) => EngineOperationOutput::Raster(
-            PhotoRetouchingEngine.dodge(image, centre, radius, strength).ok_or(DispatchError::InvalidInput)?,
+            PhotoRetouchingEngine
+                .dodge(image, centre, radius, strength)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "photo_retouching.burn_image_region",
-            EngineOperation::BurnImageRegion { image, centre, radius, strength },
+            EngineOperation::BurnImageRegion {
+                image,
+                centre,
+                radius,
+                strength,
+            },
         ) => EngineOperationOutput::Raster(
-            PhotoRetouchingEngine.burn(image, centre, radius, strength).ok_or(DispatchError::InvalidInput)?,
+            PhotoRetouchingEngine
+                .burn(image, centre, radius, strength)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "effects_compositing.apply_gaussian_blur",
             EngineOperation::GaussianBlur { image, sigma },
         ) => EngineOperationOutput::Raster(
-            EffectsCompositingEngine.gaussian_blur(image, sigma).ok_or(DispatchError::InvalidInput)?,
+            EffectsCompositingEngine
+                .gaussian_blur(image, sigma)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "effects_compositing.apply_motion_blur",
-            EngineOperation::MotionBlur { image, angle_radians, length },
+            EngineOperation::MotionBlur {
+                image,
+                angle_radians,
+                length,
+            },
         ) => EngineOperationOutput::Raster(
-            EffectsCompositingEngine.motion_blur(image, angle_radians, length).ok_or(DispatchError::InvalidInput)?,
+            EffectsCompositingEngine
+                .motion_blur(image, angle_radians, length)
+                .ok_or(DispatchError::InvalidInput)?,
         ),
         (
             "effects_compositing.apply_blend_mode",
@@ -800,40 +1024,43 @@ pub fn execute(
                     .ok_or(DispatchError::InvalidInput)?,
             )
         }
-        (
-            "layers_components.rename_layer",
-            EngineOperation::RenameLayer { tree, id, name },
-        ) => {
+        ("layers_components.rename_layer", EngineOperation::RenameLayer { tree, id, name }) => {
             LayersComponentsEngine.rename_layer(tree, id, name)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
-        (
-            "layers_components.delete_layer",
-            EngineOperation::DeleteLayer { tree, id },
-        ) => {
+        ("layers_components.delete_layer", EngineOperation::DeleteLayer { tree, id }) => {
             LayersComponentsEngine.delete_leaf_layer(tree, id)?;
             EngineOperationOutput::LayerDeleted(id)
         }
-        (
-            "layers_components.reorder_layer",
-            EngineOperation::ReorderLayer { tree, id, index },
-        ) => {
+        ("layers_components.reorder_layer", EngineOperation::ReorderLayer { tree, id, index }) => {
             LayersComponentsEngine.reorder_layer(tree, id, index)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
         (
             "layers_components.set_layer_lock",
             EngineOperation::SetLayerLock { tree, id, locked },
         ) => {
             LayersComponentsEngine.set_layer_lock(tree, id, locked)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
         (
             "layers_components.set_layer_opacity",
             EngineOperation::SetLayerOpacity { tree, id, opacity },
         ) => {
             LayersComponentsEngine.set_layer_opacity(tree, id, opacity)?;
-            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+            EngineOperationOutput::LayerState(
+                tree.effective_state(id)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
         }
         (
             "documents_publishing.validate_document",
@@ -910,15 +1137,19 @@ mod tests {
         use crate::document_tree::{LayerId, LayerNode, LayerTree};
         let mut tree = LayerTree::default();
         for (id, name) in [(1, "Background"), (2, "Artwork")] {
-            tree.insert(LayerNode {
-                id: LayerId(id),
-                name: name.into(),
-                parent: None,
-                children: vec![],
-                visible: true,
-                locked: false,
-                opacity: 1.0,
-            }, id as usize - 1).unwrap();
+            tree.insert(
+                LayerNode {
+                    id: LayerId(id),
+                    name: name.into(),
+                    parent: None,
+                    children: vec![],
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                },
+                id as usize - 1,
+            )
+            .unwrap();
         }
         let granted = [EngineCapability::WriteDocument];
         let context = EngineContext {
@@ -928,23 +1159,72 @@ mod tests {
             required_capability: EngineCapability::WriteDocument,
             granted_capabilities: &granted,
         };
-        assert!(matches!(execute("layers_components", "layers_components.rename_layer",
-            EngineOperation::RenameLayer { tree: &mut tree, id: LayerId(1), name: "Backdrop".into() }, context),
-            Ok(EngineOperationOutput::LayerState(_))));
+        assert!(matches!(
+            execute(
+                "layers_components",
+                "layers_components.rename_layer",
+                EngineOperation::RenameLayer {
+                    tree: &mut tree,
+                    id: LayerId(1),
+                    name: "Backdrop".into()
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::LayerState(_))
+        ));
         assert_eq!(tree.get(LayerId(1)).unwrap().name, "Backdrop");
-        assert!(matches!(execute("layers_components", "layers_components.set_layer_lock",
-            EngineOperation::SetLayerLock { tree: &mut tree, id: LayerId(1), locked: true }, context),
-            Ok(EngineOperationOutput::LayerState((true, true, 1.0)))));
-        assert!(matches!(execute("layers_components", "layers_components.set_layer_opacity",
-            EngineOperation::SetLayerOpacity { tree: &mut tree, id: LayerId(1), opacity: 0.5 }, context),
-            Ok(EngineOperationOutput::LayerState((true, true, 0.5)))));
-        assert!(matches!(execute("layers_components", "layers_components.reorder_layer",
-            EngineOperation::ReorderLayer { tree: &mut tree, id: LayerId(2), index: 0 }, context),
-            Ok(EngineOperationOutput::LayerState(_))));
+        assert!(matches!(
+            execute(
+                "layers_components",
+                "layers_components.set_layer_lock",
+                EngineOperation::SetLayerLock {
+                    tree: &mut tree,
+                    id: LayerId(1),
+                    locked: true
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::LayerState((true, true, 1.0)))
+        ));
+        assert!(matches!(
+            execute(
+                "layers_components",
+                "layers_components.set_layer_opacity",
+                EngineOperation::SetLayerOpacity {
+                    tree: &mut tree,
+                    id: LayerId(1),
+                    opacity: 0.5
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::LayerState((true, true, 0.5)))
+        ));
+        assert!(matches!(
+            execute(
+                "layers_components",
+                "layers_components.reorder_layer",
+                EngineOperation::ReorderLayer {
+                    tree: &mut tree,
+                    id: LayerId(2),
+                    index: 0
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::LayerState(_))
+        ));
         assert_eq!(tree.roots(), &[LayerId(2), LayerId(1)]);
-        assert!(matches!(execute("layers_components", "layers_components.delete_layer",
-            EngineOperation::DeleteLayer { tree: &mut tree, id: LayerId(2) }, context),
-            Ok(EngineOperationOutput::LayerDeleted(LayerId(2)))));
+        assert!(matches!(
+            execute(
+                "layers_components",
+                "layers_components.delete_layer",
+                EngineOperation::DeleteLayer {
+                    tree: &mut tree,
+                    id: LayerId(2)
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::LayerDeleted(LayerId(2)))
+        ));
         assert!(tree.validate());
     }
 
@@ -959,85 +1239,228 @@ mod tests {
             granted_capabilities: &granted,
         };
         let mut options = CanvasDisplayOptions::default();
-        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_rulers",
-            EngineOperation::ToggleRulers { options: &mut options, enabled: true }, context),
-            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { rulers: true, .. }))));
-        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_guides",
-            EngineOperation::ToggleGuides { options: &mut options, enabled: true }, context),
-            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { guides: true, .. }))));
-        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_grid",
-            EngineOperation::ToggleGrid { options: &mut options, enabled: true }, context),
-            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { grid: true, .. }))));
+        assert!(matches!(
+            execute(
+                "canvas_navigation",
+                "canvas_navigation.toggle_rulers",
+                EngineOperation::ToggleRulers {
+                    options: &mut options,
+                    enabled: true
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions {
+                rulers: true,
+                ..
+            }))
+        ));
+        assert!(matches!(
+            execute(
+                "canvas_navigation",
+                "canvas_navigation.toggle_guides",
+                EngineOperation::ToggleGuides {
+                    options: &mut options,
+                    enabled: true
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions {
+                guides: true,
+                ..
+            }))
+        ));
+        assert!(matches!(
+            execute(
+                "canvas_navigation",
+                "canvas_navigation.toggle_grid",
+                EngineOperation::ToggleGrid {
+                    options: &mut options,
+                    enabled: true
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions {
+                grid: true,
+                ..
+            }))
+        ));
     }
 
     #[test]
     fn dispatches_bounded_gaussian_and_motion_blur_filters() {
-        let image = RgbaImage::new(3, 3, vec![255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255,
-            0, 0, 0, 255, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255]).unwrap();
+        let image = RgbaImage::new(
+            3,
+            3,
+            vec![
+                255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 255, 0, 0, 0,
+                255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255,
+            ],
+        )
+        .unwrap();
         let granted = [EngineCapability::WriteResources];
         let context = EngineContext {
-            document_revision: 0, input_bytes: 36, max_input_bytes: 256,
+            document_revision: 0,
+            input_bytes: 36,
+            max_input_bytes: 256,
             required_capability: EngineCapability::WriteResources,
             granted_capabilities: &granted,
         };
-        assert!(matches!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
+        assert!(
+            matches!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
             EngineOperation::GaussianBlur { image: &image, sigma: 1.0 }, context),
-            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3));
-        assert!(matches!(execute("effects_compositing", "effects_compositing.apply_motion_blur",
+            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3)
+        );
+        assert!(
+            matches!(execute("effects_compositing", "effects_compositing.apply_motion_blur",
             EngineOperation::MotionBlur { image: &image, angle_radians: 0.0, length: 2 }, context),
-            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3));
-        assert_eq!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
-            EngineOperation::GaussianBlur { image: &image, sigma: 20.0 }, context),
-            Err(DispatchError::InvalidInput));
+            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3)
+        );
+        assert_eq!(
+            execute(
+                "effects_compositing",
+                "effects_compositing.apply_gaussian_blur",
+                EngineOperation::GaussianBlur {
+                    image: &image,
+                    sigma: 20.0
+                },
+                context
+            ),
+            Err(DispatchError::InvalidInput)
+        );
     }
 
     #[test]
     fn dispatches_four_photo_retouching_operations() {
-        let image = RgbaImage::new(2, 2, vec![
-            100, 100, 100, 255, 100, 100, 100, 255,
-            100, 100, 100, 255, 100, 100, 100, 255,
-        ]).unwrap();
+        let image = RgbaImage::new(
+            2,
+            2,
+            vec![
+                100, 100, 100, 255, 100, 100, 100, 255, 100, 100, 100, 255, 100, 100, 100, 255,
+            ],
+        )
+        .unwrap();
         let granted = [EngineCapability::WriteResources];
         let context = EngineContext {
-            document_revision: 0, input_bytes: 16, max_input_bytes: 128,
+            document_revision: 0,
+            input_bytes: 16,
+            max_input_bytes: 128,
             required_capability: EngineCapability::WriteResources,
             granted_capabilities: &granted,
         };
-        let balanced = execute("photo_retouching", "photo_retouching.adjust_white_balance",
-            EngineOperation::AdjustWhiteBalance { image: &image, temperature: 0.3, tint: 0.1 }, context).unwrap();
-        assert!(matches!(balanced, EngineOperationOutput::Raster(ref result) if result.pixels != image.pixels));
-        let reduced = execute("photo_retouching", "photo_retouching.reduce_image_noise",
-            EngineOperation::ReduceImageNoise { image: &image, radius: 1 }, context).unwrap();
+        let balanced = execute(
+            "photo_retouching",
+            "photo_retouching.adjust_white_balance",
+            EngineOperation::AdjustWhiteBalance {
+                image: &image,
+                temperature: 0.3,
+                tint: 0.1,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(balanced, EngineOperationOutput::Raster(ref result) if result.pixels != image.pixels)
+        );
+        let reduced = execute(
+            "photo_retouching",
+            "photo_retouching.reduce_image_noise",
+            EngineOperation::ReduceImageNoise {
+                image: &image,
+                radius: 1,
+            },
+            context,
+        )
+        .unwrap();
         assert!(matches!(reduced, EngineOperationOutput::Raster(_)));
-        let dodged = execute("photo_retouching", "photo_retouching.dodge_image_region",
-            EngineOperation::DodgeImageRegion { image: &image, centre: Vec2::new(0.5, 0.5), radius: 2.0, strength: 0.5 }, context).unwrap();
-        assert!(matches!(dodged, EngineOperationOutput::Raster(ref result) if result.pixels[0] > image.pixels[0]));
-        let burned = execute("photo_retouching", "photo_retouching.burn_image_region",
-            EngineOperation::BurnImageRegion { image: &image, centre: Vec2::new(0.5, 0.5), radius: 2.0, strength: 0.5 }, context).unwrap();
-        assert!(matches!(burned, EngineOperationOutput::Raster(ref result) if result.pixels[0] < image.pixels[0]));
+        let dodged = execute(
+            "photo_retouching",
+            "photo_retouching.dodge_image_region",
+            EngineOperation::DodgeImageRegion {
+                image: &image,
+                centre: Vec2::new(0.5, 0.5),
+                radius: 2.0,
+                strength: 0.5,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(dodged, EngineOperationOutput::Raster(ref result) if result.pixels[0] > image.pixels[0])
+        );
+        let burned = execute(
+            "photo_retouching",
+            "photo_retouching.burn_image_region",
+            EngineOperation::BurnImageRegion {
+                image: &image,
+                centre: Vec2::new(0.5, 0.5),
+                radius: 2.0,
+                strength: 0.5,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(burned, EngineOperationOutput::Raster(ref result) if result.pixels[0] < image.pixels[0])
+        );
     }
 
     #[test]
     fn dispatches_path_join_anchor_and_bezier_handle_edits() {
-        let path = VectorPath { commands: vec![
-            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
-            crate::vector_path::PathCommand::CubicTo {
-                control1: Vec2::new(1.0, 2.0), control2: Vec2::new(3.0, 2.0), to: Vec2::new(4.0, 0.0)
-            }
-        ]};
+        let path = VectorPath {
+            commands: vec![
+                crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+                crate::vector_path::PathCommand::CubicTo {
+                    control1: Vec2::new(1.0, 2.0),
+                    control2: Vec2::new(3.0, 2.0),
+                    to: Vec2::new(4.0, 0.0),
+                },
+            ],
+        };
         let paths = [path.clone(), path.clone()];
         let granted = [EngineCapability::WriteDocument];
-        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 256,
-            required_capability: EngineCapability::WriteDocument, granted_capabilities: &granted };
-        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.join_paths",
-            EngineOperation::JoinPaths { paths: &paths }, context), Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.edit_anchor_points",
-            EngineOperation::EditAnchorPoint { path: &path, command_index: 1, point: Vec2::new(5.0, 1.0) }, context),
-            Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.edit_bezier_handles",
-            EngineOperation::EditBezierHandles { path: &path, command_index: 1,
-                control1: Vec2::new(1.0, 3.0), control2: Vec2::new(3.0, 3.0) }, context),
-            Ok(EngineOperationOutput::ValidatedPath(_))));
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 256,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.join_paths",
+                EngineOperation::JoinPaths { paths: &paths },
+                context
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.edit_anchor_points",
+                EngineOperation::EditAnchorPoint {
+                    path: &path,
+                    command_index: 1,
+                    point: Vec2::new(5.0, 1.0)
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.edit_bezier_handles",
+                EngineOperation::EditBezierHandles {
+                    path: &path,
+                    command_index: 1,
+                    control1: Vec2::new(1.0, 3.0),
+                    control2: Vec2::new(3.0, 3.0)
+                },
+                context
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
     }
 
     #[test]
@@ -1046,17 +1469,41 @@ mod tests {
         let mut document = Document::new(100, 100).unwrap();
         for (id, x) in [(1, 120.0), (2, 90.0), (3, 10.0)] {
             let rect = Rect::from_origin_size(Vec2::new(x, 10.0), Vec2::new(20.0, 20.0)).unwrap();
-            document.objects.push(GraphicObject::new(ObjectId(id), "shape", Geometry::Rectangle(rect)).unwrap());
+            document.objects.push(
+                GraphicObject::new(ObjectId(id), "shape", Geometry::Rectangle(rect)).unwrap(),
+            );
         }
         let granted = [EngineCapability::ReadDocument];
-        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 256,
-            required_capability: EngineCapability::ReadDocument, granted_capabilities: &granted };
-        let off = execute("accessibility_quality", "accessibility_quality.find_off_canvas_objects",
-            EngineOperation::FindOffCanvasObjects { document: &document }, context).unwrap();
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 256,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        let off = execute(
+            "accessibility_quality",
+            "accessibility_quality.find_off_canvas_objects",
+            EngineOperation::FindOffCanvasObjects {
+                document: &document,
+            },
+            context,
+        )
+        .unwrap();
         assert_eq!(off, EngineOperationOutput::Selection(vec![ObjectId(1)]));
-        let overflow = execute("accessibility_quality", "accessibility_quality.find_overflow_content",
-            EngineOperation::FindOverflowContent { document: &document }, context).unwrap();
-        assert_eq!(overflow, EngineOperationOutput::Selection(vec![ObjectId(1), ObjectId(2)]));
+        let overflow = execute(
+            "accessibility_quality",
+            "accessibility_quality.find_overflow_content",
+            EngineOperation::FindOverflowContent {
+                document: &document,
+            },
+            context,
+        )
+        .unwrap();
+        assert_eq!(
+            overflow,
+            EngineOperationOutput::Selection(vec![ObjectId(1), ObjectId(2)])
+        );
     }
 
     #[test]
@@ -1288,48 +1735,189 @@ mod tests {
             required_capability: EngineCapability::WriteDocument,
             granted_capabilities: &granted,
         };
-        let path = VectorPath { commands: vec![
-            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
-            crate::vector_path::PathCommand::LineTo(Vec2::new(3.0, 4.0)),
-        ] };
-        let closed = execute("drawing_vector_paths", "drawing_vector_paths.close_path",
-            EngineOperation::ClosePath { path: &path }, context).unwrap();
-        assert!(matches!(closed, EngineOperationOutput::ValidatedPath(ref p) if p.commands.last() == Some(&crate::vector_path::PathCommand::Close)));
-        let measured = execute("drawing_vector_paths", "drawing_vector_paths.measure_path",
-            EngineOperation::MeasurePath { path: &path, tolerance: 0.1, max_depth: 8 }, context).unwrap();
-        assert!(matches!(measured, EngineOperationOutput::PathMetrics(ref m) if (m.length - 5.0).abs() < 1e-9));
-        let harmony = execute("colour_painting", "colour_painting.generate_colour_harmony",
+        let path = VectorPath {
+            commands: vec![
+                crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+                crate::vector_path::PathCommand::LineTo(Vec2::new(3.0, 4.0)),
+            ],
+        };
+        let closed = execute(
+            "drawing_vector_paths",
+            "drawing_vector_paths.close_path",
+            EngineOperation::ClosePath { path: &path },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(closed, EngineOperationOutput::ValidatedPath(ref p) if p.commands.last() == Some(&crate::vector_path::PathCommand::Close))
+        );
+        let measured = execute(
+            "drawing_vector_paths",
+            "drawing_vector_paths.measure_path",
+            EngineOperation::MeasurePath {
+                path: &path,
+                tolerance: 0.1,
+                max_depth: 8,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(measured, EngineOperationOutput::PathMetrics(ref m) if (m.length - 5.0).abs() < 1e-9)
+        );
+        let harmony = execute(
+            "colour_painting",
+            "colour_painting.generate_colour_harmony",
             EngineOperation::GenerateColourHarmony {
-                colour: Rgb { r: 1.0, g: 0.0, b: 0.0 },
+                colour: Rgb {
+                    r: 1.0,
+                    g: 0.0,
+                    b: 0.0,
+                },
                 kind: crate::engines::colour_painting::HarmonyKind::Triadic,
-            }, context).unwrap();
-        assert!(matches!(harmony, EngineOperationOutput::ColourHarmony(ref colours) if colours.len() == 3));
+            },
+            context,
+        )
+        .unwrap();
+        assert!(
+            matches!(harmony, EngineOperationOutput::ColourHarmony(ref colours) if colours.len() == 3)
+        );
     }
 
     #[test]
     fn dispatches_five_path_and_five_image_editing_tools() {
-        let dg=[EngineCapability::WriteDocument];
-        let dc=EngineContext{document_revision:0,input_bytes:0,max_input_bytes:1024,required_capability:EngineCapability::WriteDocument,granted_capabilities:&dg};
-        let path=VectorPath{commands:vec![
-            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
-            crate::vector_path::PathCommand::LineTo(Vec2::new(1.0,0.1)),
-            crate::vector_path::PathCommand::LineTo(Vec2::new(2.0,0.0)),
-            crate::vector_path::PathCommand::MoveTo(Vec2::new(4.0,0.0)),
-            crate::vector_path::PathCommand::LineTo(Vec2::new(5.0,0.0)),
-        ]};
-        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.freehand_path",EngineOperation::FreehandPath{points:&[Vec2::ZERO,Vec2::new(2.0,2.0)]},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.reverse_path",EngineOperation::ReversePath{path:&path},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.smooth_path",EngineOperation::SmoothPath{path:&path,strength:0.4},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.simplify_path",EngineOperation::SimplifyPath{path:&path,tolerance:0.5},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
-        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.split_path",EngineOperation::SplitPath{path:&path},dc),Ok(EngineOperationOutput::Paths(ref paths)) if paths.len()==2));
-        let image=RgbaImage::new(2,1,vec![0,0,0,255,255,255,255,255]).unwrap();
-        let rg=[EngineCapability::WriteResources];
-        let ic=EngineContext{document_revision:0,input_bytes:8,max_input_bytes:1024,required_capability:EngineCapability::WriteResources,granted_capabilities:&rg};
-        assert!(matches!(execute("image_editing","image_editing.create_alpha_mask",EngineOperation::CreateAlphaMask{image:&image},ic),Ok(EngineOperationOutput::Raster(_))));
-        assert!(matches!(execute("image_editing","image_editing.sharpen_image",EngineOperation::SharpenImage{image:&image,amount:0.5},ic),Ok(EngineOperationOutput::Raster(_))));
-        assert!(matches!(execute("image_editing","image_editing.denoise_image",EngineOperation::DenoiseImage{image:&image,radius:1},ic),Ok(EngineOperationOutput::Raster(_))));
-        assert!(matches!(execute("image_editing","image_editing.adjust_image_levels",EngineOperation::AdjustImageLevels{image:&image,black:0.0,white:255.0,gamma:1.0},ic),Ok(EngineOperationOutput::Raster(_))));
-        assert!(matches!(execute("image_editing","image_editing.adjust_image_curves",EngineOperation::AdjustImageCurves{image:&image,points:&[(0,0),(128,160),(255,255)]},ic),Ok(EngineOperationOutput::Raster(_))));
+        let dg = [EngineCapability::WriteDocument];
+        let dc = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 1024,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &dg,
+        };
+        let path = VectorPath {
+            commands: vec![
+                crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+                crate::vector_path::PathCommand::LineTo(Vec2::new(1.0, 0.1)),
+                crate::vector_path::PathCommand::LineTo(Vec2::new(2.0, 0.0)),
+                crate::vector_path::PathCommand::MoveTo(Vec2::new(4.0, 0.0)),
+                crate::vector_path::PathCommand::LineTo(Vec2::new(5.0, 0.0)),
+            ],
+        };
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.freehand_path",
+                EngineOperation::FreehandPath {
+                    points: &[Vec2::ZERO, Vec2::new(2.0, 2.0)]
+                },
+                dc
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.reverse_path",
+                EngineOperation::ReversePath { path: &path },
+                dc
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.smooth_path",
+                EngineOperation::SmoothPath {
+                    path: &path,
+                    strength: 0.4
+                },
+                dc
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(matches!(
+            execute(
+                "drawing_vector_paths",
+                "drawing_vector_paths.simplify_path",
+                EngineOperation::SimplifyPath {
+                    path: &path,
+                    tolerance: 0.5
+                },
+                dc
+            ),
+            Ok(EngineOperationOutput::ValidatedPath(_))
+        ));
+        assert!(
+            matches!(execute("drawing_vector_paths","drawing_vector_paths.split_path",EngineOperation::SplitPath{path:&path},dc),Ok(EngineOperationOutput::Paths(ref paths)) if paths.len()==2)
+        );
+        let image = RgbaImage::new(2, 1, vec![0, 0, 0, 255, 255, 255, 255, 255]).unwrap();
+        let rg = [EngineCapability::WriteResources];
+        let ic = EngineContext {
+            document_revision: 0,
+            input_bytes: 8,
+            max_input_bytes: 1024,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &rg,
+        };
+        assert!(matches!(
+            execute(
+                "image_editing",
+                "image_editing.create_alpha_mask",
+                EngineOperation::CreateAlphaMask { image: &image },
+                ic
+            ),
+            Ok(EngineOperationOutput::Raster(_))
+        ));
+        assert!(matches!(
+            execute(
+                "image_editing",
+                "image_editing.sharpen_image",
+                EngineOperation::SharpenImage {
+                    image: &image,
+                    amount: 0.5
+                },
+                ic
+            ),
+            Ok(EngineOperationOutput::Raster(_))
+        ));
+        assert!(matches!(
+            execute(
+                "image_editing",
+                "image_editing.denoise_image",
+                EngineOperation::DenoiseImage {
+                    image: &image,
+                    radius: 1
+                },
+                ic
+            ),
+            Ok(EngineOperationOutput::Raster(_))
+        ));
+        assert!(matches!(
+            execute(
+                "image_editing",
+                "image_editing.adjust_image_levels",
+                EngineOperation::AdjustImageLevels {
+                    image: &image,
+                    black: 0.0,
+                    white: 255.0,
+                    gamma: 1.0
+                },
+                ic
+            ),
+            Ok(EngineOperationOutput::Raster(_))
+        ));
+        assert!(matches!(
+            execute(
+                "image_editing",
+                "image_editing.adjust_image_curves",
+                EngineOperation::AdjustImageCurves {
+                    image: &image,
+                    points: &[(0, 0), (128, 160), (255, 255)]
+                },
+                ic
+            ),
+            Ok(EngineOperationOutput::Raster(_))
+        ));
     }
 
     #[test]
