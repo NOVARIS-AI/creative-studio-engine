@@ -63,6 +63,13 @@ mod engine_tests {
     use super::*;
     use crate::colour::{Lab, Rgba};
     #[test]
+    fn generates_valid_harmony_palettes() {
+        let base = crate::colour::Rgb::new(1.0, 0.0, 0.0).unwrap();
+        let palette = ColourPaintingEngine.generate_harmony(base, HarmonyKind::Triadic).unwrap();
+        assert_eq!(palette.len(), 3);
+        assert!(palette.iter().all(|colour| crate::colour::Rgb::new(colour.r, colour.g, colour.b).is_some()));
+    }
+    #[test]
     fn colour_engine_uses_perceptual_difference_and_blending() {
         let lab = Lab {
             l: 50.0,
