@@ -50,9 +50,11 @@ impl PhotoRetouchingEngine {
         temperature: f64,
         tint: f64,
     ) -> Option<crate::image_pipeline::RgbaImage> {
-        if !temperature.is_finite() || !tint.is_finite()
+        if !temperature.is_finite()
+            || !tint.is_finite()
             || !(-1.0..=1.0).contains(&temperature)
-            || !(-1.0..=1.0).contains(&tint) {
+            || !(-1.0..=1.0).contains(&tint)
+        {
             return None;
         }
         let mut output = image.clone();
@@ -63,7 +65,9 @@ impl PhotoRetouchingEngine {
         ];
         for pixel in output.pixels.chunks_exact_mut(4) {
             for channel in 0..3 {
-                pixel[channel] = (pixel[channel] as f64 * gains[channel]).round().clamp(0.0, 255.0) as u8;
+                pixel[channel] = (pixel[channel] as f64 * gains[channel])
+                    .round()
+                    .clamp(0.0, 255.0) as u8;
             }
         }
         Some(output)
@@ -77,21 +81,34 @@ impl PhotoRetouchingEngine {
         strength: f64,
         brighten: bool,
     ) -> Option<crate::image_pipeline::RgbaImage> {
-        if !centre.is_finite() || !radius.is_finite() || radius <= 0.0
-            || !strength.is_finite() || !(0.0..=1.0).contains(&strength) {
+        if !centre.is_finite()
+            || !radius.is_finite()
+            || radius <= 0.0
+            || !strength.is_finite()
+            || !(0.0..=1.0).contains(&strength)
+        {
             return None;
         }
         let mut output = image.clone();
         for y in 0..image.height {
             for x in 0..image.width {
-                let distance = crate::math::Vec2::new(x as f64 + 0.5, y as f64 + 0.5).distance(centre);
-                if distance >= radius { continue; }
+                let distance =
+                    crate::math::Vec2::new(x as f64 + 0.5, y as f64 + 0.5).distance(centre);
+                if distance >= radius {
+                    continue;
+                }
                 let falloff = (1.0 - distance / radius).powi(2) * strength;
-                let factor = if brighten { 1.0 + falloff } else { 1.0 - falloff };
+                let factor = if brighten {
+                    1.0 + falloff
+                } else {
+                    1.0 - falloff
+                };
                 let offset = (y * image.width + x) * 4;
                 for channel in 0..3 {
                     output.pixels[offset + channel] =
-                        (image.pixels[offset + channel] as f64 * factor).round().clamp(0.0, 255.0) as u8;
+                        (image.pixels[offset + channel] as f64 * factor)
+                            .round()
+                            .clamp(0.0, 255.0) as u8;
                 }
             }
         }
