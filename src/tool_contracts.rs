@@ -1049,7 +1049,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.delete_layer",
@@ -1058,7 +1058,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.reorder_layer",
@@ -1067,7 +1067,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.reparent_layer",
@@ -1112,7 +1112,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.set_layer_opacity",
@@ -1121,7 +1121,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::LayerCommand,
         output: PayloadSchema::LayerState,
         required_capability: EngineCapability::WriteDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "layers_components.assign_objects_to_layer",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 59, 0));
+        assert_eq!(contract_counts(), (208, 64, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
