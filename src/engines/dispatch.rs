@@ -458,14 +458,13 @@ pub fn execute(
                 .create_ellipse(origin, size)
                 .ok_or(DispatchError::InvalidInput)?,
         ),
-        (
-            "shapes_vector_geometry.create_polygon",
-            EngineOperation::CreatePolygon { points },
-        ) => EngineOperationOutput::Geometry(
-            ShapesVectorGeometryEngine
-                .create_polygon(points)
-                .ok_or(DispatchError::InvalidInput)?,
-        ),
+        ("shapes_vector_geometry.create_polygon", EngineOperation::CreatePolygon { points }) => {
+            EngineOperationOutput::Geometry(
+                ShapesVectorGeometryEngine
+                    .create_polygon(points)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
         (
             "shapes_vector_geometry.create_star",
             EngineOperation::CreateStar {
@@ -541,14 +540,13 @@ pub fn execute(
                 .rotate(image, clockwise_quarter_turns)
                 .ok_or(DispatchError::InvalidInput)?,
         ),
-        (
-            "image_editing.flip_image",
-            EngineOperation::FlipImage { image, horizontal },
-        ) => EngineOperationOutput::Raster(
-            ImageEditingEngine
-                .flip(image, horizontal)
-                .ok_or(DispatchError::InvalidInput)?,
-        ),
+        ("image_editing.flip_image", EngineOperation::FlipImage { image, horizontal }) => {
+            EngineOperationOutput::Raster(
+                ImageEditingEngine
+                    .flip(image, horizontal)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
         (
             "effects_compositing.apply_blend_mode",
             EngineOperation::ApplyBlendMode {
