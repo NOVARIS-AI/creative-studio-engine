@@ -63,6 +63,29 @@ impl ImageEditingEngine {
     pub fn edge_magnitude(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> {
         image.sobel_magnitude()
     }
+    pub fn morphology(
+        &self,
+        plane: &crate::image_math::Plane,
+        radius_x: usize,
+        radius_y: usize,
+        dilate: bool,
+    ) -> Option<crate::image_math::Plane> {
+        if dilate {
+            crate::image_2d::dilate(plane, radius_x, radius_y)
+        } else {
+            crate::image_2d::erode(plane, radius_x, radius_y)
+        }
+    }
+    pub fn fft2d(
+        &self,
+        real: &mut [f64],
+        imag: &mut [f64],
+        width: usize,
+        height: usize,
+        inverse: bool,
+    ) -> Option<()> {
+        crate::image_2d::fft2d(real, imag, width, height, inverse)
+    }
 }
 
 #[cfg(test)]
