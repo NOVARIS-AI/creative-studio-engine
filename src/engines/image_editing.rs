@@ -22,11 +22,42 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl ImageEditingEngine {
-    pub fn create_alpha_mask(&self,image:&crate::image_pipeline::RgbaImage)->Option<crate::image_pipeline::RgbaImage>{image.create_alpha_mask()}
-    pub fn sharpen(&self,image:&crate::image_pipeline::RgbaImage,amount:f32)->Option<crate::image_pipeline::RgbaImage>{image.sharpen(amount)}
-    pub fn denoise(&self,image:&crate::image_pipeline::RgbaImage,radius:usize)->Option<crate::image_pipeline::RgbaImage>{image.denoise_median(radius)}
-    pub fn adjust_levels(&self,image:&crate::image_pipeline::RgbaImage,black:f64,white:f64,gamma:f64)->Option<crate::image_pipeline::RgbaImage>{image.adjust_levels(black,white,gamma)}
-    pub fn adjust_curves(&self,image:&crate::image_pipeline::RgbaImage,points:&[(u8,u8)])->Option<crate::image_pipeline::RgbaImage>{image.adjust_curve(points)}
+    pub fn create_alpha_mask(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.create_alpha_mask()
+    }
+    pub fn sharpen(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        amount: f32,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.sharpen(amount)
+    }
+    pub fn denoise(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        radius: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.denoise_median(radius)
+    }
+    pub fn adjust_levels(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        black: f64,
+        white: f64,
+        gamma: f64,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.adjust_levels(black, white, gamma)
+    }
+    pub fn adjust_curves(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        points: &[(u8, u8)],
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.adjust_curve(points)
+    }
 
     pub fn rotate(
         &self,
