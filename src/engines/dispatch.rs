@@ -307,7 +307,7 @@ pub enum EngineOperationOutput {
         height: usize,
     },
     LayoutPositions(Vec<f64>),
-    LayerCreated(LayerId),
+    LayerCreated(LayerId),\n    LayerDeleted(LayerId),
     LayerState((bool, bool, f64)),
     DocumentValid(bool),
     Svg(String),
@@ -727,6 +727,41 @@ pub fn execute(
             )
         }
         (
+            "layers_components.rename_layer",
+            EngineOperation::RenameLayer { tree, id, name },
+        ) => {
+            LayersComponentsEngine.rename_layer(tree, id, name)?;
+            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+        }
+        (
+            "layers_components.delete_layer",
+            EngineOperation::DeleteLayer { tree, id },
+        ) => {
+            LayersComponentsEngine.delete_leaf_layer(tree, id)?;
+            EngineOperationOutput::LayerDeleted(id)
+        }
+        (
+            "layers_components.reorder_layer",
+            EngineOperation::ReorderLayer { tree, id, index },
+        ) => {
+            LayersComponentsEngine.reorder_layer(tree, id, index)?;
+            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+        }
+        (
+            "layers_components.set_layer_lock",
+            EngineOperation::SetLayerLock { tree, id, locked },
+        ) => {
+            LayersComponentsEngine.set_layer_lock(tree, id, locked)?;
+            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+        }
+        (
+            "layers_components.set_layer_opacity",
+            EngineOperation::SetLayerOpacity { tree, id, opacity },
+        ) => {
+            LayersComponentsEngine.set_layer_opacity(tree, id, opacity)?;
+            EngineOperationOutput::LayerState(tree.effective_state(id).ok_or(DispatchError::InvalidInput)?)
+        }
+        (
             "documents_publishing.validate_document",
             EngineOperation::ValidateDocument { document },
         ) => EngineOperationOutput::DocumentValid(
@@ -783,6 +818,49 @@ pub fn execute(
 mod tests {
     use super::*;
     use crate::engines::EngineCapability;
+
+    #[test]
+    fn dispatches_five_layer_management_operations() {
+        use crate::document_tree::{LayerId, LayerNode, LayerTree};
+        let mut tree = LayerTree::default();
+        for (id, name) in [(1, "Background"), (2, "Artwork")] {
+            tree.insert(LayerNode {
+                id: LayerId(id),
+                name: name.into(),
+                parent: None,
+                children: vec![],
+                visible: true,
+                locked: false,
+                opacity: 1.0,
+            }, id as usize - 1).unwrap();
+        }
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 256,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+        assert!(matches!(execute("layers_components", "layers_components.rename_layer",
+            EngineOperation::RenameLayer { tree: &mut tree, id: LayerId(1), name: "Backdrop".into() }, context),
+            Ok(EngineOperationOutput::LayerState(_))));
+        assert_eq!(tree.get(LayerId(1)).unwrap().name, "Backdrop");
+        assert!(matches!(execute("layers_components", "layers_components.set_layer_lock",
+            EngineOperation::SetLayerLock { tree: &mut tree, id: LayerId(1), locked: true }, context),
+            Ok(EngineOperationOutput::LayerState((true, true, 1.0)))));
+        assert!(matches!(execute("layers_components", "layers_components.set_layer_opacity",
+            EngineOperation::SetLayerOpacity { tree: &mut tree, id: LayerId(1), opacity: 0.5 }, context),
+            Ok(EngineOperationOutput::LayerState((true, true, 0.5)))));
+        assert!(matches!(execute("layers_components", "layers_components.reorder_layer",
+            EngineOperation::ReorderLayer { tree: &mut tree, id: LayerId(2), index: 0 }, context),
+            Ok(EngineOperationOutput::LayerState(_))));
+        assert_eq!(tree.roots(), &[LayerId(2), LayerId(1)]);
+        assert!(matches!(execute("layers_components", "layers_components.delete_layer",
+            EngineOperation::DeleteLayer { tree: &mut tree, id: LayerId(2) }, context),
+            Ok(EngineOperationOutput::LayerDeleted(LayerId(2)))));
+        assert!(tree.validate());
+    }
 
     #[test]
     fn selection_dispatch_supports_add_remove_toggle_all_and_marquee() {
