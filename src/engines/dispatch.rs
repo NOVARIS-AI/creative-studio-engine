@@ -589,14 +589,13 @@ pub fn execute(
                 .resample_nearest(image, width, height)
                 .ok_or(DispatchError::InvalidInput)?,
         ),
-        (
-            "colour_painting.convert_colour_space",
-            EngineOperation::ConvertColourSpace { xyz },
-        ) => EngineOperationOutput::LinearRgb(
-            ColourPaintingEngine
-                .xyz_to_linear_srgb(xyz)
-                .ok_or(DispatchError::InvalidInput)?,
-        ),
+        ("colour_painting.convert_colour_space", EngineOperation::ConvertColourSpace { xyz }) => {
+            EngineOperationOutput::LinearRgb(
+                ColourPaintingEngine
+                    .xyz_to_linear_srgb(xyz)
+                    .ok_or(DispatchError::InvalidInput)?,
+            )
+        }
         (
             "image_editing.run_image_fft",
             EngineOperation::RunImageFft {
@@ -1129,7 +1128,10 @@ mod tests {
     }
     #[test]
     fn dispatches_nearest_resampling_and_colour_conversion() {
-        let granted = [EngineCapability::WriteResources, EngineCapability::WriteDocument];
+        let granted = [
+            EngineCapability::WriteResources,
+            EngineCapability::WriteDocument,
+        ];
         let image_context = EngineContext {
             document_revision: 0,
             input_bytes: 8,
@@ -1161,7 +1163,11 @@ mod tests {
             "colour_painting",
             "colour_painting.convert_colour_space",
             EngineOperation::ConvertColourSpace {
-                xyz: Xyz { x: 0.95047, y: 1.0, z: 1.08883 },
+                xyz: Xyz {
+                    x: 0.95047,
+                    y: 1.0,
+                    z: 1.08883,
+                },
             },
             colour_context,
         )
