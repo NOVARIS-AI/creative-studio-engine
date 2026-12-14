@@ -1373,7 +1373,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::RetouchCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "photo_retouching.burn_image_region",
@@ -1382,7 +1382,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::RetouchCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "photo_retouching.adjust_white_balance",
@@ -1391,7 +1391,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::RetouchCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "photo_retouching.retouch_skin_texture",
@@ -1418,7 +1418,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::RetouchCommand,
         output: PayloadSchema::ImageResult,
         required_capability: EngineCapability::WriteResources,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "photo_retouching.correct_perspective",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 69, 0));
+        assert_eq!(contract_counts(), (208, 73, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
