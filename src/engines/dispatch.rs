@@ -1094,6 +1094,68 @@ mod tests {
         );
     }
     #[test]
+    fn dispatches_image_fft_and_grayscale_morphology() {
+        let granted = [EngineCapability::WriteResources];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 36,
+            max_input_bytes: 256,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &granted,
+        };
+        let real = [1.0, 2.0, 3.0, 4.0];
+        let imag = [0.0; 4];
+        let spectrum = execute(
+            "image_editing",
+            "image_editing.run_image_fft",
+            EngineOperation::RunImageFft {
+                real: &real,
+                imag: &imag,
+                width: 2,
+                height: 2,
+                inverse: false,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(matches!(
+            spectrum,
+            EngineOperationOutput::Spectrum { width: 2, height: 2, .. }
+        ));
+        let plane = Plane::new(3, 3, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]).unwrap();
+        let dilated = execute(
+            "image_editing",
+            "image_editing.apply_morphology",
+            EngineOperation::ApplyMorphology {
+                plane: &plane,
+                radius_x: 1,
+                radius_y: 1,
+                dilate: true,
+            },
+            context,
+        )
+        .unwrap();
+        assert!(matches!(
+            dilated,
+            EngineOperationOutput::GrayscalePlane(ref output) if output.data == vec![1.0; 9]
+        ));
+        assert_eq!(
+            execute(
+                "image_editing",
+                "image_editing.run_image_fft",
+                EngineOperation::RunImageFft {
+                    real: &real,
+                    imag: &imag,
+                    width: 3,
+                    height: 2,
+                    inverse: false,
+                },
+                context,
+            ),
+            Err(DispatchError::InvalidInput)
+        );
+    }
+    #[test]
     fn dispatches_fit_selection_into_viewport() {
         use crate::editor::{Document, EditorState, Geometry, GraphicObject, ObjectId};
         let shape = Rect::from_origin_size(Vec2::new(10.0, 20.0), Vec2::new(40.0, 20.0)).unwrap();
