@@ -8,7 +8,7 @@ use crate::{
     editor::{Document, EditError, EditorState, Geometry, ObjectId},
     engines::{
         accessibility_quality::{AccessibilityQualityEngine, ContrastAudit},
-        canvas_navigation::CanvasNavigationEngine,
+        canvas_navigation::{CanvasDisplayOptions, CanvasNavigationEngine},
         collaboration_version_control::CollaborationVersionControlEngine,
         colour_painting::ColourPaintingEngine,
         documents_publishing::DocumentsPublishingEngine,
@@ -79,6 +79,9 @@ pub enum EngineOperation<'a> {
     ClosePath { path: &'a VectorPath },
     MeasurePath { path: &'a VectorPath, tolerance: f64, max_depth: u8 },
     GenerateColourHarmony { colour: Rgb, kind: crate::engines::colour_painting::HarmonyKind },
+    ToggleRulers { options: &'a mut CanvasDisplayOptions, enabled: bool },
+    ToggleGuides { options: &'a mut CanvasDisplayOptions, enabled: bool },
+    ToggleGrid { options: &'a mut CanvasDisplayOptions, enabled: bool },
     PanView {
         view: &'a mut CanvasView,
         delta: Vec2,
@@ -288,7 +291,7 @@ pub enum EngineOperation<'a> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EngineOperationOutput {
-    Viewport(CanvasView),
+    Viewport(CanvasView),\n    CanvasDisplay(CanvasDisplayOptions),
     Selection(Vec<ObjectId>),
     GeometryBounds(Option<Rect>),
     Geometry(Geometry),
@@ -329,6 +332,18 @@ pub fn execute(
     let prepared = EngineCatalog::prepare_tool(engine_id, tool_id, context)?;
     let id = prepared.tool_id.ok_or(DispatchError::InvalidInput)?;
     let output = match (id, operation) {
+        ("canvas_navigation.toggle_rulers", EngineOperation::ToggleRulers { options, enabled }) => {
+            CanvasNavigationEngine.toggle_rulers(options, enabled);
+            EngineOperationOutput::CanvasDisplay(*options)
+        }
+        ("canvas_navigation.toggle_guides", EngineOperation::ToggleGuides { options, enabled }) => {
+            CanvasNavigationEngine.toggle_guides(options, enabled);
+            EngineOperationOutput::CanvasDisplay(*options)
+        }
+        ("canvas_navigation.toggle_grid", EngineOperation::ToggleGrid { options, enabled }) => {
+            CanvasNavigationEngine.toggle_grid(options, enabled);
+            EngineOperationOutput::CanvasDisplay(*options)
+        }
         ("canvas_navigation.pan_view", EngineOperation::PanView { view, delta }) => {
             if !CanvasNavigationEngine.pan_by(view, delta) {
                 return Err(DispatchError::InvalidInput);
@@ -860,6 +875,28 @@ mod tests {
             EngineOperation::DeleteLayer { tree: &mut tree, id: LayerId(2) }, context),
             Ok(EngineOperationOutput::LayerDeleted(LayerId(2)))));
         assert!(tree.validate());
+    }
+
+    #[test]
+    fn dispatches_canvas_ruler_guide_and_grid_toggles() {
+        let granted = [EngineCapability::ReadDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 64,
+            required_capability: EngineCapability::ReadDocument,
+            granted_capabilities: &granted,
+        };
+        let mut options = CanvasDisplayOptions::default();
+        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_rulers",
+            EngineOperation::ToggleRulers { options: &mut options, enabled: true }, context),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { rulers: true, .. }))));
+        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_guides",
+            EngineOperation::ToggleGuides { options: &mut options, enabled: true }, context),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { guides: true, .. }))));
+        assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_grid",
+            EngineOperation::ToggleGrid { options: &mut options, enabled: true }, context),
+            Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { grid: true, .. }))));
     }
 
     #[test]
