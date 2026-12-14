@@ -983,6 +983,34 @@ mod tests {
     }
 
     #[test]
+    fn dispatches_path_close_measure_and_colour_harmony() {
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext {
+            document_revision: 0,
+            input_bytes: 0,
+            max_input_bytes: 512,
+            required_capability: EngineCapability::WriteDocument,
+            granted_capabilities: &granted,
+        };
+        let path = VectorPath { commands: vec![
+            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+            crate::vector_path::PathCommand::LineTo(Vec2::new(3.0, 4.0)),
+        ] };
+        let closed = execute("drawing_vector_paths", "drawing_vector_paths.close_path",
+            EngineOperation::ClosePath { path: &path }, context).unwrap();
+        assert!(matches!(closed, EngineOperationOutput::ValidatedPath(ref p) if p.commands.last() == Some(&crate::vector_path::PathCommand::Close)));
+        let measured = execute("drawing_vector_paths", "drawing_vector_paths.measure_path",
+            EngineOperation::MeasurePath { path: &path, tolerance: 0.1, max_depth: 8 }, context).unwrap();
+        assert!(matches!(measured, EngineOperationOutput::PathMetrics(ref m) if (m.length - 5.0).abs() < 1e-9));
+        let harmony = execute("colour_painting", "colour_painting.generate_colour_harmony",
+            EngineOperation::GenerateColourHarmony {
+                colour: Rgb { r: 1.0, g: 0.0, b: 0.0 },
+                kind: crate::engines::colour_painting::HarmonyKind::Triadic,
+            }, context).unwrap();
+        assert!(matches!(harmony, EngineOperationOutput::ColourHarmony(ref colours) if colours.len() == 3));
+    }
+
+    #[test]
     fn dispatch_checks_contract_and_runs_typed_viewport_operation() {
         let granted = [EngineCapability::ReadDocument];
         let context = EngineContext {
