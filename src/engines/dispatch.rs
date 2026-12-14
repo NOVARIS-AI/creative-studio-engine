@@ -1125,7 +1125,11 @@ mod tests {
         .unwrap();
         assert!(matches!(
             spectrum,
-            EngineOperationOutput::Spectrum { width: 2, height: 2, .. }
+            EngineOperationOutput::Spectrum {
+                width: 2,
+                height: 2,
+                ..
+            }
         ));
         let plane = Plane::new(3, 3, vec![0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]).unwrap();
         let dilated = execute(
