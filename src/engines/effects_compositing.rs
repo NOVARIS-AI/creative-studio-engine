@@ -28,6 +28,67 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl EffectsCompositingEngine {
+    pub fn gaussian_blur(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        sigma: f64,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        if !sigma.is_finite() || sigma <= 0.0 || sigma > 8.0 {
+            return None;
+        }
+        let radius = (3.0 * sigma).ceil() as usize;
+        let side = radius.checked_mul(2)?.checked_add(1)?;
+        let mut one_dimensional = Vec::with_capacity(side);
+        for offset in -(radius as isize)..=(radius as isize) {
+            one_dimensional.push((-(offset as f64).powi(2) / (2.0 * sigma * sigma)).exp());
+        }
+        let sum: f64 = one_dimensional.iter().sum();
+        if !sum.is_finite() || sum <= 0.0 {
+            return None;
+        }
+        for weight in &mut one_dimensional {
+            *weight /= sum;
+        }
+        let mut kernel = Vec::with_capacity(side * side);
+        for y in &one_dimensional {
+            for x in &one_dimensional {
+                kernel.push((x * y) as f32);
+            }
+        }
+        image.convolve(&kernel, side, side)
+    }
+
+    pub fn motion_blur(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        angle_radians: f64,
+        length: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        if !angle_radians.is_finite() || length == 0 || length > 32 {
+            return None;
+        }
+        let side = length.checked_mul(2)?.checked_add(1)?;
+        let mut kernel = vec![0.0f32; side * side];
+        let centre = length as isize;
+        let dx = angle_radians.cos();
+        let dy = angle_radians.sin();
+        for step in -(length as isize)..=(length as isize) {
+            let x = (centre as f64 + step as f64 * dx).round() as isize;
+            let y = (centre as f64 + step as f64 * dy).round() as isize;
+            let x = x.clamp(0, side as isize - 1) as usize;
+            let y = y.clamp(0, side as isize - 1) as usize;
+            kernel[y * side + x] += 1.0;
+        }
+        let sum: f32 = kernel.iter().sum();
+        if sum <= 0.0 {
+            return None;
+        }
+        for weight in &mut kernel {
+            *weight /= sum;
+        }
+        image.convolve(&kernel, side, side)
+    }
+
     pub fn blend_pixel(
         &self,
         source: crate::colour::Rgba,
