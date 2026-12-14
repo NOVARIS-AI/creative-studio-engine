@@ -96,6 +96,23 @@ impl RgbaImage {
             a,
         ]
     }
+    /// Nearest-neighbour resampling; preserves source pixel values exactly.
+    pub fn resample_nearest(&self, w: usize, h: usize) -> Option<Self> {
+        if w == 0 || h == 0 {
+            return None;
+        }
+        let mut pixels = vec![0; w.checked_mul(h)?.checked_mul(4)?];
+        for y in 0..h {
+            let sy = (y as u128 * self.height as u128 / h as u128) as usize;
+            for x in 0..w {
+                let sx = (x as u128 * self.width as u128 / w as u128) as usize;
+                let src = (sy.min(self.height - 1) * self.width + sx.min(self.width - 1)) * 4;
+                let dst = (y * w + x) * 4;
+                pixels[dst..dst + 4].copy_from_slice(&self.pixels[src..src + 4]);
+            }
+        }
+        Self::new(w, h, pixels)
+    }
     pub fn resize_bilinear(&self, w: usize, h: usize) -> Option<Self> {
         if w == 0 || h == 0 {
             return None;
