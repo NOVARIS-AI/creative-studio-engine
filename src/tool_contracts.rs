@@ -122,7 +122,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.toggle_guides",
@@ -131,7 +131,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.toggle_grid",
@@ -140,7 +140,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::ViewportCommand,
         output: PayloadSchema::ViewportState,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "canvas_navigation.navigate_to_object",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 64, 0));
+        assert_eq!(contract_counts(), (208, 67, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
