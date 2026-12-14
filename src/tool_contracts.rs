@@ -788,7 +788,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::EffectCommand,
         output: PayloadSchema::RenderResult,
         required_capability: EngineCapability::Render,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "effects_compositing.apply_motion_blur",
@@ -797,7 +797,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::EffectCommand,
         output: PayloadSchema::RenderResult,
         required_capability: EngineCapability::Render,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "effects_compositing.apply_drop_shadow",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 67, 0));
+        assert_eq!(contract_counts(), (208, 69, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
