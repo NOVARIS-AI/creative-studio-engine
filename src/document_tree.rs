@@ -75,11 +75,18 @@ impl LayerTree {
         }
         let parent = node.parent;
         let list = if let Some(parent_id) = parent {
-            &mut self.nodes.get_mut(&parent_id).ok_or(LayerError::InvalidParent)?.children
+            &mut self
+                .nodes
+                .get_mut(&parent_id)
+                .ok_or(LayerError::InvalidParent)?
+                .children
         } else {
             &mut self.roots
         };
-        let index = list.iter().position(|child| *child == id).ok_or(LayerError::MissingLayer)?;
+        let index = list
+            .iter()
+            .position(|child| *child == id)
+            .ok_or(LayerError::MissingLayer)?;
         list.remove(index);
         self.nodes.remove(&id);
         Ok(())
