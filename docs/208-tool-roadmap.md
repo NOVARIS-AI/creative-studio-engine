@@ -174,3 +174,12 @@ Two further tools now have executable typed paths:
 - `colour_painting.convert_colour_space` converts finite XYZ D65 input values to linear sRGB using the existing colour-science matrix. Out-of-gamut results are retained rather than silently clipped.
 
 Both operations are dispatched through their owning domain engines, require the relevant write capability, and have dispatcher tests. Catalogue status: **46 Implemented / 162 Planned / 0 BackendRequired**.
+
+
+## Verified implementation tranche — 59 of 208
+
+The typed engine catalogue currently marks 59 contracts implemented and 149 planned. The latest ten-tool tranche adds:
+- Vector paths: freehand path construction, path reversal, path smoothing, path simplification and contour splitting.
+- Image editing: luminance-derived alpha masks, bounded sharpening, median denoising, input/output level adjustment and piecewise tone curves.
+
+Each operation has a stable contract ID, typed dispatch variant, capability gate through the catalogue, and focused engine/dispatcher tests. The current CI run caught formatting differences before tests and Clippy could execute; these ten operations are implemented but not yet CI-verified.
