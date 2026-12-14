@@ -17,7 +17,8 @@ use crate::{
         image_editing::ImageEditingEngine,
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
         layers_components::LayersComponentsEngine,
-        layout_design_systems::LayoutDesignSystemsEngine,\n        photo_retouching::PhotoRetouchingEngine,
+        layout_design_systems::LayoutDesignSystemsEngine,
+        photo_retouching::PhotoRetouchingEngine,
         selection_transformation::{FlipAxis, SelectGeometryKind, SelectionTransformationEngine},
         shapes_vector_geometry::ShapesVectorGeometryEngine,
         EngineCatalog, EngineContext, EngineError,
@@ -76,7 +77,10 @@ pub enum EngineOperation<'a> {
     DenoiseImage { image: &'a RgbaImage, radius: usize },
     AdjustImageLevels { image: &'a RgbaImage, black: f64, white: f64, gamma: f64 },
     AdjustImageCurves { image: &'a RgbaImage, points: &'a [(u8,u8)] },
-    JoinPaths { paths: &'a [VectorPath] },\n    EditAnchorPoint { path: &'a VectorPath, command_index: usize, point: Vec2 },\n    EditBezierHandles { path: &'a VectorPath, command_index: usize, control1: Vec2, control2: Vec2 },\n    ClosePath { path: &'a VectorPath },
+    JoinPaths { paths: &'a [VectorPath] },
+    EditAnchorPoint { path: &'a VectorPath, command_index: usize, point: Vec2 },
+    EditBezierHandles { path: &'a VectorPath, command_index: usize, control1: Vec2, control2: Vec2 },
+    ClosePath { path: &'a VectorPath },
     MeasurePath { path: &'a VectorPath, tolerance: f64, max_depth: u8 },
     GenerateColourHarmony { colour: Rgb, kind: crate::engines::colour_painting::HarmonyKind },
     ToggleRulers { options: &'a mut CanvasDisplayOptions, enabled: bool },
@@ -238,7 +242,13 @@ pub enum EngineOperation<'a> {
         radius_y: usize,
         dilate: bool,
     },
-    ReduceImageNoise { image: &'a RgbaImage, radius: usize },\n    AdjustWhiteBalance { image: &'a RgbaImage, temperature: f64, tint: f64 },\n    DodgeImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },\n    BurnImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },\n    GaussianBlur { image: &'a RgbaImage, sigma: f64 },\n    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },\n    ApplyBlendMode {
+    ReduceImageNoise { image: &'a RgbaImage, radius: usize },
+    AdjustWhiteBalance { image: &'a RgbaImage, temperature: f64, tint: f64 },
+    DodgeImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },
+    BurnImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },
+    GaussianBlur { image: &'a RgbaImage, sigma: f64 },
+    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },
+    ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
         mode: BlendMode,
@@ -276,7 +286,9 @@ pub enum EngineOperation<'a> {
         base: VersionId,
         head: VersionId,
     },
-    FindOffCanvasObjects { document: &'a Document },\n    FindOverflowContent { document: &'a Document },\n    InspectColourContrast {
+    FindOffCanvasObjects { document: &'a Document },
+    FindOverflowContent { document: &'a Document },
+    InspectColourContrast {
         foreground: Rgba,
         background: Rgba,
         large_text: bool,
@@ -291,7 +303,8 @@ pub enum EngineOperation<'a> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EngineOperationOutput {
-    Viewport(CanvasView),\n    CanvasDisplay(CanvasDisplayOptions),
+    Viewport(CanvasView),
+    CanvasDisplay(CanvasDisplayOptions),
     Selection(Vec<ObjectId>),
     GeometryBounds(Option<Rect>),
     Geometry(Geometry),
@@ -310,7 +323,8 @@ pub enum EngineOperationOutput {
         height: usize,
     },
     LayoutPositions(Vec<f64>),
-    LayerCreated(LayerId),\n    LayerDeleted(LayerId),
+    LayerCreated(LayerId),
+    LayerDeleted(LayerId),
     LayerState((bool, bool, f64)),
     DocumentValid(bool),
     Svg(String),
