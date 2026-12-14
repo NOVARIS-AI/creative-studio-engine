@@ -103,6 +103,64 @@ impl DrawingVectorPathsEngine {
         Ok(result)
     }
 
+    pub fn join_paths(&self, paths: &[VectorPath]) -> Result<VectorPath, PathError> {
+        if paths.is_empty() {
+            return Err(PathError::MissingMove);
+        }
+        let mut joined = VectorPath::default();
+        for path in paths {
+            path.validate()?;
+            joined.commands.extend(path.commands.iter().copied());
+        }
+        joined.validate()?;
+        Ok(joined)
+    }
+
+    pub fn edit_anchor(
+        &self,
+        path: &VectorPath,
+        command_index: usize,
+        point: Vec2,
+    ) -> Result<VectorPath, PathError> {
+        path.validate()?;
+        if !point.is_finite() {
+            return Err(PathError::NonFinite);
+        }
+        let mut edited = path.clone();
+        let command = edited.commands.get_mut(command_index).ok_or(PathError::MissingMove)?;
+        match command {
+            PathCommand::MoveTo(anchor) | PathCommand::LineTo(anchor) => *anchor = point,
+            PathCommand::CubicTo { to, .. } => *to = point,
+            PathCommand::Close => return Err(PathError::MissingMove),
+        }
+        edited.validate()?;
+        Ok(edited)
+    }
+
+    pub fn edit_bezier_handles(
+        &self,
+        path: &VectorPath,
+        command_index: usize,
+        control1: Vec2,
+        control2: Vec2,
+    ) -> Result<VectorPath, PathError> {
+        path.validate()?;
+        if !control1.is_finite() || !control2.is_finite() {
+            return Err(PathError::NonFinite);
+        }
+        let mut edited = path.clone();
+        let command = edited.commands.get_mut(command_index).ok_or(PathError::MissingMove)?;
+        match command {
+            PathCommand::CubicTo { control1: first, control2: second, .. } => {
+                *first = control1;
+                *second = control2;
+            }
+            _ => return Err(PathError::MissingMove),
+        }
+        edited.validate()?;
+        Ok(edited)
+    }
+
     pub fn close_path(&self, path: &VectorPath) -> Result<VectorPath, PathError> {
         path.validate()?;
         if path.commands.is_empty() { return Err(PathError::MissingMove); }
