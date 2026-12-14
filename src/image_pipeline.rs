@@ -264,6 +264,14 @@ mod tests {
         assert_eq!(flipped.pixel(1, 0), Some([255, 0, 0, 255]));
     }
     #[test]
+    fn nearest_resampling_preserves_exact_source_pixels() {
+        let image = RgbaImage::new(2, 1, vec![10, 20, 30, 255, 200, 210, 220, 255]).unwrap();
+        let output = image.resample_nearest(4, 1).unwrap();
+        assert_eq!(output.width, 4);
+        assert_eq!(output.pixel(0, 0), Some([10, 20, 30, 255]));
+        assert_eq!(output.pixel(3, 0), Some([200, 210, 220, 255]));
+    }
+    #[test]
     fn crop_and_resize() {
         let i = RgbaImage::new(
             2,
