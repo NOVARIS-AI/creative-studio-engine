@@ -578,7 +578,12 @@ pub fn execute(
                 inverse,
             },
         ) => {
-            if real.len() != imag.len() || width.checked_mul(height) != Some(real.len()) {
+            if real.len() != imag.len()
+                || width > 4096
+                || height > 4096
+                || width.checked_mul(height) != Some(real.len())
+                || real.len() > 1_048_576
+            {
                 return Err(DispatchError::InvalidInput);
             }
             let mut real = real.to_vec();
