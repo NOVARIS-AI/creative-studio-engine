@@ -72,7 +72,10 @@ impl LayersComponentsEngine {
         id: crate::document_tree::LayerId,
         index: usize,
     ) -> Result<(), crate::document_tree::LayerError> {
-        let parent = tree.get(id).ok_or(crate::document_tree::LayerError::MissingLayer)?.parent;
+        let parent = tree
+            .get(id)
+            .ok_or(crate::document_tree::LayerError::MissingLayer)?
+            .parent;
         tree.reparent(id, parent, index)
     }
 
@@ -82,7 +85,9 @@ impl LayersComponentsEngine {
         id: crate::document_tree::LayerId,
         locked: bool,
     ) -> Result<(), crate::document_tree::LayerError> {
-        let node = tree.get(id).ok_or(crate::document_tree::LayerError::MissingLayer)?;
+        let node = tree
+            .get(id)
+            .ok_or(crate::document_tree::LayerError::MissingLayer)?;
         tree.set_state(id, node.visible, locked, node.opacity)
     }
 
@@ -92,7 +97,9 @@ impl LayersComponentsEngine {
         id: crate::document_tree::LayerId,
         opacity: f64,
     ) -> Result<(), crate::document_tree::LayerError> {
-        let node = tree.get(id).ok_or(crate::document_tree::LayerError::MissingLayer)?;
+        let node = tree
+            .get(id)
+            .ok_or(crate::document_tree::LayerError::MissingLayer)?;
         tree.set_state(id, node.visible, node.locked, opacity)
     }
 
