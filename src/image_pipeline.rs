@@ -206,53 +206,90 @@ impl RgbaImage {
         Self::new(self.width, self.height, p)
     }
     pub fn create_alpha_mask(&self) -> Option<Self> {
-        let mut out=self.clone();
+        let mut out = self.clone();
         for pixel in out.pixels.chunks_exact_mut(4) {
-            let lum=0.2126*dec(pixel[0] as f64/255.0)+0.7152*dec(pixel[1] as f64/255.0)+0.0722*dec(pixel[2] as f64/255.0);
-            pixel[3]=(pixel[3] as f64*lum.clamp(0.0,1.0)).round() as u8;
+            let lum = 0.2126 * dec(pixel[0] as f64 / 255.0)
+                + 0.7152 * dec(pixel[1] as f64 / 255.0)
+                + 0.0722 * dec(pixel[2] as f64 / 255.0);
+            pixel[3] = (pixel[3] as f64 * lum.clamp(0.0, 1.0)).round() as u8;
         }
         Some(out)
     }
-    pub fn sharpen(&self, amount:f32)->Option<Self>{
-        if !amount.is_finite() || !(0.0..=2.0).contains(&amount){return None;}
-        let a=amount;
-        self.convolve(&[0.0,-a,0.0,-a,1.0+4.0*a,-a,0.0,-a,0.0],3,3)
+    pub fn sharpen(&self, amount: f32) -> Option<Self> {
+        if !amount.is_finite() || !(0.0..=2.0).contains(&amount) {
+            return None;
+        }
+        let a = amount;
+        self.convolve(&[0.0, -a, 0.0, -a, 1.0 + 4.0 * a, -a, 0.0, -a, 0.0], 3, 3)
     }
-    pub fn denoise_median(&self,radius:usize)->Option<Self>{
-        if radius>4{return None;}
-        let mut pixels=vec![0;self.pixels.len()];
-        for y in 0..self.height { for x in 0..self.width { for channel in 0..4 {
-            let mut values=Vec::new();
-            for yy in y.saturating_sub(radius)..=(y+radius).min(self.height-1){
-                for xx in x.saturating_sub(radius)..=(x+radius).min(self.width-1){
-                    values.push(self.pixels[(yy*self.width+xx)*4+channel]);
+    pub fn denoise_median(&self, radius: usize) -> Option<Self> {
+        if radius > 4 {
+            return None;
+        }
+        let mut pixels = vec![0; self.pixels.len()];
+        for y in 0..self.height {
+            for x in 0..self.width {
+                for channel in 0..4 {
+                    let mut values = Vec::new();
+                    for yy in y.saturating_sub(radius)..=(y + radius).min(self.height - 1) {
+                        for xx in x.saturating_sub(radius)..=(x + radius).min(self.width - 1) {
+                            values.push(self.pixels[(yy * self.width + xx) * 4 + channel]);
+                        }
+                    }
+                    values.sort_unstable();
+                    pixels[(y * self.width + x) * 4 + channel] = values[values.len() / 2];
                 }
             }
-            values.sort_unstable();
-            pixels[(y*self.width+x)*4+channel]=values[values.len()/2];
-        }}}
-        Self::new(self.width,self.height,pixels)
+        }
+        Self::new(self.width, self.height, pixels)
     }
-    pub fn adjust_levels(&self,black:f64,white:f64,gamma:f64)->Option<Self>{
-        if !black.is_finite()||!white.is_finite()||!gamma.is_finite()||black<0.0||white>255.0||white<=black||!(0.1..=10.0).contains(&gamma){return None;}
-        let mut out=self.clone();
-        for pixel in out.pixels.chunks_exact_mut(4){for channel in &mut pixel[..3]{
-            let v=((*channel as f64-black)/(white-black)).clamp(0.0,1.0);
-            *channel=(v.powf(1.0/gamma)*255.0).round() as u8;
-        }}
+    pub fn adjust_levels(&self, black: f64, white: f64, gamma: f64) -> Option<Self> {
+        if !black.is_finite()
+            || !white.is_finite()
+            || !gamma.is_finite()
+            || black < 0.0
+            || white > 255.0
+            || white <= black
+            || !(0.1..=10.0).contains(&gamma)
+        {
+            return None;
+        }
+        let mut out = self.clone();
+        for pixel in out.pixels.chunks_exact_mut(4) {
+            for channel in &mut pixel[..3] {
+                let v = ((*channel as f64 - black) / (white - black)).clamp(0.0, 1.0);
+                *channel = (v.powf(1.0 / gamma) * 255.0).round() as u8;
+            }
+        }
         Some(out)
     }
-    pub fn adjust_curve(&self,points:&[(u8,u8)])->Option<Self>{
-        if points.len()<2||points.len()>32||points[0].0!=0||points[points.len()-1].0!=255||points.windows(2).any(|w|w[0].0>=w[1].0){return None;}
-        let mut lut=[0u8;256];
-        for value in 0..=255u16{
-            let x=value as u8;
-            let pair=points.windows(2).find(|w|x>=w[0].0&&x<=w[1].0).unwrap_or(&points[points.len()-2..]);
-            let t=(x.saturating_sub(pair[0].0)) as f64/(pair[1].0-pair[0].0) as f64;
-            lut[value as usize]=(pair[0].1 as f64+(pair[1].1 as f64-pair[0].1 as f64)*t).round().clamp(0.0,255.0) as u8;
+    pub fn adjust_curve(&self, points: &[(u8, u8)]) -> Option<Self> {
+        if points.len() < 2
+            || points.len() > 32
+            || points[0].0 != 0
+            || points[points.len() - 1].0 != 255
+            || points.windows(2).any(|w| w[0].0 >= w[1].0)
+        {
+            return None;
         }
-        let mut out=self.clone();
-        for pixel in out.pixels.chunks_exact_mut(4){for channel in &mut pixel[..3]{*channel=lut[*channel as usize];}}
+        let mut lut = [0u8; 256];
+        for value in 0..=255u16 {
+            let x = value as u8;
+            let pair = points
+                .windows(2)
+                .find(|w| x >= w[0].0 && x <= w[1].0)
+                .unwrap_or(&points[points.len() - 2..]);
+            let t = (x.saturating_sub(pair[0].0)) as f64 / (pair[1].0 - pair[0].0) as f64;
+            lut[value as usize] = (pair[0].1 as f64 + (pair[1].1 as f64 - pair[0].1 as f64) * t)
+                .round()
+                .clamp(0.0, 255.0) as u8;
+        }
+        let mut out = self.clone();
+        for pixel in out.pixels.chunks_exact_mut(4) {
+            for channel in &mut pixel[..3] {
+                *channel = lut[*channel as usize];
+            }
+        }
         Some(out)
     }
     pub fn sobel_magnitude(&self) -> Option<Vec<f32>> {
