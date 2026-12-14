@@ -76,7 +76,7 @@ pub enum EngineOperation<'a> {
     DenoiseImage { image: &'a RgbaImage, radius: usize },
     AdjustImageLevels { image: &'a RgbaImage, black: f64, white: f64, gamma: f64 },
     AdjustImageCurves { image: &'a RgbaImage, points: &'a [(u8,u8)] },
-    ClosePath { path: &'a VectorPath },
+    JoinPaths { paths: &'a [VectorPath] },\n    EditAnchorPoint { path: &'a VectorPath, command_index: usize, point: Vec2 },\n    EditBezierHandles { path: &'a VectorPath, command_index: usize, control1: Vec2, control2: Vec2 },\n    ClosePath { path: &'a VectorPath },
     MeasurePath { path: &'a VectorPath, tolerance: f64, max_depth: u8 },
     GenerateColourHarmony { colour: Rgb, kind: crate::engines::colour_painting::HarmonyKind },
     ToggleRulers { options: &'a mut CanvasDisplayOptions, enabled: bool },
@@ -554,6 +554,15 @@ pub fn execute(
         ("image_editing.denoise_image",EngineOperation::DenoiseImage{image,radius})=>EngineOperationOutput::Raster(ImageEditingEngine.denoise(image,radius).ok_or(DispatchError::InvalidInput)?),
         ("image_editing.adjust_image_levels",EngineOperation::AdjustImageLevels{image,black,white,gamma})=>EngineOperationOutput::Raster(ImageEditingEngine.adjust_levels(image,black,white,gamma).ok_or(DispatchError::InvalidInput)?),
         ("image_editing.adjust_image_curves",EngineOperation::AdjustImageCurves{image,points})=>EngineOperationOutput::Raster(ImageEditingEngine.adjust_curves(image,points).ok_or(DispatchError::InvalidInput)?),
+        ("drawing_vector_paths.join_paths", EngineOperation::JoinPaths { paths }) => {
+            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.join_paths(paths).map_err(|_| DispatchError::InvalidInput)?)
+        }
+        ("drawing_vector_paths.edit_anchor_points", EngineOperation::EditAnchorPoint { path, command_index, point }) => {
+            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.edit_anchor(path, command_index, point).map_err(|_| DispatchError::InvalidInput)?)
+        }
+        ("drawing_vector_paths.edit_bezier_handles", EngineOperation::EditBezierHandles { path, command_index, control1, control2 }) => {
+            EngineOperationOutput::ValidatedPath(DrawingVectorPathsEngine.edit_bezier_handles(path, command_index, control1, control2).map_err(|_| DispatchError::InvalidInput)?)
+        }
         ("drawing_vector_paths.close_path", EngineOperation::ClosePath { path }) => EngineOperationOutput::ValidatedPath(
             DrawingVectorPathsEngine.close_path(path).map_err(|_| DispatchError::InvalidInput)?,
         ),
@@ -980,6 +989,29 @@ mod tests {
         let burned = execute("photo_retouching", "photo_retouching.burn_image_region",
             EngineOperation::BurnImageRegion { image: &image, centre: Vec2::new(0.5, 0.5), radius: 2.0, strength: 0.5 }, context).unwrap();
         assert!(matches!(burned, EngineOperationOutput::Raster(ref result) if result.pixels[0] < image.pixels[0]));
+    }
+
+    #[test]
+    fn dispatches_path_join_anchor_and_bezier_handle_edits() {
+        let path = VectorPath { commands: vec![
+            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+            crate::vector_path::PathCommand::CubicTo {
+                control1: Vec2::new(1.0, 2.0), control2: Vec2::new(3.0, 2.0), to: Vec2::new(4.0, 0.0)
+            }
+        ]};
+        let paths = [path.clone(), path.clone()];
+        let granted = [EngineCapability::WriteDocument];
+        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 256,
+            required_capability: EngineCapability::WriteDocument, granted_capabilities: &granted };
+        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.join_paths",
+            EngineOperation::JoinPaths { paths: &paths }, context), Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.edit_anchor_points",
+            EngineOperation::EditAnchorPoint { path: &path, command_index: 1, point: Vec2::new(5.0, 1.0) }, context),
+            Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths", "drawing_vector_paths.edit_bezier_handles",
+            EngineOperation::EditBezierHandles { path: &path, command_index: 1,
+                control1: Vec2::new(1.0, 3.0), control2: Vec2::new(3.0, 3.0) }, context),
+            Ok(EngineOperationOutput::ValidatedPath(_))));
     }
 
     #[test]
