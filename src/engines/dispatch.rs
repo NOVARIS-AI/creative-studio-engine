@@ -23,6 +23,7 @@ use crate::{
         EngineCatalog, EngineContext, EngineError,
     },
     geometry::Rect,
+    image_math::Plane,
     image_pipeline::{ImageRect, RgbaImage},
     interaction::CanvasView,
     math::{Mat3, Vec2},
@@ -200,6 +201,19 @@ pub enum EngineOperation<'a> {
         image: &'a RgbaImage,
         horizontal: bool,
     },
+    RunImageFft {
+        real: &'a [f64],
+        imag: &'a [f64],
+        width: usize,
+        height: usize,
+        inverse: bool,
+    },
+    ApplyMorphology {
+        plane: &'a Plane,
+        radius_x: usize,
+        radius_y: usize,
+        dilate: bool,
+    },
     ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
@@ -260,6 +274,13 @@ pub enum EngineOperationOutput {
     ValidatedPath(VectorPath),
     ColourDifference(f64),
     Raster(RgbaImage),
+    GrayscalePlane(Plane),
+    Spectrum {
+        real: Vec<f64>,
+        imag: Vec<f64>,
+        width: usize,
+        height: usize,
+    },
     LayoutPositions(Vec<f64>),
     LayerCreated(LayerId),
     LayerState((bool, bool, f64)),
@@ -547,6 +568,44 @@ pub fn execute(
                     .ok_or(DispatchError::InvalidInput)?,
             )
         }
+        (
+            "image_editing.run_image_fft",
+            EngineOperation::RunImageFft {
+                real,
+                imag,
+                width,
+                height,
+                inverse,
+            },
+        ) => {
+            if real.len() != imag.len() || width.checked_mul(height) != Some(real.len()) {
+                return Err(DispatchError::InvalidInput);
+            }
+            let mut real = real.to_vec();
+            let mut imag = imag.to_vec();
+            ImageEditingEngine
+                .fft2d(&mut real, &mut imag, width, height, inverse)
+                .ok_or(DispatchError::InvalidInput)?;
+            EngineOperationOutput::Spectrum {
+                real,
+                imag,
+                width,
+                height,
+            }
+        }
+        (
+            "image_editing.apply_morphology",
+            EngineOperation::ApplyMorphology {
+                plane,
+                radius_x,
+                radius_y,
+                dilate,
+            },
+        ) => EngineOperationOutput::GrayscalePlane(
+            ImageEditingEngine
+                .morphology(plane, radius_x, radius_y, dilate)
+                .ok_or(DispatchError::InvalidInput)?,
+        ),
         (
             "effects_compositing.apply_blend_mode",
             EngineOperation::ApplyBlendMode {
