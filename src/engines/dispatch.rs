@@ -238,7 +238,7 @@ pub enum EngineOperation<'a> {
         radius_y: usize,
         dilate: bool,
     },
-    ApplyBlendMode {
+    GaussianBlur { image: &'a RgbaImage, sigma: f64 },\n    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },\n    ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
         mode: BlendMode,
@@ -690,6 +690,18 @@ pub fn execute(
                 .ok_or(DispatchError::InvalidInput)?,
         ),
         (
+            "effects_compositing.apply_gaussian_blur",
+            EngineOperation::GaussianBlur { image, sigma },
+        ) => EngineOperationOutput::Raster(
+            EffectsCompositingEngine.gaussian_blur(image, sigma).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "effects_compositing.apply_motion_blur",
+            EngineOperation::MotionBlur { image, angle_radians, length },
+        ) => EngineOperationOutput::Raster(
+            EffectsCompositingEngine.motion_blur(image, angle_radians, length).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
             "effects_compositing.apply_blend_mode",
             EngineOperation::ApplyBlendMode {
                 source,
@@ -897,6 +909,27 @@ mod tests {
         assert!(matches!(execute("canvas_navigation", "canvas_navigation.toggle_grid",
             EngineOperation::ToggleGrid { options: &mut options, enabled: true }, context),
             Ok(EngineOperationOutput::CanvasDisplay(CanvasDisplayOptions { grid: true, .. }))));
+    }
+
+    #[test]
+    fn dispatches_bounded_gaussian_and_motion_blur_filters() {
+        let image = RgbaImage::new(3, 3, vec![255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255,
+            0, 0, 0, 255, 0, 255, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255]).unwrap();
+        let granted = [EngineCapability::WriteResources];
+        let context = EngineContext {
+            document_revision: 0, input_bytes: 36, max_input_bytes: 256,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &granted,
+        };
+        assert!(matches!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
+            EngineOperation::GaussianBlur { image: &image, sigma: 1.0 }, context),
+            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3));
+        assert!(matches!(execute("effects_compositing", "effects_compositing.apply_motion_blur",
+            EngineOperation::MotionBlur { image: &image, angle_radians: 0.0, length: 2 }, context),
+            Ok(EngineOperationOutput::Raster(ref output)) if output.width == 3 && output.height == 3));
+        assert_eq!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
+            EngineOperation::GaussianBlur { image: &image, sigma: 20.0 }, context),
+            Err(DispatchError::InvalidInput));
     }
 
     #[test]
