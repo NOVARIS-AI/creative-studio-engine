@@ -37,7 +37,7 @@ impl RgbaImage {
         if turns == 0 {
             return Some(self.clone());
         }
-        let (width, height) = if turns % 2 == 0 {
+        let (width, height) = if turns.is_multiple_of(2) {
             (self.width, self.height)
         } else {
             (self.height, self.width)
