@@ -156,3 +156,12 @@ Two image-editing operations now have complete typed execution paths:
 - `image_editing.flip_image` mirrors a raster horizontally or vertically without resampling.
 
 Both operations require resource-write capability, reject mismatched operation payloads through the dispatcher, and have pixel-level engine tests plus permission-gated dispatcher tests. Catalogue status: **42 Implemented / 166 Planned / 0 BackendRequired**.
+
+
+## Stage 12 — frequency-domain and morphology image tools
+
+Two image-processing contracts now have concrete, bounded execution paths:
+- `image_editing.run_image_fft` performs a separable 2D radix-2 FFT or inverse FFT over caller-provided real and imaginary planes. It validates matching sample counts, power-of-two dimensions through the FFT kernel, maximum dimensions of 4096, and a one-million-sample execution ceiling.
+- `image_editing.apply_morphology` performs rectangular grayscale dilation (maximum filter) or erosion (minimum filter) on a validated finite grayscale plane. Kernel radii are capped at 64 pixels per axis.
+
+Both operations route through the image-editing engine and typed dispatcher, require resource-write capability, reject invalid dimensions/inputs, and have dispatcher tests. Catalogue status: **44 Implemented / 164 Planned / 0 BackendRequired**.
