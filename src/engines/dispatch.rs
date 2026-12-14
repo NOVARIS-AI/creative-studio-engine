@@ -276,7 +276,7 @@ pub enum EngineOperation<'a> {
         base: VersionId,
         head: VersionId,
     },
-    InspectColourContrast {
+    FindOffCanvasObjects { document: &'a Document },\n    FindOverflowContent { document: &'a Document },\n    InspectColourContrast {
         foreground: Rgba,
         background: Rgba,
         large_text: bool,
@@ -845,6 +845,18 @@ pub fn execute(
             CollaborationVersionControlEngine.compare_versions(history, base, head)?,
         ),
         (
+            "accessibility_quality.find_off_canvas_objects",
+            EngineOperation::FindOffCanvasObjects { document },
+        ) => EngineOperationOutput::Selection(
+            AccessibilityQualityEngine.find_off_canvas_objects(document),
+        ),
+        (
+            "accessibility_quality.find_overflow_content",
+            EngineOperation::FindOverflowContent { document },
+        ) => EngineOperationOutput::Selection(
+            AccessibilityQualityEngine.find_overflow_objects(document),
+        ),
+        (
             "accessibility_quality.inspect_colour_contrast",
             EngineOperation::InspectColourContrast {
                 foreground,
@@ -1012,6 +1024,25 @@ mod tests {
             EngineOperation::EditBezierHandles { path: &path, command_index: 1,
                 control1: Vec2::new(1.0, 3.0), control2: Vec2::new(3.0, 3.0) }, context),
             Ok(EngineOperationOutput::ValidatedPath(_))));
+    }
+
+    #[test]
+    fn dispatches_off_canvas_and_overflow_audits() {
+        use crate::editor::{Document, Geometry, GraphicObject, ObjectId};
+        let mut document = Document::new(100, 100).unwrap();
+        for (id, x) in [(1, 120.0), (2, 90.0), (3, 10.0)] {
+            let rect = Rect::from_origin_size(Vec2::new(x, 10.0), Vec2::new(20.0, 20.0)).unwrap();
+            document.objects.push(GraphicObject::new(ObjectId(id), "shape", Geometry::Rectangle(rect)).unwrap());
+        }
+        let granted = [EngineCapability::ReadDocument];
+        let context = EngineContext { document_revision: 0, input_bytes: 0, max_input_bytes: 256,
+            required_capability: EngineCapability::ReadDocument, granted_capabilities: &granted };
+        let off = execute("accessibility_quality", "accessibility_quality.find_off_canvas_objects",
+            EngineOperation::FindOffCanvasObjects { document: &document }, context).unwrap();
+        assert_eq!(off, EngineOperationOutput::Selection(vec![ObjectId(1)]));
+        let overflow = execute("accessibility_quality", "accessibility_quality.find_overflow_content",
+            EngineOperation::FindOverflowContent { document: &document }, context).unwrap();
+        assert_eq!(overflow, EngineOperationOutput::Selection(vec![ObjectId(1), ObjectId(2)]));
     }
 
     #[test]
