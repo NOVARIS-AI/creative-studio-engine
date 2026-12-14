@@ -36,6 +36,88 @@ impl PhotoRetouchingEngine {
     ) -> Option<crate::image_pipeline::RgbaImage> {
         image.convolve(&[0.0, -1.0, 0.0, -1.0, 5.0, -1.0, 0.0, -1.0, 0.0], 3, 3)
     }
+    pub fn reduce_noise(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        radius: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.denoise_median(radius)
+    }
+
+    pub fn adjust_white_balance(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        temperature: f64,
+        tint: f64,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        if !temperature.is_finite() || !tint.is_finite()
+            || !(-1.0..=1.0).contains(&temperature)
+            || !(-1.0..=1.0).contains(&tint) {
+            return None;
+        }
+        let mut output = image.clone();
+        let gains = [
+            1.0 + 0.2 * temperature + 0.1 * tint,
+            1.0 - 0.1 * tint,
+            1.0 - 0.2 * temperature + 0.1 * tint,
+        ];
+        for pixel in output.pixels.chunks_exact_mut(4) {
+            for channel in 0..3 {
+                pixel[channel] = (pixel[channel] as f64 * gains[channel]).round().clamp(0.0, 255.0) as u8;
+            }
+        }
+        Some(output)
+    }
+
+    fn exposure_brush(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        centre: crate::math::Vec2,
+        radius: f64,
+        strength: f64,
+        brighten: bool,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        if !centre.is_finite() || !radius.is_finite() || radius <= 0.0
+            || !strength.is_finite() || !(0.0..=1.0).contains(&strength) {
+            return None;
+        }
+        let mut output = image.clone();
+        for y in 0..image.height {
+            for x in 0..image.width {
+                let distance = crate::math::Vec2::new(x as f64 + 0.5, y as f64 + 0.5).distance(centre);
+                if distance >= radius { continue; }
+                let falloff = (1.0 - distance / radius).powi(2) * strength;
+                let factor = if brighten { 1.0 + falloff } else { 1.0 - falloff };
+                let offset = (y * image.width + x) * 4;
+                for channel in 0..3 {
+                    output.pixels[offset + channel] =
+                        (image.pixels[offset + channel] as f64 * factor).round().clamp(0.0, 255.0) as u8;
+                }
+            }
+        }
+        Some(output)
+    }
+
+    pub fn dodge(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        centre: crate::math::Vec2,
+        radius: f64,
+        strength: f64,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        self.exposure_brush(image, centre, radius, strength, true)
+    }
+
+    pub fn burn(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        centre: crate::math::Vec2,
+        radius: f64,
+        strength: f64,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        self.exposure_brush(image, centre, radius, strength, false)
+    }
+
     pub fn edge_map(&self, image: &crate::image_pipeline::RgbaImage) -> Option<Vec<f32>> {
         image.sobel_magnitude()
     }
