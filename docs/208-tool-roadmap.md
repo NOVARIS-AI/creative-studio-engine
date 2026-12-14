@@ -183,3 +183,8 @@ The typed engine catalogue currently marks 59 contracts implemented and 149 plan
 - Image editing: luminance-derived alpha masks, bounded sharpening, median denoising, input/output level adjustment and piecewise tone curves.
 
 Each operation has a stable contract ID, typed dispatch variant, capability gate through the catalogue, and focused engine/dispatcher tests. The current CI run caught formatting differences before tests and Clippy could execute; these ten operations are implemented but not yet CI-verified.
+
+
+## Stage 14 — layer management tranche
+
+Five additional layer operations now have typed engine methods, catalogue permission checks and dispatcher coverage: rename a layer (with non-empty bounded names), delete a leaf layer without orphaning descendants, reorder a layer within its current sibling list, set lock state, and set local opacity with the existing 0–1 validation. The dispatcher test exercises all five operations and verifies tree integrity after deletion. Catalogue status: **64 Implemented / 144 Planned / 0 BackendRequired**. The earlier formatting failure still needs resolution before this tranche can be CI-verified.
