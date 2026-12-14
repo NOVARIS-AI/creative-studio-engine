@@ -1128,6 +1128,50 @@ mod tests {
         );
     }
     #[test]
+    fn dispatches_nearest_resampling_and_colour_conversion() {
+        let granted = [EngineCapability::WriteResources, EngineCapability::WriteDocument];
+        let image_context = EngineContext {
+            document_revision: 0,
+            input_bytes: 8,
+            max_input_bytes: 128,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &granted,
+        };
+        let image = RgbaImage::new(2, 1, vec![10, 20, 30, 255, 200, 210, 220, 255]).unwrap();
+        let output = execute(
+            "image_editing",
+            "image_editing.resample_image",
+            EngineOperation::ResampleImage {
+                image: &image,
+                width: 4,
+                height: 1,
+            },
+            image_context,
+        )
+        .unwrap();
+        assert!(matches!(
+            output,
+            EngineOperationOutput::Raster(ref result) if result.width == 4 && result.pixel(3, 0) == Some([200, 210, 220, 255])
+        ));
+        let colour_context = EngineContext {
+            required_capability: EngineCapability::WriteDocument,
+            ..image_context
+        };
+        let converted = execute(
+            "colour_painting",
+            "colour_painting.convert_colour_space",
+            EngineOperation::ConvertColourSpace {
+                xyz: Xyz { x: 0.95047, y: 1.0, z: 1.08883 },
+            },
+            colour_context,
+        )
+        .unwrap();
+        assert!(matches!(
+            converted,
+            EngineOperationOutput::LinearRgb(rgb) if (rgb.r - 1.0).abs() < 1e-4 && (rgb.g - 1.0).abs() < 1e-4 && (rgb.b - 1.0).abs() < 1e-4
+        ));
+    }
+    #[test]
     fn dispatches_image_fft_and_grayscale_morphology() {
         let granted = [EngineCapability::WriteResources];
         let context = EngineContext {
