@@ -1032,6 +1032,32 @@ mod tests {
     }
 
     #[test]
+    fn dispatches_five_path_and_five_image_editing_tools() {
+        let dg=[EngineCapability::WriteDocument];
+        let dc=EngineContext{document_revision:0,input_bytes:0,max_input_bytes:1024,required_capability:EngineCapability::WriteDocument,granted_capabilities:&dg};
+        let path=VectorPath{commands:vec![
+            crate::vector_path::PathCommand::MoveTo(Vec2::ZERO),
+            crate::vector_path::PathCommand::LineTo(Vec2::new(1.0,0.1)),
+            crate::vector_path::PathCommand::LineTo(Vec2::new(2.0,0.0)),
+            crate::vector_path::PathCommand::MoveTo(Vec2::new(4.0,0.0)),
+            crate::vector_path::PathCommand::LineTo(Vec2::new(5.0,0.0)),
+        ]};
+        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.freehand_path",EngineOperation::FreehandPath{points:&[Vec2::ZERO,Vec2::new(2.0,2.0)]},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.reverse_path",EngineOperation::ReversePath{path:&path},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.smooth_path",EngineOperation::SmoothPath{path:&path,strength:0.4},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.simplify_path",EngineOperation::SimplifyPath{path:&path,tolerance:0.5},dc),Ok(EngineOperationOutput::ValidatedPath(_))));
+        assert!(matches!(execute("drawing_vector_paths","drawing_vector_paths.split_path",EngineOperation::SplitPath{path:&path},dc),Ok(EngineOperationOutput::Paths(ref paths)) if paths.len()==2));
+        let image=RgbaImage::new(2,1,vec![0,0,0,255,255,255,255,255]).unwrap();
+        let rg=[EngineCapability::WriteResources];
+        let ic=EngineContext{document_revision:0,input_bytes:8,max_input_bytes:1024,required_capability:EngineCapability::WriteResources,granted_capabilities:&rg};
+        assert!(matches!(execute("image_editing","image_editing.create_alpha_mask",EngineOperation::CreateAlphaMask{image:&image},ic),Ok(EngineOperationOutput::Raster(_))));
+        assert!(matches!(execute("image_editing","image_editing.sharpen_image",EngineOperation::SharpenImage{image:&image,amount:0.5},ic),Ok(EngineOperationOutput::Raster(_))));
+        assert!(matches!(execute("image_editing","image_editing.denoise_image",EngineOperation::DenoiseImage{image:&image,radius:1},ic),Ok(EngineOperationOutput::Raster(_))));
+        assert!(matches!(execute("image_editing","image_editing.adjust_image_levels",EngineOperation::AdjustImageLevels{image:&image,black:0.0,white:255.0,gamma:1.0},ic),Ok(EngineOperationOutput::Raster(_))));
+        assert!(matches!(execute("image_editing","image_editing.adjust_image_curves",EngineOperation::AdjustImageCurves{image:&image,points:&[(0,0),(128,160),(255,255)]},ic),Ok(EngineOperationOutput::Raster(_))));
+    }
+
+    #[test]
     fn dispatch_checks_contract_and_runs_typed_viewport_operation() {
         let granted = [EngineCapability::ReadDocument];
         let context = EngineContext {
