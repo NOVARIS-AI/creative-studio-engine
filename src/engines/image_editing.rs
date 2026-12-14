@@ -51,6 +51,14 @@ impl ImageEditingEngine {
     ) -> Option<crate::image_pipeline::RgbaImage> {
         image.resize_bilinear(width, height)
     }
+    pub fn resample_nearest(
+        &self,
+        image: &crate::image_pipeline::RgbaImage,
+        width: usize,
+        height: usize,
+    ) -> Option<crate::image_pipeline::RgbaImage> {
+        image.resample_nearest(width, height)
+    }
     pub fn convolve(
         &self,
         image: &crate::image_pipeline::RgbaImage,
