@@ -17,7 +17,7 @@ use crate::{
         image_editing::ImageEditingEngine,
         integration_interoperability::{IntegrationInteroperabilityEngine, PluginManifest},
         layers_components::LayersComponentsEngine,
-        layout_design_systems::LayoutDesignSystemsEngine,
+        layout_design_systems::LayoutDesignSystemsEngine,\n        photo_retouching::PhotoRetouchingEngine,
         selection_transformation::{FlipAxis, SelectGeometryKind, SelectionTransformationEngine},
         shapes_vector_geometry::ShapesVectorGeometryEngine,
         EngineCatalog, EngineContext, EngineError,
@@ -238,7 +238,7 @@ pub enum EngineOperation<'a> {
         radius_y: usize,
         dilate: bool,
     },
-    GaussianBlur { image: &'a RgbaImage, sigma: f64 },\n    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },\n    ApplyBlendMode {
+    ReduceImageNoise { image: &'a RgbaImage, radius: usize },\n    AdjustWhiteBalance { image: &'a RgbaImage, temperature: f64, tint: f64 },\n    DodgeImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },\n    BurnImageRegion { image: &'a RgbaImage, centre: Vec2, radius: f64, strength: f64 },\n    GaussianBlur { image: &'a RgbaImage, sigma: f64 },\n    MotionBlur { image: &'a RgbaImage, angle_radians: f64, length: usize },\n    ApplyBlendMode {
         source: &'a RgbaImage,
         destination: &'a RgbaImage,
         mode: BlendMode,
@@ -690,6 +690,30 @@ pub fn execute(
                 .ok_or(DispatchError::InvalidInput)?,
         ),
         (
+            "photo_retouching.reduce_image_noise",
+            EngineOperation::ReduceImageNoise { image, radius },
+        ) => EngineOperationOutput::Raster(
+            PhotoRetouchingEngine.reduce_noise(image, radius).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "photo_retouching.adjust_white_balance",
+            EngineOperation::AdjustWhiteBalance { image, temperature, tint },
+        ) => EngineOperationOutput::Raster(
+            PhotoRetouchingEngine.adjust_white_balance(image, temperature, tint).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "photo_retouching.dodge_image_region",
+            EngineOperation::DodgeImageRegion { image, centre, radius, strength },
+        ) => EngineOperationOutput::Raster(
+            PhotoRetouchingEngine.dodge(image, centre, radius, strength).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
+            "photo_retouching.burn_image_region",
+            EngineOperation::BurnImageRegion { image, centre, radius, strength },
+        ) => EngineOperationOutput::Raster(
+            PhotoRetouchingEngine.burn(image, centre, radius, strength).ok_or(DispatchError::InvalidInput)?,
+        ),
+        (
             "effects_compositing.apply_gaussian_blur",
             EngineOperation::GaussianBlur { image, sigma },
         ) => EngineOperationOutput::Raster(
@@ -930,6 +954,32 @@ mod tests {
         assert_eq!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
             EngineOperation::GaussianBlur { image: &image, sigma: 20.0 }, context),
             Err(DispatchError::InvalidInput));
+    }
+
+    #[test]
+    fn dispatches_four_photo_retouching_operations() {
+        let image = RgbaImage::new(2, 2, vec![
+            100, 100, 100, 255, 100, 100, 100, 255,
+            100, 100, 100, 255, 100, 100, 100, 255,
+        ]).unwrap();
+        let granted = [EngineCapability::WriteResources];
+        let context = EngineContext {
+            document_revision: 0, input_bytes: 16, max_input_bytes: 128,
+            required_capability: EngineCapability::WriteResources,
+            granted_capabilities: &granted,
+        };
+        let balanced = execute("photo_retouching", "photo_retouching.adjust_white_balance",
+            EngineOperation::AdjustWhiteBalance { image: &image, temperature: 0.3, tint: 0.1 }, context).unwrap();
+        assert!(matches!(balanced, EngineOperationOutput::Raster(ref result) if result.pixels != image.pixels));
+        let reduced = execute("photo_retouching", "photo_retouching.reduce_image_noise",
+            EngineOperation::ReduceImageNoise { image: &image, radius: 1 }, context).unwrap();
+        assert!(matches!(reduced, EngineOperationOutput::Raster(_)));
+        let dodged = execute("photo_retouching", "photo_retouching.dodge_image_region",
+            EngineOperation::DodgeImageRegion { image: &image, centre: Vec2::new(0.5, 0.5), radius: 2.0, strength: 0.5 }, context).unwrap();
+        assert!(matches!(dodged, EngineOperationOutput::Raster(ref result) if result.pixels[0] > image.pixels[0]));
+        let burned = execute("photo_retouching", "photo_retouching.burn_image_region",
+            EngineOperation::BurnImageRegion { image: &image, centre: Vec2::new(0.5, 0.5), radius: 2.0, strength: 0.5 }, context).unwrap();
+        assert!(matches!(burned, EngineOperationOutput::Raster(ref result) if result.pixels[0] < image.pixels[0]));
     }
 
     #[test]
