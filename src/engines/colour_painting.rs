@@ -5,7 +5,12 @@
 use super::{EngineDescriptor, EngineMaturity};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HarmonyKind { Complementary, Triadic, Analogous, SplitComplementary }
+pub enum HarmonyKind {
+    Complementary,
+    Triadic,
+    Analogous,
+    SplitComplementary,
+}
 
 pub struct ColourPaintingEngine;
 
@@ -25,11 +30,35 @@ pub const DEFINITION: EngineDescriptor = EngineDescriptor {
 };
 
 impl ColourPaintingEngine {
-    pub fn generate_harmony(&self, colour: crate::colour::Rgb, kind: HarmonyKind) -> Option<Vec<crate::colour::Rgb>> {
-        if ![colour.r, colour.g, colour.b].iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v)) { return None; }
+    pub fn generate_harmony(
+        &self,
+        colour: crate::colour::Rgb,
+        kind: HarmonyKind,
+    ) -> Option<Vec<crate::colour::Rgb>> {
+        if ![colour.r, colour.g, colour.b]
+            .iter()
+            .all(|v| v.is_finite() && (0.0..=1.0).contains(v))
+        {
+            return None;
+        }
         let hsl = colour.to_hsl();
-        let offsets: &[f64] = match kind { HarmonyKind::Complementary => &[0.0, 180.0], HarmonyKind::Triadic => &[0.0, 120.0, 240.0], HarmonyKind::Analogous => &[0.0, 30.0, 330.0], HarmonyKind::SplitComplementary => &[0.0, 150.0, 210.0] };
-        offsets.iter().map(|offset| crate::colour::Hsl { h: hsl.h + offset, s: hsl.s, l: hsl.l }.to_rgb()).collect()
+        let offsets: &[f64] = match kind {
+            HarmonyKind::Complementary => &[0.0, 180.0],
+            HarmonyKind::Triadic => &[0.0, 120.0, 240.0],
+            HarmonyKind::Analogous => &[0.0, 30.0, 330.0],
+            HarmonyKind::SplitComplementary => &[0.0, 150.0, 210.0],
+        };
+        offsets
+            .iter()
+            .map(|offset| {
+                crate::colour::Hsl {
+                    h: hsl.h + offset,
+                    s: hsl.s,
+                    l: hsl.l,
+                }
+                .to_rgb()
+            })
+            .collect()
     }
     pub fn difference_76(&self, a: crate::colour::Lab, b: crate::colour::Lab) -> f64 {
         crate::colour_science::delta_e_76(a, b)
@@ -65,9 +94,13 @@ mod engine_tests {
     #[test]
     fn generates_valid_harmony_palettes() {
         let base = crate::colour::Rgb::new(1.0, 0.0, 0.0).unwrap();
-        let palette = ColourPaintingEngine.generate_harmony(base, HarmonyKind::Triadic).unwrap();
+        let palette = ColourPaintingEngine
+            .generate_harmony(base, HarmonyKind::Triadic)
+            .unwrap();
         assert_eq!(palette.len(), 3);
-        assert!(palette.iter().all(|colour| crate::colour::Rgb::new(colour.r, colour.g, colour.b).is_some()));
+        assert!(palette
+            .iter()
+            .all(|colour| crate::colour::Rgb::new(colour.r, colour.g, colour.b).is_some()));
     }
     #[test]
     fn colour_engine_uses_perceptual_difference_and_blending() {
