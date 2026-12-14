@@ -1787,7 +1787,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::AuditRequest,
         output: PayloadSchema::AuditReport,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "accessibility_quality.find_off_canvas_objects",
@@ -1796,7 +1796,7 @@ pub static TOOL_CONTRACTS: &[ToolContract] = &[
         input: PayloadSchema::AuditRequest,
         output: PayloadSchema::AuditReport,
         required_capability: EngineCapability::ReadDocument,
-        status: ContractStatus::Planned,
+        status: ContractStatus::Implemented,
     },
     ToolContract {
         id: "accessibility_quality.audit_missing_alt_text",
@@ -1987,7 +1987,7 @@ mod tests {
     #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
-        assert_eq!(contract_counts(), (208, 76, 0));
+        assert_eq!(contract_counts(), (208, 78, 0));
         assert_eq!(
             find_contract("canvas_navigation.pan_view").unwrap().status,
             ContractStatus::Implemented
