@@ -25,6 +25,12 @@ impl ColourPaintingEngine {
     pub fn difference_76(&self, a: crate::colour::Lab, b: crate::colour::Lab) -> f64 {
         crate::colour_science::delta_e_76(a, b)
     }
+    pub fn xyz_to_linear_srgb(&self, xyz: crate::colour::Xyz) -> Option<crate::colour::Rgb> {
+        if !xyz.x.is_finite() || !xyz.y.is_finite() || !xyz.z.is_finite() {
+            return None;
+        }
+        Some(crate::colour_science::xyz_to_linear_srgb(xyz))
+    }
     pub fn difference_2000(&self, a: crate::colour::Lab, b: crate::colour::Lab) -> Option<f64> {
         crate::colour_difference::delta_e_2000(a, b)
     }
