@@ -8,7 +8,7 @@ use lyon::{
     path::{builder::PathBuilder, Path},
     tessellation::{
         geometry_builder::{BuffersBuilder, FillVertex},
-        FillOptions, FillTessellator, VertexBuffers,
+        FillOptions, FillTessellator, StrokeOptions, StrokeTessellator, VertexBuffers,
     },
 };
 
@@ -112,6 +112,45 @@ pub fn tessellate_fill(
     })
 }
 
+/// Tessellate a path's stroke into indexed triangles.
+///
+/// The stroke width and tolerance are expressed in the path's local coordinate
+/// space. Lyon's default miter join and butt caps are used; callers can apply
+/// transforms after tessellation using the engine's normal geometry pipeline.
+pub fn tessellate_stroke(
+    path: &VectorPath,
+    line_width: f32,
+    tolerance: f32,
+) -> Result<TessellatedMesh, LyonTessellationError> {
+    if !line_width.is_finite() || line_width <= 0.0 || line_width > 100_000.0 {
+        return Err(LyonTessellationError::InvalidTolerance);
+    }
+    if !tolerance.is_finite() || tolerance <= 0.0 || tolerance > 10_000.0 {
+        return Err(LyonTessellationError::InvalidTolerance);
+    }
+
+    let lyon_path = to_lyon_path(path)?;
+    let mut buffers: VertexBuffers<[f32; 2], u32> = VertexBuffers::new();
+    let options = StrokeOptions::default()
+        .with_line_width(line_width)
+        .with_tolerance(tolerance);
+    let mut tessellator = StrokeTessellator::new();
+    tessellator
+        .tessellate_path(
+            &lyon_path,
+            &options,
+            &mut BuffersBuilder::new(&mut buffers, |vertex| {
+                vertex.position().to_array()
+            }),
+        )
+        .map_err(|_| LyonTessellationError::TessellationFailed)?;
+
+    Ok(TessellatedMesh {
+        vertices: buffers.vertices,
+        indices: buffers.indices,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,6 +191,20 @@ mod tests {
             tessellate_fill(&path, 0.0),
             Err(LyonTessellationError::InvalidTolerance)
         );
+    }
+
+    #[test]
+    fn tessellates_open_path_stroke() {
+        let path = VectorPath {
+            commands: vec![
+                PathCommand::MoveTo(Vec2::new(0.0, 0.0)),
+                PathCommand::LineTo(Vec2::new(20.0, 0.0)),
+            ],
+        };
+        let mesh = tessellate_stroke(&path, 4.0, 0.1).unwrap();
+        assert!(mesh.vertices.len() >= 4);
+        assert!(!mesh.indices.is_empty());
+        assert_eq!(mesh.indices.len() % 3, 0);
     }
 
     #[test]
