@@ -81,7 +81,9 @@ pub enum RuntimeError {
 }
 
 impl From<ArchiveError> for RuntimeError {
-    fn from(value: ArchiveError) -> Self { Self::Archive(value) }
+    fn from(value: ArchiveError) -> Self {
+        Self::Archive(value)
+    }
 }
 
 impl From<DispatchError> for RuntimeError {
@@ -169,7 +171,11 @@ impl StudioRuntime {
             layers: self.layers.clone(),
             object_layers: self.object_layers.clone(),
             resource_budget_bytes: self.resources.max_bytes(),
-            resources: self.resources.resources().cloned().collect::<Vec<Resource>>(),
+            resources: self
+                .resources
+                .resources()
+                .cloned()
+                .collect::<Vec<Resource>>(),
         };
         document_format::encode_project(&project)
     }
@@ -180,12 +186,12 @@ impl StudioRuntime {
         let mut runtime = Self::new(project.document)?;
         runtime.layers = project.layers;
         runtime.object_layers = project.object_layers;
-        runtime.resources = ResourceStore::from_resources(
-            project.resource_budget_bytes,
-            project.resources,
-        )
-        .map_err(RuntimeError::Resource)?;
-        runtime.next_layer_id = runtime.layers.nodes()
+        runtime.resources =
+            ResourceStore::from_resources(project.resource_budget_bytes, project.resources)
+                .map_err(RuntimeError::Resource)?;
+        runtime.next_layer_id = runtime
+            .layers
+            .nodes()
             .map(|node| node.id.0)
             .max()
             .unwrap_or(0)
@@ -195,7 +201,9 @@ impl StudioRuntime {
     }
 
     fn next_revision(&self) -> Result<u64, RuntimeError> {
-        self.revision.checked_add(1).ok_or(RuntimeError::RevisionOverflow)
+        self.revision
+            .checked_add(1)
+            .ok_or(RuntimeError::RevisionOverflow)
     }
 
     /// Reserve a stable object ID and validate a new object before dispatch.
@@ -397,7 +405,9 @@ impl StudioRuntime {
             .checked_add(1)
             .ok_or(RuntimeError::RevisionOverflow)?;
         let index = match parent {
-            Some(parent_id) => self.layers.get(parent_id)
+            Some(parent_id) => self
+                .layers
+                .get(parent_id)
                 .map(|node| node.children.len())
                 .ok_or(RuntimeError::InvalidLayerAssignment)?,
             None => self.layers.roots().len(),
@@ -470,7 +480,8 @@ impl StudioRuntime {
         let next_revision = self.next_revision()?;
         let removed = self.layers.remove_subtree(layer)?;
         let removed_ids: HashSet<LayerId> = removed.into_iter().map(|node| node.id).collect();
-        self.object_layers.retain(|_, assigned| !removed_ids.contains(assigned));
+        self.object_layers
+            .retain(|_, assigned| !removed_ids.contains(assigned));
         self.revision = next_revision;
         Ok(())
     }
@@ -811,10 +822,12 @@ mod tests {
         let mut rt = runtime();
         let object = rectangle(&mut rt, "saved shape", 3.0);
         let id = object.id;
-        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object))
+            .unwrap();
         let layer = rt.create_layer("Artwork", None).unwrap();
         rt.assign_object_to_layer(id, layer).unwrap();
-        rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4]).unwrap();
+        rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4])
+            .unwrap();
 
         let bytes = rt.save_project().unwrap();
         let restored = StudioRuntime::load_project(&bytes).unwrap();
