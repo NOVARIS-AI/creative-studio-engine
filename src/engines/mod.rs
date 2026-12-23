@@ -249,10 +249,16 @@ mod tests {
             required_capability: EngineCapability::ReadDocument,
             granted_capabilities: &granted,
         };
+        assert!(EngineCatalog::prepare_tool(
+            "canvas_navigation",
+            "canvas_navigation.toggle_rulers",
+            context
+        )
+        .is_ok());
         assert_eq!(
             EngineCatalog::prepare_tool(
-                "canvas_navigation",
-                "canvas_navigation.toggle_rulers",
+                "shapes_vector_geometry",
+                "shapes_vector_geometry.create_line",
                 context
             ),
             Err(EngineError::ToolNotImplemented)
