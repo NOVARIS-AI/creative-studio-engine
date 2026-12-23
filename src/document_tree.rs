@@ -117,10 +117,7 @@ impl LayerTree {
     }
 
     /// Rebuild a tree from untrusted serialized data and validate every edge.
-    pub fn from_snapshot(
-        nodes: Vec<LayerNode>,
-        roots: Vec<LayerId>,
-    ) -> Result<Self, LayerError> {
+    pub fn from_snapshot(nodes: Vec<LayerNode>, roots: Vec<LayerId>) -> Result<Self, LayerError> {
         let mut map = BTreeMap::new();
         for node in nodes {
             if node.name.trim().is_empty() || node.name.len() > 256 {
@@ -164,11 +161,18 @@ impl LayerTree {
             }
         }
         let list = if let Some(parent_id) = parent {
-            &mut self.nodes.get_mut(&parent_id).ok_or(LayerError::InvalidParent)?.children
+            &mut self
+                .nodes
+                .get_mut(&parent_id)
+                .ok_or(LayerError::InvalidParent)?
+                .children
         } else {
             &mut self.roots
         };
-        let position = list.iter().position(|child| *child == id).ok_or(LayerError::MissingLayer)?;
+        let position = list
+            .iter()
+            .position(|child| *child == id)
+            .ok_or(LayerError::MissingLayer)?;
         list.remove(position);
         let mut removed = Vec::with_capacity(ordered.len());
         for current in ordered {
