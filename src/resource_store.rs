@@ -187,6 +187,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn validated_snapshot_rebuilds_ids_and_byte_accounting() {
+        let mut original = ResourceStore::new(32).unwrap();
+        let first = original.insert(ResourceKind::Font, "font/otf", vec![1, 2, 3]).unwrap();
+        original.replace(first, 1, vec![4, 5, 6, 7]).unwrap();
+        let snapshot = original.resources().cloned().collect();
+        let restored = ResourceStore::from_resources(32, snapshot).unwrap();
+        assert_eq!(restored.total_bytes(), 4);
+        assert_eq!(restored.get(first).unwrap().revision, 2);
+        assert_eq!(restored.max_bytes(), 32);
+    }
+
+    #[test]
+    fn rejects_duplicate_or_over_budget_restored_resources() {
+        let resource = Resource { id: ResourceId(1), kind: ResourceKind::Other, mime_type: "application/octet-stream".into(), bytes: vec![1, 2], revision: 1 };
+        assert_eq!(ResourceStore::from_resources(8, vec![resource.clone(), resource.clone()]), Err(ResourceError::InvalidMetadata));
+        assert_eq!(ResourceStore::from_resources(1, vec![resource]), Err(ResourceError::CapacityExceeded));
+    }
+
+    #[test]
     fn enforces_budget_and_revision_checks() {
         let mut store = ResourceStore::new(5).unwrap();
         let id = store
