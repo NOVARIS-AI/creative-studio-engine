@@ -391,7 +391,10 @@ mod tests {
         let restored = LayerTree::from_snapshot(nodes, roots).unwrap();
         assert_eq!(restored, tree);
         let removed = tree.remove_subtree(LayerId(1)).unwrap();
-        assert_eq!(removed.iter().map(|node| node.id).collect::<Vec<_>>(), vec![LayerId(2), LayerId(3), LayerId(1)]);
+        assert_eq!(
+            removed.iter().map(|node| node.id).collect::<Vec<_>>(),
+            vec![LayerId(2), LayerId(3), LayerId(1)]
+        );
         assert!(tree.nodes().next().is_none());
         assert!(tree.validate());
     }
