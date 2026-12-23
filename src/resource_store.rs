@@ -53,6 +53,39 @@ impl ResourceStore {
         self.total_bytes
     }
 
+    pub fn max_bytes(&self) -> usize {
+        self.max_bytes
+    }
+
+    pub fn resources(&self) -> impl Iterator<Item = &Resource> {
+        self.items.values()
+    }
+
+    /// Restore a resource store while rechecking IDs, revisions and total byte budget.
+    pub fn from_resources(max_bytes: usize, resources: Vec<Resource>) -> Result<Self, ResourceError> {
+        if max_bytes == 0 {
+            return Err(ResourceError::InvalidMetadata);
+        }
+        let mut items = BTreeMap::new();
+        let mut total_bytes = 0usize;
+        let mut next_id = 1u64;
+        for resource in resources {
+            if resource.mime_type.trim().is_empty() || resource.bytes.is_empty() || resource.revision == 0 {
+                return Err(ResourceError::InvalidMetadata);
+            }
+            if items.contains_key(&resource.id) {
+                return Err(ResourceError::InvalidMetadata);
+            }
+            total_bytes = total_bytes.checked_add(resource.bytes.len()).ok_or(ResourceError::SizeOverflow)?;
+            if total_bytes > max_bytes {
+                return Err(ResourceError::CapacityExceeded);
+            }
+            next_id = next_id.max(resource.id.0.checked_add(1).ok_or(ResourceError::SizeOverflow)?);
+            items.insert(resource.id, resource);
+        }
+        Ok(Self { items, next_id, total_bytes, max_bytes })
+    }
+
     pub fn len(&self) -> usize {
         self.items.len()
     }
