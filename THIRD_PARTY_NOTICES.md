@@ -1,0 +1,12 @@
+# Third-party dependency notices
+
+The project remains MIT-licensed. Optional integrations are consumed as Cargo dependencies; their source is not vendored or copied into this repository.
+
+| Dependency | Version constraint | Upstream license | Feature |
+|---|---:|---|---|
+| resvg | 0.51.0 | Apache-2.0 OR MIT | `resvg-backend` |
+| lyon | 1.0.19 | MIT OR Apache-2.0 OR MPL-2.0 | `lyon-backend` |
+
+The resvg adapter disables the upstream default feature set and explicitly enables text and raster-image decoding. It does not enable SVGZ decompression or automatic system-font discovery. The parser is called through its nested-document entry point to prevent external resource resolution.
+
+This is a direct-dependency notice, not a complete transitive license audit. Before a release, generate and review the full resolved dependency license inventory (including transitive dependencies) and preserve all upstream notices required by the selected package versions.
