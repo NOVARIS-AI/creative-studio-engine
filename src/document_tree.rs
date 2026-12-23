@@ -321,7 +321,9 @@ impl LayerTree {
             if depth > MAX_TREE_DEPTH || !seen.insert(id) {
                 return false;
             }
-            let Some(node) = self.nodes.get(&id) else { return false; };
+            let Some(node) = self.nodes.get(&id) else {
+                return false;
+            };
             if node.parent != expected_parent
                 || node.name.trim().is_empty()
                 || node.name.len() > 256
