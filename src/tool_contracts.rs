@@ -2030,7 +2030,12 @@ mod tests {
                     assert!(result.is_ok(), "implemented contract rejected: {}", contract.id);
                 }
                 ContractStatus::Planned => {
-                    assert_eq!(result, Err(crate::engines::EngineError::ToolNotImplemented), "{}", contract.id);
+                    assert_eq!(
+                        result,
+                        Err(crate::engines::EngineError::ToolNotImplemented),
+                        "{}",
+                        contract.id
+                    );
                 }
                 ContractStatus::BackendRequired => {
                     assert_eq!(result, Err(crate::engines::EngineError::ToolNotImplemented), "{}", contract.id);
