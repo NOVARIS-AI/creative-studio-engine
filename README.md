@@ -122,6 +122,16 @@ Example:
 The complete category-by-category catalogue is documented in [docs/100-tool-registry.md](docs/100-tool-registry.md). The registry is metadata and discovery infrastructure, not a claim that all 100 operations are complete. Planned entries become callable only after their engine
 operation, validation, UI/API integration and acceptance tests are delivered.
 
+## 208-operation engine contract catalogue
+
+The canonical domain-engine catalogue contains 208 stable operation contracts across 18 engines. The current verified Rust dispatcher has 78 executable contracts; the remaining 130 are explicitly planned and rejected by runtime dispatch. Catalogue tests check unique IDs, engine ownership, per-engine capacity, and that every implemented contract has a concrete dispatcher arm while planned contracts do not.
+
+The separate 100-entry discovery registry is a UI-facing catalogue and is not a replacement for the 208-operation engine contract system. Neither catalogue entry count is a claim that all tools are integrated into a finished end-user editor.
+
+## Versioned project documents
+
+The document runtime supports nested layer/group trees, object-to-layer assignments and bounded embedded resources. Projects can be saved and restored through `StudioRuntime::save_project()` and `StudioRuntime::load_project(bytes)`. The version 1 `NVCSAR01` format is specified in [docs/project-archive-format.md](docs/project-archive-format.md).
+
 ## Development
 
 Requires a stable Rust toolchain.
