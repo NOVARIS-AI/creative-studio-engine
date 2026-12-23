@@ -5,10 +5,10 @@ use crate::{
 };
 use lyon::{
     math::point,
-    path::{builder::PathBuilder, Path},
+    path::Path,
     tessellation::{
-        geometry_builder::BuffersBuilder, FillOptions, FillTessellator, StrokeOptions,
-        StrokeTessellator, VertexBuffers,
+        geometry_builder::BuffersBuilder, FillOptions, FillTessellator, FillVertex, StrokeOptions,
+        StrokeTessellator, StrokeVertex, VertexBuffers,
     },
 };
 
@@ -101,7 +101,9 @@ pub fn tessellate_fill(
         .tessellate_path(
             &lyon_path,
             &options,
-            &mut BuffersBuilder::new(&mut buffers, |vertex| vertex.position().to_array()),
+            &mut BuffersBuilder::new(&mut buffers, |vertex: FillVertex| {
+                vertex.position().to_array()
+            }),
         )
         .map_err(|_| LyonTessellationError::TessellationFailed)?;
 
