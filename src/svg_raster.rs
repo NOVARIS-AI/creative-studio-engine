@@ -29,11 +29,7 @@ pub enum SvgRasterError {
 /// `Tree::from_data_nested`, so external file references are ignored; no network
 /// or filesystem resource loading is performed by this adapter. Raster output is
 /// bounded to 16 megapixels and the source is bounded to 16 MiB.
-pub fn rasterize_svg(
-    source: &[u8],
-    width: u32,
-    height: u32,
-) -> Result<RgbaImage, SvgRasterError> {
+pub fn rasterize_svg(source: &[u8], width: u32, height: u32) -> Result<RgbaImage, SvgRasterError> {
     if source.is_empty() {
         return Err(SvgRasterError::EmptyInput);
     }
@@ -72,8 +68,8 @@ pub fn rasterize_svg(
         return Err(SvgRasterError::InvalidDimensions);
     }
 
-    let mut pixmap = resvg::tiny_skia::Pixmap::new(width, height)
-        .ok_or(SvgRasterError::AllocationFailed)?;
+    let mut pixmap =
+        resvg::tiny_skia::Pixmap::new(width, height).ok_or(SvgRasterError::AllocationFailed)?;
     let transform = resvg::tiny_skia::Transform::from_scale(scale_x, scale_y);
     resvg::render(&tree, transform, &mut pixmap.as_mut());
 
@@ -97,8 +93,7 @@ pub fn rasterize_svg(
         }
     }
 
-    RgbaImage::new(width as usize, height as usize, rgba)
-        .ok_or(SvgRasterError::AllocationFailed)
+    RgbaImage::new(width as usize, height as usize, rgba).ok_or(SvgRasterError::AllocationFailed)
 }
 
 #[cfg(test)]
@@ -116,10 +111,7 @@ mod tests {
 
     #[test]
     fn rejects_empty_invalid_and_unbounded_inputs() {
-        assert_eq!(
-            rasterize_svg(&[], 8, 8),
-            Err(SvgRasterError::EmptyInput)
-        );
+        assert_eq!(rasterize_svg(&[], 8, 8), Err(SvgRasterError::EmptyInput));
         assert_eq!(
             rasterize_svg(b"<not-svg", 8, 8),
             Err(SvgRasterError::InvalidSvg)
