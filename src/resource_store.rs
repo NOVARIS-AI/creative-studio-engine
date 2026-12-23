@@ -88,10 +88,21 @@ impl ResourceStore {
             if total_bytes > max_bytes {
                 return Err(ResourceError::CapacityExceeded);
             }
-            next_id = next_id.max(resource.id.0.checked_add(1).ok_or(ResourceError::SizeOverflow)?);
+            next_id = next_id.max(
+                resource
+                    .id
+                    .0
+                    .checked_add(1)
+                    .ok_or(ResourceError::SizeOverflow)?,
+            );
             items.insert(resource.id, resource);
         }
-        Ok(Self { items, next_id, total_bytes, max_bytes })
+        Ok(Self {
+            items,
+            next_id,
+            total_bytes,
+            max_bytes,
+        })
     }
 
     pub fn len(&self) -> usize {
@@ -197,7 +208,9 @@ mod tests {
     #[test]
     fn validated_snapshot_rebuilds_ids_and_byte_accounting() {
         let mut original = ResourceStore::new(32).unwrap();
-        let first = original.insert(ResourceKind::Font, "font/otf", vec![1, 2, 3]).unwrap();
+        let first = original
+            .insert(ResourceKind::Font, "font/otf", vec![1, 2, 3])
+            .unwrap();
         original.replace(first, 1, vec![4, 5, 6, 7]).unwrap();
         let snapshot = original.resources().cloned().collect();
         let restored = ResourceStore::from_resources(32, snapshot).unwrap();
