@@ -362,6 +362,33 @@ mod tests {
         );
     }
     #[test]
+    fn subtree_delete_and_snapshot_round_trip_preserve_group_order() {
+        let mut tree = LayerTree::default();
+        tree.insert(n(1, None), 0).unwrap();
+        tree.insert(n(2, Some(1)), 0).unwrap();
+        tree.insert(n(3, Some(1)), 1).unwrap();
+        let (nodes, roots) = tree.snapshot();
+        let restored = LayerTree::from_snapshot(nodes, roots).unwrap();
+        assert_eq!(restored, tree);
+        let removed = tree.remove_subtree(LayerId(1)).unwrap();
+        assert_eq!(removed.iter().map(|node| node.id).collect::<Vec<_>>(), vec![LayerId(2), LayerId(3), LayerId(1)]);
+        assert!(tree.nodes().next().is_none());
+        assert!(tree.validate());
+    }
+
+    #[test]
+    fn rejects_invalid_inserted_group_names_and_embedded_children() {
+        let mut tree = LayerTree::default();
+        let mut invalid = n(1, None);
+        invalid.name = "  ".into();
+        assert_eq!(tree.insert(invalid, 0), Err(LayerError::InvalidName));
+        let mut invalid = n(2, None);
+        invalid.children.push(LayerId(3));
+        assert_eq!(tree.insert(invalid, 0), Err(LayerError::InvalidName));
+        assert!(tree.validate());
+    }
+
+    #[test]
     fn invalid_reparent_index_leaves_tree_unchanged() {
         let mut tree = LayerTree::default();
         tree.insert(n(1, None), 0).unwrap();
