@@ -1991,11 +1991,7 @@ mod tests {
             let has_dispatch_arm = dispatcher.contains(&format!("\"{}\"", contract.id));
             match contract.status {
                 ContractStatus::Implemented => {
-                    assert!(
-                        has_dispatch_arm,
-                        "missing dispatch arm: {}",
-                        contract.id
-                    );
+                    assert!(has_dispatch_arm, "missing dispatch arm: {}", contract.id);
                 }
                 ContractStatus::Planned | ContractStatus::BackendRequired => {
                     assert!(
@@ -2027,7 +2023,11 @@ mod tests {
             );
             match contract.status {
                 ContractStatus::Implemented => {
-                    assert!(result.is_ok(), "implemented contract rejected: {}", contract.id);
+                    assert!(
+                        result.is_ok(),
+                        "implemented contract rejected: {}",
+                        contract.id
+                    );
                 }
                 ContractStatus::Planned => {
                     assert_eq!(
