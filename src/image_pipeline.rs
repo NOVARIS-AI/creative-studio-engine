@@ -207,7 +207,7 @@ impl RgbaImage {
     }
     pub fn create_alpha_mask(&self) -> Option<Self> {
         let mut out = self.clone();
-        for pixel in out.pixels.chunks_exact_mut(4) {
+        for pixel in out.pixels.as_chunks_mut::<4>().0 {
             let lum = 0.2126 * dec(pixel[0] as f64 / 255.0)
                 + 0.7152 * dec(pixel[1] as f64 / 255.0)
                 + 0.0722 * dec(pixel[2] as f64 / 255.0);
@@ -255,7 +255,7 @@ impl RgbaImage {
             return None;
         }
         let mut out = self.clone();
-        for pixel in out.pixels.chunks_exact_mut(4) {
+        for pixel in out.pixels.as_chunks_mut::<4>().0 {
             for channel in &mut pixel[..3] {
                 let v = ((*channel as f64 - black) / (white - black)).clamp(0.0, 1.0);
                 *channel = (v.powf(1.0 / gamma) * 255.0).round() as u8;
@@ -285,7 +285,7 @@ impl RgbaImage {
                 .clamp(0.0, 255.0) as u8;
         }
         let mut out = self.clone();
-        for pixel in out.pixels.chunks_exact_mut(4) {
+        for pixel in out.pixels.as_chunks_mut::<4>().0 {
             for channel in &mut pixel[..3] {
                 *channel = lut[*channel as usize];
             }
