@@ -101,9 +101,7 @@ pub fn tessellate_fill(
         .tessellate_path(
             &lyon_path,
             &options,
-            &mut BuffersBuilder::new(&mut buffers, |vertex| {
-                vertex.position().to_array()
-            }),
+            &mut BuffersBuilder::new(&mut buffers, |vertex| vertex.position().to_array()),
         )
         .map_err(|_| LyonTessellationError::TessellationFailed)?;
 
@@ -170,7 +168,10 @@ mod tests {
         assert!(mesh.vertices.len() >= 3);
         assert_eq!(mesh.indices.len() % 3, 0);
         assert!(!mesh.indices.is_empty());
-        assert!(mesh.indices.iter().all(|index| (*index as usize) < mesh.vertices.len()));
+        assert!(mesh
+            .indices
+            .iter()
+            .all(|index| (*index as usize) < mesh.vertices.len()));
     }
 
     #[test]
