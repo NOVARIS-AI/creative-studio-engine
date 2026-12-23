@@ -136,6 +136,19 @@ The document runtime supports nested layer/group trees, object-to-layer assignme
 
 The engine uses reviewed external components through optional adapters rather than importing entire editor applications. The candidate shortlist, license checks, integration order and acceptance gates are documented in [Open-source integration plan](docs/open-source-integration-plan.md). In particular, GPL-3.0-only editor code is not copied into this MIT-licensed repository.
 
+## Optional open-source renderer adapters
+
+The engine now has two opt-in integrations that preserve the native document and path models:
+
+- `resvg-backend`: bounded SVG-to-RGBA rasterization through `svg_raster::rasterize_svg`. Source is capped at 16 MiB, output at 16 megapixels and 8,192 pixels per edge. External resource loading and SVGZ decoding are disabled. SVG text/font loading is not included in this lean adapter; convert text to paths until a host font resolver is supplied.
+- `lyon-backend`: indexed triangle meshes from existing `VectorPath` values through `lyon_tessellation::tessellate_fill` and `tessellate_stroke`.
+
+The default build remains dependency-light. Run the optional adapter tests with:
+
+    cargo test --all-targets --features open-source-renderers
+
+The adapters are not yet the default document renderer. The CPU renderer remains the reference path until feature-enabled CI and visual conformance checks pass. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [integration plan](docs/open-source-integration-plan.md).
+
 ## Development
 
 Requires a stable Rust toolchain.
