@@ -116,7 +116,9 @@ pub fn decode_project(bytes: &[u8]) -> Result<ProjectArchive, ArchiveError> {
     if r.take(8)? != MAGIC.as_slice() {
         return Err(ArchiveError::InvalidData);
     }
-    if r.u16()? != VERSION { return Err(ArchiveError::UnsupportedVersion); }
+    if r.u16()? != VERSION {
+        return Err(ArchiveError::UnsupportedVersion);
+    }
     let width = r.u32()?;
     let height = r.u32()?;
     let mut document = Document::new(width, height).ok_or(ArchiveError::InvalidDocument)?;
@@ -294,7 +296,9 @@ fn decode_object(r: &mut Reader<'_>) -> Result<GraphicObject, ArchiveError> {
         locked: r.bool()?,
         opacity: r.f64()?,
     };
-    if !object.validate() { return Err(ArchiveError::InvalidDocument); }
+    if !object.validate() {
+        return Err(ArchiveError::InvalidDocument);
+    }
     Ok(object)
 }
 
