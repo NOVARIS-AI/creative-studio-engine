@@ -42,6 +42,10 @@ pub mod snapping;
 pub mod spatial;
 pub mod spatial_index;
 pub mod svg_export;
+#[cfg(feature = "resvg-backend")]
+pub mod svg_raster;
+#[cfg(feature = "lyon-backend")]
+pub mod lyon_tessellation;
 pub mod text_layout;
 pub mod tool_contracts;
 pub mod tool_execution;
