@@ -183,7 +183,8 @@ impl StudioRuntime {
         runtime.resources = ResourceStore::from_resources(
             project.resource_budget_bytes,
             project.resources,
-        )?;
+        )
+        .map_err(RuntimeError::Resource)?;
         runtime.next_layer_id = runtime.layers.nodes()
             .map(|node| node.id.0)
             .max()
@@ -803,6 +804,40 @@ mod tests {
             target.get_pixel(5, 8).unwrap(),
             crate::render::Pixel::TRANSPARENT
         );
+    }
+
+    #[test]
+    fn project_save_and_load_preserve_editable_state() {
+        let mut rt = runtime();
+        let object = rectangle(&mut rt, "saved shape", 3.0);
+        let id = object.id;
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        let layer = rt.create_layer("Artwork", None).unwrap();
+        rt.assign_object_to_layer(id, layer).unwrap();
+        rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4]).unwrap();
+
+        let bytes = rt.save_project().unwrap();
+        let restored = StudioRuntime::load_project(&bytes).unwrap();
+        assert_eq!(restored.document(), rt.document());
+        assert_eq!(restored.layers(), rt.layers());
+        assert_eq!(restored.hit_test(Vec2::new(5.0, 8.0)), Some(id));
+        assert_eq!(restored.resources().total_bytes(), 4);
+        assert_eq!(restored.revision(), 0);
+    }
+
+    #[test]
+    fn deleting_group_removes_descendants_and_clears_object_assignments() {
+        let mut rt = runtime();
+        let object = rectangle(&mut rt, "child", 2.0);
+        let id = object.id;
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        let group = rt.create_layer("Group", None).unwrap();
+        let child = rt.create_layer("Child", Some(group)).unwrap();
+        rt.assign_object_to_layer(id, child).unwrap();
+        rt.delete_layer_subtree(group).unwrap();
+        assert!(rt.layers().get(group).is_none());
+        assert!(rt.layers().get(child).is_none());
+        assert_eq!(rt.hit_test(Vec2::new(5.0, 8.0)), Some(id));
     }
 
     #[test]
