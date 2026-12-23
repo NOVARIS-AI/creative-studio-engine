@@ -63,7 +63,7 @@ impl PhotoRetouchingEngine {
             1.0 - 0.1 * tint,
             1.0 - 0.2 * temperature + 0.1 * tint,
         ];
-        for pixel in output.pixels.chunks_exact_mut(4) {
+        for pixel in output.pixels.as_chunks_mut::<4>().0 {
             for channel in 0..3 {
                 pixel[channel] = (pixel[channel] as f64 * gains[channel])
                     .round()
