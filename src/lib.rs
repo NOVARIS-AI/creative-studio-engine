@@ -10,6 +10,7 @@ pub mod colour;
 pub mod colour_difference;
 pub mod colour_science;
 pub mod curves;
+pub mod document_format;
 pub mod document_history;
 pub mod document_tree;
 pub mod editor;
