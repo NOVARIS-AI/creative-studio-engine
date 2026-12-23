@@ -1990,9 +1990,19 @@ mod tests {
         for contract in TOOL_CONTRACTS {
             let has_dispatch_arm = dispatcher.contains(&format!("\"{}\"", contract.id));
             match contract.status {
-                ContractStatus::Implemented => assert!(has_dispatch_arm, "missing dispatch arm: {}", contract.id),
+                ContractStatus::Implemented => {
+                    assert!(
+                        has_dispatch_arm,
+                        "missing dispatch arm: {}",
+                        contract.id
+                    );
+                }
                 ContractStatus::Planned | ContractStatus::BackendRequired => {
-                    assert!(!has_dispatch_arm, "non-implemented contract is dispatchable: {}", contract.id)
+                    assert!(
+                        !has_dispatch_arm,
+                        "non-implemented contract is dispatchable: {}",
+                        contract.id
+                    );
                 }
             }
         }
