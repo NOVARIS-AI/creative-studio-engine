@@ -59,6 +59,17 @@ impl LayerTree {
         } else {
             self.roots.insert(index, id)
         }
+        if !self.validate() {
+            if let Some(parent_id) = parent {
+                if let Some(parent_node) = self.nodes.get_mut(&parent_id) {
+                    parent_node.children.retain(|child| *child != id);
+                }
+            } else {
+                self.roots.retain(|root| *root != id);
+            }
+            self.nodes.remove(&id);
+            return Err(LayerError::InvalidParent);
+        }
         Ok(())
     }
     pub fn rename(&mut self, id: LayerId, name: String) -> Result<(), LayerError> {
