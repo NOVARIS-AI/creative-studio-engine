@@ -7,6 +7,6 @@ The project remains MIT-licensed. Optional integrations are consumed as Cargo de
 | resvg | 0.51.0 | Apache-2.0 OR MIT | `resvg-backend` |
 | lyon | 1.0.19 | MIT OR Apache-2.0 OR MPL-2.0 | `lyon-backend` |
 
-The resvg adapter disables the upstream default feature set and explicitly enables text and raster-image decoding. It does not enable SVGZ decompression or automatic system-font discovery. The parser is called through its nested-document entry point to prevent external resource resolution.
+The resvg adapter disables the upstream default feature set and explicitly enables raster-image decoding. It does not enable SVGZ decompression or automatic system-font discovery. SVG text/font loading is not included in this lean adapter; text should be converted to paths until a host-provided font resolver is implemented. The parser is called through its nested-document entry point to prevent external resource resolution.
 
 This is a direct-dependency notice, not a complete transitive license audit. Before a release, generate and review the full resolved dependency license inventory (including transitive dependencies) and preserve all upstream notices required by the selected package versions.
