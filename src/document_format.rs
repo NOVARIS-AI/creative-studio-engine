@@ -103,7 +103,7 @@ pub fn encode_project(project: &ProjectArchive) -> Result<Vec<u8>, ArchiveError>
 pub fn decode_project(bytes: &[u8]) -> Result<ProjectArchive, ArchiveError> {
     if bytes.len() > MAX_ARCHIVE_BYTES { return Err(ArchiveError::SizeLimit); }
     let mut r = Reader { bytes, offset: 0 };
-    if r.take(8)? != MAGIC { return Err(ArchiveError::InvalidData); }
+    if r.take(8)? != MAGIC.as_slice() { return Err(ArchiveError::InvalidData); }
     if r.u16()? != VERSION { return Err(ArchiveError::UnsupportedVersion); }
     let width = r.u32()?;
     let height = r.u32()?;
