@@ -2038,7 +2038,12 @@ mod tests {
                     );
                 }
                 ContractStatus::BackendRequired => {
-                    assert_eq!(result, Err(crate::engines::EngineError::ToolNotImplemented), "{}", contract.id);
+                    assert_eq!(
+                        result,
+                        Err(crate::engines::EngineError::ToolNotImplemented),
+                        "{}",
+                        contract.id
+                    );
                 }
             }
         }
