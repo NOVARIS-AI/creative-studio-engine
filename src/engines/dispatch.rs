@@ -1312,22 +1312,14 @@ mod tests {
 
     #[test]
     fn dispatches_bounded_gaussian_and_motion_blur_filters() {
-        let image = RgbaImage::new(
-            3,
-            3,
-            vec![
-                255, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 0, 255, 0, 255, 0, 255, 0, 0, 0,
-                255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 0, 0, 255,
-            ],
-        )
-        .unwrap();
+        let image = RgbaImage::new(3, 3, vec![128; 36]).unwrap();
         let granted = [EngineCapability::WriteResources];
         let context = EngineContext {
             document_revision: 0,
             input_bytes: 36,
             max_input_bytes: 256,
-            required_capability: EngineCapability::WriteResources,
-            granted_capabilities: &granted,
+            required_capability: EngineCapability::Render,
+            granted_capabilities: &[EngineCapability::Render],
         };
         assert!(
             matches!(execute("effects_compositing", "effects_compositing.apply_gaussian_blur",
