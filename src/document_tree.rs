@@ -300,9 +300,30 @@ impl LayerTree {
         }
         Some((v, l, o))
     }
+    /// Iterative validation avoids recursive stack growth on deeply nested imported projects.
     pub fn validate(&self) -> bool {
+        const MAX_TREE_DEPTH: usize = 4096;
         let mut seen = BTreeSet::new();
-        self.roots.iter().all(|r| self.check(*r, None, &mut seen)) && seen.len() == self.nodes.len()
+        let mut stack: Vec<(LayerId, Option<LayerId>, usize)> =
+            self.roots.iter().rev().map(|id| (*id, None, 0)).collect();
+        while let Some((id, expected_parent, depth)) = stack.pop() {
+            if depth > MAX_TREE_DEPTH || !seen.insert(id) {
+                return false;
+            }
+            let Some(node) = self.nodes.get(&id) else { return false; };
+            if node.parent != expected_parent
+                || node.name.trim().is_empty()
+                || node.name.len() > 256
+                || !node.opacity.is_finite()
+                || !(0.0..=1.0).contains(&node.opacity)
+            {
+                return false;
+            }
+            for child in node.children.iter().rev() {
+                stack.push((*child, Some(id), depth + 1));
+            }
+        }
+        seen.len() == self.nodes.len()
     }
     fn descendant(&self, root: LayerId, target: LayerId) -> bool {
         let mut s = vec![root];
@@ -315,18 +336,6 @@ impl LayerTree {
             }
         }
         false
-    }
-    fn check(&self, id: LayerId, parent: Option<LayerId>, seen: &mut BTreeSet<LayerId>) -> bool {
-        if !seen.insert(id) {
-            return false;
-        }
-        let Some(n) = self.nodes.get(&id) else {
-            return false;
-        };
-        n.parent == parent
-            && n.opacity.is_finite()
-            && (0.0..=1.0).contains(&n.opacity)
-            && n.children.iter().all(|c| self.check(*c, Some(id), seen))
     }
 }
 #[cfg(test)]
