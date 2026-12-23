@@ -1985,6 +1985,21 @@ mod tests {
     }
 
     #[test]
+    fn implemented_contracts_have_dispatch_arms_and_planned_contracts_do_not() {
+        let dispatcher = include_str!("engines/dispatch.rs");
+        for contract in TOOL_CONTRACTS {
+            let has_dispatch_arm = dispatcher.contains(&format!("\"{}\"", contract.id));
+            match contract.status {
+                ContractStatus::Implemented => assert!(has_dispatch_arm, "missing dispatch arm: {}", contract.id),
+                ContractStatus::Planned | ContractStatus::BackendRequired => {
+                    assert!(!has_dispatch_arm, "non-implemented contract is dispatchable: {}", contract.id)
+                }
+            }
+        }
+        assert_eq!(contract_counts(), (208, 78, 0));
+    }
+
+    #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
         assert_eq!(contract_counts(), (208, 78, 0));
