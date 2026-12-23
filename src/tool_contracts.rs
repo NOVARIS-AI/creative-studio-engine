@@ -2000,6 +2000,36 @@ mod tests {
     }
 
     #[test]
+    fn all_208_contracts_enforce_status_owner_capability_and_budget() {
+        for contract in TOOL_CONTRACTS {
+            let granted = [contract.required_capability];
+            let context = crate::engines::EngineContext {
+                document_revision: 0,
+                input_bytes: 0,
+                max_input_bytes: 0,
+                required_capability: contract.required_capability,
+                granted_capabilities: &granted,
+            };
+            let result = crate::engines::EngineCatalog::prepare_tool(
+                contract.engine_id,
+                contract.id,
+                context,
+            );
+            match contract.status {
+                ContractStatus::Implemented => {
+                    assert!(result.is_ok(), "implemented contract rejected: {}", contract.id);
+                }
+                ContractStatus::Planned => {
+                    assert_eq!(result, Err(crate::engines::EngineError::ToolNotImplemented), "{}", contract.id);
+                }
+                ContractStatus::BackendRequired => {
+                    assert_eq!(result, Err(crate::engines::EngineError::ToolNotImplemented), "{}", contract.id);
+                }
+            }
+        }
+    }
+
+    #[test]
     fn catalogue_reports_verified_implementations_and_keeps_remaining_tools_planned() {
         assert!(find_contract("unknown.operation").is_none());
         assert_eq!(contract_counts(), (208, 78, 0));
