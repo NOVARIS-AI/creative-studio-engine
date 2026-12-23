@@ -2,7 +2,8 @@
 //!
 //! The canonical document model remains owned by this crate. This module accepts
 //! bounded SVG bytes and returns a normal RGBA image without fetching external
-//! resources or changing document state.
+//! resources or changing document state. SVG text/font loading is intentionally
+//! left to a future host-provided font resolver; convert text to paths for now.
 use crate::image_pipeline::RgbaImage;
 
 /// Maximum accepted SVG source size (16 MiB).
