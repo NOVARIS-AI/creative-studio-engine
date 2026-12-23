@@ -160,8 +160,8 @@ pub fn decode_project(bytes: &[u8]) -> Result<ProjectArchive, ArchiveError> {
     for _ in 0..root_count {
         roots.push(LayerId(r.u64()?));
     }
-    let layers = LayerTree::from_snapshot(nodes, roots)
-        .map_err(|_| ArchiveError::InvalidLayerTree)?;
+    let layers =
+        LayerTree::from_snapshot(nodes, roots).map_err(|_| ArchiveError::InvalidLayerTree)?;
 
     let assignment_count = r.count(MAX_OBJECTS)?;
     let mut object_layers = BTreeMap::new();
@@ -381,8 +381,14 @@ struct Reader<'a> {
 }
 impl<'a> Reader<'a> {
     fn take(&mut self, count: usize) -> Result<&'a [u8], ArchiveError> {
-        let end = self.offset.checked_add(count).ok_or(ArchiveError::SizeLimit)?;
-        let part = self.bytes.get(self.offset..end).ok_or(ArchiveError::Truncated)?;
+        let end = self
+            .offset
+            .checked_add(count)
+            .ok_or(ArchiveError::SizeLimit)?;
+        let part = self
+            .bytes
+            .get(self.offset..end)
+            .ok_or(ArchiveError::Truncated)?;
         self.offset = end;
         Ok(part)
     }
@@ -526,6 +532,9 @@ mod tests {
     fn rejects_invalid_object_layer_references() {
         let mut project = fixture();
         project.object_layers.insert(ObjectId(999), LayerId(1));
-        assert_eq!(encode_project(&project), Err(ArchiveError::InvalidAssignment));
+        assert_eq!(
+            encode_project(&project),
+            Err(ArchiveError::InvalidAssignment)
+        );
     }
 }
