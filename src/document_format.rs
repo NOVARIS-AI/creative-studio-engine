@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    document_tree::{LayerError, LayerId, LayerNode, LayerTree},
+    document_tree::{LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, Geometry, GraphicObject, ObjectId},
     math::{Mat3, Vec2},
     resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
