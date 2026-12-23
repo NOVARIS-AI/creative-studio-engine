@@ -140,7 +140,7 @@ pub fn tessellate_stroke(
         .tessellate_path(
             &lyon_path,
             &options,
-            &mut BuffersBuilder::new(&mut buffers, |vertex| {
+            &mut BuffersBuilder::new(&mut buffers, |vertex: StrokeVertex| {
                 vertex.position().to_array()
             }),
         )
