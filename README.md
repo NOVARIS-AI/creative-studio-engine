@@ -132,6 +132,10 @@ The separate 100-entry discovery registry is a UI-facing catalogue and is not a 
 
 The document runtime supports nested layer/group trees, object-to-layer assignments and bounded embedded resources. Projects can be saved and restored through `StudioRuntime::save_project()` and `StudioRuntime::load_project(bytes)`. The version 1 `NVCSAR01` format is specified in [docs/project-archive-format.md](docs/project-archive-format.md).
 
+## Open-source integration strategy
+
+The engine uses reviewed external components through optional adapters rather than importing entire editor applications. The candidate shortlist, license checks, integration order and acceptance gates are documented in [Open-source integration plan](docs/open-source-integration-plan.md). In particular, GPL-3.0-only editor code is not copied into this MIT-licensed repository.
+
 ## Development
 
 Requires a stable Rust toolchain.
