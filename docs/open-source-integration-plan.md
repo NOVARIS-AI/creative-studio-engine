@@ -6,16 +6,16 @@ This project keeps its own document model, command system, stable object IDs, re
 
 | Project | Reuse area | Integration decision | License / caution |
 |---|---|---|---|
-| [resvg](https://github.com/linebender/resvg) | SVG parsing and high-fidelity SVG-to-raster export | First candidate for an optional SVG import/rasterization adapter. Keep the current native SVG exporter and use resvg for rendering validated SVG input. | Apache-2.0 OR MIT. Static SVG renderer; no SVG animation. |
-| [lyon](https://github.com/nical/lyon) | Robust path fill/stroke tessellation into triangles | Candidate for replacing or supplementing custom path tessellation in the GPU scene path. Preserve our path model and convert to lyon input at the backend boundary. | MIT OR Apache-2.0 OR MPL-2.0; choose a compatible license and preserve notices. |
+| [resvg](https://github.com/linebender/resvg) | SVG parsing and high-fidelity SVG-to-raster export | **Integrated behind `resvg-backend`.** `svg_raster::rasterize_svg` accepts bounded SVG bytes and returns the engine's RGBA image type. External resource loading and SVGZ are disabled. SVG font rendering remains a host integration. | Apache-2.0 OR MIT. Static SVG renderer; no SVG animation. |
+| [lyon](https://github.com/nical/lyon) | Robust path fill/stroke tessellation into triangles | **Integrated behind `lyon-backend`.** `lyon_tessellation::tessellate_fill` and `tessellate_stroke` convert the existing validated path type into indexed meshes. | MIT OR Apache-2.0. |
 | [tiny-skia](https://github.com/linebender/tiny-skia) | Small CPU raster backend for paths, fills, strokes, gradients and image blending | Candidate for an optional CPU raster adapter and differential tests against our deterministic reference renderer. It is CPU-only and does not provide native text rendering. | BSD-3-Clause. |
 | [Vello](https://github.com/linebender/vello) | Accelerated 2D vector rendering | Research candidate for a future renderer backend. Prefer evaluating Vello CPU first for predictable CPU-only devices; evaluate Vello GPU separately behind a feature gate. | Apache-2.0 OR MIT. Renderer maturity differs by backend; compute renderer remains experimental. |
 | [Arte-Ogre](https://github.com/visorcraft/Arte-Ogre) | Reference architecture for tiled layers, compositing, selection, non-destructive vector layers, interchange and plugin boundaries | Architecture reference only. Do not copy its implementation into this repository without a deliberate licensing decision. | GPL-3.0-only, while this repository is MIT. Direct code reuse would create a license incompatibility. |
 
 ## Integration order
 
-1. **SVG adapter (resvg):** add an optional feature and a narrow API that accepts bounded SVG bytes plus explicit render dimensions and returns a validated RGBA image/resource. Add malformed-input, size-limit, determinism and round-trip tests. Do not allow SVG scripts, external resource fetches or unbounded dimensions.
-2. **Path tessellation (lyon):** adapt existing path commands into lyon paths, preserve our coordinate/transform semantics, and compare output coverage against existing CPU/GPU golden tests.
+1. **SVG adapter (resvg):** integrated behind `resvg-backend`, with malformed-input and size-limit tests. Follow-up: add host-supplied font resolution and stronger SVG golden-image coverage.
+2. **Path tessellation (lyon):** integrated behind `lyon-backend` for fill and stroke meshes. Follow-up: compare output coverage against CPU/GPU golden fixtures and add stroke-cap/join conformance tests.
 3. **CPU raster adapter (tiny-skia):** benchmark and compare only supported operations; retain the current CPU renderer as the reference and fallback until parity is demonstrated.
 4. **Renderer research (Vello):** prototype behind an optional backend feature. Keep backend capability reporting honest and fall back to the existing CPU renderer on unsupported effects or unavailable hardware.
 5. **Layer architecture lessons (Arte-Ogre):** independently implement compatible ideas—sparse/dirty tiles, copy-on-write snapshots and compositing tests—without copying GPL source.
@@ -31,4 +31,4 @@ This project keeps its own document model, command system, stable object IDs, re
 
 ## Current status
 
-This document is an integration plan, not a claim that these upstream repositories have been cloned or that their capabilities are already integrated. The first implementation target is a feature-gated resvg adapter, after the current archive and contract work receives a fresh CI run.
+The resvg and Lyon crates are consumed as optional Cargo dependencies; their repositories were not copied into this project. The adapters are implemented with focused unit tests, but their first feature-enabled compile/test run is still pending. Do not enable either backend by default until CI, renderer parity and mobile build-size checks pass.
