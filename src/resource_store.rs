@@ -62,7 +62,10 @@ impl ResourceStore {
     }
 
     /// Restore a resource store while rechecking IDs, revisions and total byte budget.
-    pub fn from_resources(max_bytes: usize, resources: Vec<Resource>) -> Result<Self, ResourceError> {
+    pub fn from_resources(
+        max_bytes: usize,
+        resources: Vec<Resource>,
+    ) -> Result<Self, ResourceError> {
         if max_bytes == 0 {
             return Err(ResourceError::InvalidMetadata);
         }
@@ -70,13 +73,18 @@ impl ResourceStore {
         let mut total_bytes = 0usize;
         let mut next_id = 1u64;
         for resource in resources {
-            if resource.mime_type.trim().is_empty() || resource.bytes.is_empty() || resource.revision == 0 {
+            if resource.mime_type.trim().is_empty()
+                || resource.bytes.is_empty()
+                || resource.revision == 0
+            {
                 return Err(ResourceError::InvalidMetadata);
             }
             if items.contains_key(&resource.id) {
                 return Err(ResourceError::InvalidMetadata);
             }
-            total_bytes = total_bytes.checked_add(resource.bytes.len()).ok_or(ResourceError::SizeOverflow)?;
+            total_bytes = total_bytes
+                .checked_add(resource.bytes.len())
+                .ok_or(ResourceError::SizeOverflow)?;
             if total_bytes > max_bytes {
                 return Err(ResourceError::CapacityExceeded);
             }
@@ -200,9 +208,21 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_or_over_budget_restored_resources() {
-        let resource = Resource { id: ResourceId(1), kind: ResourceKind::Other, mime_type: "application/octet-stream".into(), bytes: vec![1, 2], revision: 1 };
-        assert_eq!(ResourceStore::from_resources(8, vec![resource.clone(), resource.clone()]), Err(ResourceError::InvalidMetadata));
-        assert_eq!(ResourceStore::from_resources(1, vec![resource]), Err(ResourceError::CapacityExceeded));
+        let resource = Resource {
+            id: ResourceId(1),
+            kind: ResourceKind::Other,
+            mime_type: "application/octet-stream".into(),
+            bytes: vec![1, 2],
+            revision: 1,
+        };
+        assert_eq!(
+            ResourceStore::from_resources(8, vec![resource.clone(), resource.clone()]),
+            Err(ResourceError::InvalidMetadata)
+        );
+        assert_eq!(
+            ResourceStore::from_resources(1, vec![resource]),
+            Err(ResourceError::CapacityExceeded)
+        );
     }
 
     #[test]
