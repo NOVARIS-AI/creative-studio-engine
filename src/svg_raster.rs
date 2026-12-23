@@ -49,7 +49,8 @@ pub fn rasterize_svg(source: &[u8], width: u32, height: u32) -> Result<RgbaImage
     }
 
     let options = resvg::usvg::Options::default();
-    let tree = resvg::usvg::Tree::from_data_nested(source, &options)
+    let resolvers = resvg::usvg::Resolvers::default();
+    let tree = resvg::usvg::Tree::from_data_nested(source, &options, &resolvers)
         .map_err(|_| SvgRasterError::InvalidSvg)?;
     let size = tree.size();
     let source_width = size.width();
