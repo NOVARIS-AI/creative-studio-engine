@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use crate::{
     animation::ScalarTrack,
     colour::Rgba,
+    document_format::{self, ArchiveError, ProjectArchive},
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, EditError, EditorState, Geometry, GraphicObject, ObjectId},
@@ -17,7 +18,7 @@ use crate::{
     layout_solver::{self, LinearConstraint, SolveReport},
     math::{Mat3, Vec2},
     render::{self, RenderError, RenderOptions, RenderTarget},
-    resource_store::{ResourceError, ResourceId, ResourceKind, ResourceStore},
+    resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
     spatial_index::{SpatialEntry, SpatialIndex},
     svg_export,
     text_layout::{self, ShapedGlyph, TextAlign, TextLayout},
@@ -74,8 +75,13 @@ pub enum RuntimeError {
     RevisionOverflow,
     InvalidLayerAssignment,
     Resource(ResourceError),
+    Archive(ArchiveError),
     EngineDispatch(DispatchError),
     StaleEngineContext { expected: u64, actual: u64 },
+}
+
+impl From<ArchiveError> for RuntimeError {
+    fn from(value: ArchiveError) -> Self { Self::Archive(value) }
 }
 
 impl From<DispatchError> for RuntimeError {
@@ -154,6 +160,41 @@ impl StudioRuntime {
     }
     pub fn resources(&self) -> &ResourceStore {
         &self.resources
+    }
+
+    /// Serialize the complete editable project state in a versioned, bounded archive.
+    pub fn save_project(&self) -> Result<Vec<u8>, ArchiveError> {
+        let project = ProjectArchive {
+            document: self.editor.document.clone(),
+            layers: self.layers.clone(),
+            object_layers: self.object_layers.clone(),
+            resource_budget_bytes: self.resources.max_bytes(),
+            resources: self.resources.resources().cloned().collect::<Vec<Resource>>(),
+        };
+        document_format::encode_project(&project)
+    }
+
+    /// Restore a project archive and rebuild all derived runtime indexes.
+    pub fn load_project(bytes: &[u8]) -> Result<Self, RuntimeError> {
+        let project = document_format::decode_project(bytes)?;
+        let mut runtime = Self::new(project.document)?;
+        runtime.layers = project.layers;
+        runtime.object_layers = project.object_layers;
+        runtime.resources = ResourceStore::from_resources(
+            project.resource_budget_bytes,
+            project.resources,
+        )?;
+        runtime.next_layer_id = runtime.layers.nodes()
+            .map(|node| node.id.0)
+            .max()
+            .unwrap_or(0)
+            .checked_add(1)
+            .ok_or(RuntimeError::RevisionOverflow)?;
+        Ok(runtime)
+    }
+
+    fn next_revision(&self) -> Result<u64, RuntimeError> {
+        self.revision.checked_add(1).ok_or(RuntimeError::RevisionOverflow)
     }
 
     /// Reserve a stable object ID and validate a new object before dispatch.
@@ -354,9 +395,13 @@ impl StudioRuntime {
             .next_layer_id
             .checked_add(1)
             .ok_or(RuntimeError::RevisionOverflow)?;
-        let index = parent
-            .and_then(|p| self.layers.get(p).map(|n| n.children.len()))
-            .unwrap_or_else(|| self.layers.roots().len());
+        let index = match parent {
+            Some(parent_id) => self.layers.get(parent_id)
+                .map(|node| node.children.len())
+                .ok_or(RuntimeError::InvalidLayerAssignment)?,
+            None => self.layers.roots().len(),
+        };
+        let next_revision = self.next_revision()?;
         let node = LayerNode {
             id,
             name: name.into(),
@@ -371,6 +416,7 @@ impl StudioRuntime {
             return Err(RuntimeError::InvalidDocument);
         }
         self.next_layer_id = next;
+        self.revision = next_revision;
         Ok(id)
     }
 
@@ -382,7 +428,9 @@ impl StudioRuntime {
         if self.editor.document.get(object).is_none() || self.layers.get(layer).is_none() {
             return Err(RuntimeError::InvalidLayerAssignment);
         }
+        let next_revision = self.next_revision()?;
         self.object_layers.insert(object, layer);
+        self.revision = next_revision;
         Ok(())
     }
 
@@ -392,12 +440,37 @@ impl StudioRuntime {
         parent: Option<LayerId>,
         index: usize,
     ) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
         let before = self.layers.clone();
         self.layers.reparent(layer, parent, index)?;
         if !self.layers.validate() {
             self.layers = before;
             return Err(RuntimeError::InvalidDocument);
         }
+        self.revision = next_revision;
+        Ok(())
+    }
+
+    pub fn rename_layer(&mut self, layer: LayerId, name: String) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
+        self.layers.rename(layer, name)?;
+        self.revision = next_revision;
+        Ok(())
+    }
+
+    pub fn reorder_layer(&mut self, layer: LayerId, index: usize) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
+        self.layers.reorder(layer, index)?;
+        self.revision = next_revision;
+        Ok(())
+    }
+
+    pub fn delete_layer_subtree(&mut self, layer: LayerId) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
+        let removed = self.layers.remove_subtree(layer)?;
+        let removed_ids: HashSet<LayerId> = removed.into_iter().map(|node| node.id).collect();
+        self.object_layers.retain(|_, assigned| !removed_ids.contains(assigned));
+        self.revision = next_revision;
         Ok(())
     }
 
@@ -408,7 +481,9 @@ impl StudioRuntime {
         locked: bool,
         opacity: f64,
     ) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
         self.layers.set_state(layer, visible, locked, opacity)?;
+        self.revision = next_revision;
         Ok(())
     }
 
