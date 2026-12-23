@@ -7,8 +7,8 @@ use lyon::{
     math::point,
     path::{builder::PathBuilder, Path},
     tessellation::{
-        geometry_builder::{BuffersBuilder, FillVertex},
-        FillOptions, FillTessellator, StrokeOptions, StrokeTessellator, VertexBuffers,
+        geometry_builder::BuffersBuilder, FillOptions, FillTessellator, StrokeOptions,
+        StrokeTessellator, VertexBuffers,
     },
 };
 
@@ -24,6 +24,7 @@ pub struct TessellatedMesh {
 pub enum LyonTessellationError {
     InvalidPath(PathError),
     InvalidTolerance,
+    InvalidStrokeWidth,
     CoordinateOutOfRange,
     TessellationFailed,
 }
@@ -100,7 +101,7 @@ pub fn tessellate_fill(
         .tessellate_path(
             &lyon_path,
             &options,
-            &mut BuffersBuilder::new(&mut buffers, |vertex: FillVertex<'_>| {
+            &mut BuffersBuilder::new(&mut buffers, |vertex| {
                 vertex.position().to_array()
             }),
         )
@@ -123,7 +124,7 @@ pub fn tessellate_stroke(
     tolerance: f32,
 ) -> Result<TessellatedMesh, LyonTessellationError> {
     if !line_width.is_finite() || line_width <= 0.0 || line_width > 100_000.0 {
-        return Err(LyonTessellationError::InvalidTolerance);
+        return Err(LyonTessellationError::InvalidStrokeWidth);
     }
     if !tolerance.is_finite() || tolerance <= 0.0 || tolerance > 10_000.0 {
         return Err(LyonTessellationError::InvalidTolerance);
