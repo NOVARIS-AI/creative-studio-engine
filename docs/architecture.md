@@ -54,6 +54,14 @@ Each feature needs unit tests, integration tests where it crosses subsystem boun
 Third-party components are candidates, not automatic dependencies. Review licence compatibility, security posture, maintenance activity, platform support, API stability, and measurable benefit before integration. Keep core document semantics and critical editing behavior under this project's control.
 
 
+## Versioned document persistence and nested groups
+
+The document runtime now treats the nested layer tree, object assignments and bounded resource store as part of the editable project state. Nodes with children act as groups; group deletion removes the subtree atomically and clears assignments into that subtree. Tree validation is iterative and depth-bounded so malformed deeply nested archives cannot exhaust the call stack.
+
+Projects use the versioned `NVCSAR01` binary archive described in [project archive format](project-archive-format.md). The archive stores document objects in stacking order, stable layer/group IDs and child order, root order, object-to-layer assignments, resource metadata and embedded resource bytes. Loading validates IDs, geometry, transforms, layer edges, references and resource budgets before rebuilding derived runtime indexes.
+
+Version 1 deliberately does not serialize transient selection state, GPU caches, spatial indexes, collaboration sessions or historical undo stacks. A loaded project starts a fresh history at the restored document state.
+
 ## Platform-neutral canvas interaction layer
 
 The Rust engine exposes a pointer-driven interaction controller for native UI adapters. It maps screen coordinates through a pan/zoom view, supports click selection and shift-toggle selection, previews object movement, resizes through eight selection handles, and rotates around the selection centre. Drag previews are transient and pointer-up commits one batch command so a complete gesture is one undo step; cancellation restores the original transforms. Movement can use the existing grid/alignment snapping settings.
