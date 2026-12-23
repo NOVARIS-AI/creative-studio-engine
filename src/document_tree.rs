@@ -32,6 +32,9 @@ impl LayerTree {
         if self.nodes.contains_key(&n.id) {
             return Err(LayerError::DuplicateLayer);
         }
+        if n.name.trim().is_empty() || n.name.len() > 256 || !n.children.is_empty() {
+            return Err(LayerError::InvalidName);
+        }
         if !n.opacity.is_finite() || !(0.0..=1.0).contains(&n.opacity) {
             return Err(LayerError::InvalidOpacity);
         }
@@ -89,6 +92,100 @@ impl LayerTree {
             .ok_or(LayerError::MissingLayer)?;
         list.remove(index);
         self.nodes.remove(&id);
+        Ok(())
+    }
+
+    /// Stable iteration in ID order, suitable for deterministic project serialization.
+    pub fn nodes(&self) -> impl Iterator<Item = &LayerNode> {
+        self.nodes.values()
+    }
+
+    /// Preserve root stacking order alongside nodes for lossless round-trips.
+    pub fn snapshot(&self) -> (Vec<LayerNode>, Vec<LayerId>) {
+        (self.nodes.values().cloned().collect(), self.roots.clone())
+    }
+
+    /// Rebuild a tree from untrusted serialized data and validate every edge.
+    pub fn from_snapshot(
+        nodes: Vec<LayerNode>,
+        roots: Vec<LayerId>,
+    ) -> Result<Self, LayerError> {
+        let mut map = BTreeMap::new();
+        for node in nodes {
+            if node.name.trim().is_empty() || node.name.len() > 256 {
+                return Err(LayerError::InvalidName);
+            }
+            if !node.opacity.is_finite() || !(0.0..=1.0).contains(&node.opacity) {
+                return Err(LayerError::InvalidOpacity);
+            }
+            if map.insert(node.id, node).is_some() {
+                return Err(LayerError::DuplicateLayer);
+            }
+        }
+        let tree = Self { nodes: map, roots };
+        if !tree.validate() {
+            return Err(LayerError::InvalidParent);
+        }
+        Ok(tree)
+    }
+
+    /// Reorder a node within its current parent without changing its identity.
+    pub fn reorder(&mut self, id: LayerId, index: usize) -> Result<(), LayerError> {
+        let parent = self.nodes.get(&id).ok_or(LayerError::MissingLayer)?.parent;
+        self.reparent(id, parent, index)
+    }
+
+    /// Remove a complete group subtree atomically, returning removed nodes in post-order.
+    pub fn remove_subtree(&mut self, id: LayerId) -> Result<Vec<LayerNode>, LayerError> {
+        let root = self.nodes.get(&id).ok_or(LayerError::MissingLayer)?;
+        let parent = root.parent;
+        let mut ordered = Vec::new();
+        let mut stack = vec![(id, false)];
+        while let Some((current, visited)) = stack.pop() {
+            let node = self.nodes.get(&current).ok_or(LayerError::MissingLayer)?;
+            if visited {
+                ordered.push(current);
+            } else {
+                stack.push((current, true));
+                for child in node.children.iter().rev() {
+                    stack.push((*child, false));
+                }
+            }
+        }
+        let list = if let Some(parent_id) = parent {
+            &mut self.nodes.get_mut(&parent_id).ok_or(LayerError::InvalidParent)?.children
+        } else {
+            &mut self.roots
+        };
+        let position = list.iter().position(|child| *child == id).ok_or(LayerError::MissingLayer)?;
+        list.remove(position);
+        let mut removed = Vec::with_capacity(ordered.len());
+        for current in ordered {
+            if let Some(node) = self.nodes.remove(&current) {
+                removed.push(node);
+            }
+        }
+        Ok(removed)
+    }
+
+    pub fn set_visibility(&mut self, id: LayerId, visible: bool) -> Result<(), LayerError> {
+        let node = self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?;
+        node.visible = visible;
+        Ok(())
+    }
+
+    pub fn set_locked(&mut self, id: LayerId, locked: bool) -> Result<(), LayerError> {
+        let node = self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?;
+        node.locked = locked;
+        Ok(())
+    }
+
+    pub fn set_opacity(&mut self, id: LayerId, opacity: f64) -> Result<(), LayerError> {
+        if !opacity.is_finite() || !(0.0..=1.0).contains(&opacity) {
+            return Err(LayerError::InvalidOpacity);
+        }
+        let node = self.nodes.get_mut(&id).ok_or(LayerError::MissingLayer)?;
+        node.opacity = opacity;
         Ok(())
     }
 
