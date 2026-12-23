@@ -355,6 +355,30 @@ pub enum EngineOperation<'a> {
         id: LayerId,
         visible: bool,
     },
+    RenameLayer {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        name: String,
+    },
+    DeleteLayer {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+    },
+    ReorderLayer {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        index: usize,
+    },
+    SetLayerLock {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        locked: bool,
+    },
+    SetLayerOpacity {
+        tree: &'a mut LayerTree,
+        id: LayerId,
+        opacity: f64,
+    },
     ValidateDocument {
         document: &'a Document,
     },
