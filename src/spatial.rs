@@ -271,11 +271,8 @@ mod tests {
 
     #[test]
     fn quaternion_rotation() {
-        let q = Quaternion::from_axis_angle(
-            Vec3::new(0.0, 0.0, 1.0),
-            core::f64::consts::FRAC_PI_2,
-        )
-        .unwrap();
+        let q = Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), core::f64::consts::FRAC_PI_2)
+            .unwrap();
         let p = q.rotate(Vec3::new(1.0, 0.0, 0.0)).unwrap();
         assert!(p.x.abs() < 1e-10 && (p.y - 1.0).abs() < 1e-10);
     }
