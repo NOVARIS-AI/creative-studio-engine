@@ -77,7 +77,7 @@ pub fn rasterize_svg(source: &[u8], width: u32, height: u32) -> Result<RgbaImage
     // tiny-skia stores premultiplied sRGB. The engine's RgbaImage contract is
     // straight-alpha RGBA, so convert explicitly at this boundary.
     let mut rgba = Vec::with_capacity((pixels as usize).saturating_mul(4));
-    for pixel in pixmap.data().chunks_exact(4) {
+    for pixel in pixmap.data().as_chunks::<4>().0 {
         let alpha = u16::from(pixel[3]);
         if alpha == 0 {
             rgba.extend_from_slice(&[0, 0, 0, 0]);
