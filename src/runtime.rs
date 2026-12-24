@@ -843,7 +843,8 @@ mod tests {
         let mut rt = runtime();
         let object = rectangle(&mut rt, "child", 2.0);
         let id = object.id;
-        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object)).unwrap();
+        rt.execute_tool("shape.rectangle", RuntimeAction::AddObject(object))
+            .unwrap();
         let group = rt.create_layer("Group", None).unwrap();
         let child = rt.create_layer("Child", Some(group)).unwrap();
         rt.assign_object_to_layer(id, child).unwrap();
