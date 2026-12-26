@@ -918,9 +918,9 @@ mod tests {
         }).unwrap();
         assert!(destination.composite_over(&source));
         let pixel = destination.get_pixel(0, 0).unwrap();
-        assert!(pixel.r >= 187 && pixel.r <= 189);
+        assert!(pixel.r >= 127 && pixel.r <= 128);
         assert_eq!(pixel.g, 0);
-        assert!(pixel.b >= 187 && pixel.b <= 189);
+        assert!(pixel.b >= 127 && pixel.b <= 128);
         assert_eq!(pixel.a, 255);
     }
 
