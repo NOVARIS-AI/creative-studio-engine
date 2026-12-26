@@ -125,6 +125,7 @@ pub fn empty_project(width: u32, height: u32) -> Option<ProjectArchive> {
         object_layers: Default::default(),
         resource_budget_bytes: 1,
         resources: Vec::new(),
+        assets: Vec::new(),
     })
 }
 
