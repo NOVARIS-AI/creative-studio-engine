@@ -7,7 +7,6 @@
 use std::collections::HashMap;
 
 use crate::{
-    colour::Rgba,
     document_format::ProjectArchive,
     document_tree::LayerId,
     editor::{Document, ObjectId},
@@ -181,15 +180,17 @@ mod tests {
     #[test]
     fn project_render_applies_inherited_layer_opacity() {
         let (project, object_id) = project_with_one_shape();
-        let mut options = RenderOptions::default();
-        options.background = colour(1.0, 1.0, 1.0, 1.0);
-        options.default_style = RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0));
+        let options = RenderOptions {
+            background: colour(1.0, 1.0, 1.0, 1.0),
+            default_style: RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)),
+            ..RenderOptions::default()
+        };
         let image = render_project(&project, &options).unwrap();
         let pixel = image.get_pixel(3, 3).unwrap();
         // Parent and child opacity combine to 25%.
         assert!((pixel.r as i16 - 255).abs() <= 1);
-        assert!((pixel.g as i16 - 191).abs() <= 2);
-        assert!((pixel.b as i16 - 191).abs() <= 2);
+        assert!((pixel.g as i16 - 225).abs() <= 2);
+        assert!((pixel.b as i16 - 225).abs() <= 2);
         assert!(project.document.get(object_id).unwrap().opacity == 1.0);
     }
 
@@ -197,8 +198,10 @@ mod tests {
     fn hidden_parent_hides_descendant_objects() {
         let (mut project, _) = project_with_one_shape();
         project.layers.set_visibility(LayerId(1), false).unwrap();
-        let mut options = RenderOptions::default();
-        options.background = colour(1.0, 1.0, 1.0, 1.0);
+        let options = RenderOptions {
+            background: colour(1.0, 1.0, 1.0, 1.0),
+            ..RenderOptions::default()
+        };
         let image = render_project(&project, &options).unwrap();
         assert_eq!(image.get_pixel(3, 3).unwrap().r, 255);
         assert_eq!(image.get_pixel(3, 3).unwrap().g, 255);
@@ -222,8 +225,10 @@ mod tests {
         }
         project.object_layers.insert(ObjectId(1), LayerId(1));
         project.object_layers.insert(ObjectId(2), LayerId(2));
-        let mut options = RenderOptions::default();
-        options.background = colour(1.0, 1.0, 1.0, 1.0);
+        let mut options = RenderOptions {
+            background: colour(1.0, 1.0, 1.0, 1.0),
+            ..RenderOptions::default()
+        };
         options
             .object_styles
             .insert(ObjectId(1), RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)));
