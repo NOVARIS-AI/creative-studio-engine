@@ -30,59 +30,45 @@ pub fn render_project(
     project: &ProjectArchive,
     options: &RenderOptions,
 ) -> Result<RenderTarget, ProjectRenderError> {
+    let ordered_document = ordered_project_document(project)?;
+    render_document(&ordered_document, options).map_err(ProjectRenderError::Render)
+}
+
+fn ordered_project_document(project: &ProjectArchive) -> Result<Document, ProjectRenderError> {
     if !project.document.validate() || !project.layers.validate() {
         return Err(ProjectRenderError::InvalidProject);
     }
-
     for (object_id, layer_id) in &project.object_layers {
         if project.document.get(*object_id).is_none() || project.layers.get(*layer_id).is_none() {
             return Err(ProjectRenderError::InvalidProject);
         }
     }
     let mut objects_by_layer: HashMap<LayerId, Vec<ObjectId>> = HashMap::new();
-    // Keep the document's stable order for objects that share one layer.
     for object in &project.document.objects {
         if let Some(layer_id) = project.object_layers.get(&object.id) {
-            objects_by_layer
-                .entry(*layer_id)
-                .or_default()
-                .push(object.id);
+            objects_by_layer.entry(*layer_id).or_default().push(object.id);
         }
     }
-
-    // Produce deterministic depth-first layer order, preserving sibling order.
     let mut layer_order = Vec::with_capacity(project.layers.nodes().count());
     let mut stack: Vec<LayerId> = project.layers.roots().iter().rev().copied().collect();
     while let Some(layer_id) = stack.pop() {
-        let node = project
-            .layers
-            .get(layer_id)
-            .ok_or(ProjectRenderError::InvalidProject)?;
+        let node = project.layers.get(layer_id).ok_or(ProjectRenderError::InvalidProject)?;
         layer_order.push(layer_id);
         stack.extend(node.children.iter().rev().copied());
     }
-
     let mut ordered_document = project.document.clone();
     ordered_document.objects.clear();
-
-    // Unassigned objects remain visible and retain their original relative order.
     for object in &project.document.objects {
         if !project.object_layers.contains_key(&object.id) {
             ordered_document.objects.push(object.clone());
         }
     }
-
     for layer_id in layer_order {
-        let (visible, _locked, opacity) = project
-            .layers
-            .effective_state(layer_id)
+        let (visible, _locked, opacity) = project.layers.effective_state(layer_id)
             .ok_or(ProjectRenderError::InvalidProject)?;
         if let Some(object_ids) = objects_by_layer.get(&layer_id) {
             for object_id in object_ids {
-                let source = project
-                    .document
-                    .get(*object_id)
-                    .ok_or(ProjectRenderError::InvalidProject)?;
+                let source = project.document.get(*object_id).ok_or(ProjectRenderError::InvalidProject)?;
                 let mut object = source.clone();
                 object.visible &= visible;
                 object.opacity *= opacity;
@@ -90,8 +76,79 @@ pub fn render_project(
             }
         }
     }
+    Ok(ordered_document)
+}
 
-    render_document(&ordered_document, options).map_err(ProjectRenderError::Render)
+/// Render project objects one at a time and use WebGPU for per-object drop shadows.
+/// All unsupported combinations and GPU failures use the deterministic CPU renderer.
+#[cfg(feature = "wgpu-backend")]
+pub fn render_project_with_gpu_shadows(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+    gpu: &crate::gpu_shadow::GpuShadowCompositor,
+) -> Result<RenderTarget, ProjectRenderError> {
+    use crate::{colour::Rgba, render_advanced::BlendMode};
+
+    // Non-normal blending depends on the accumulated backdrop. Keep the full CPU
+    // reference path for now rather than changing its compositing semantics.
+    if options.object_blend_modes.values().any(|mode| *mode != BlendMode::Normal) {
+        return render_project(project, options);
+    }
+    let ordered = ordered_project_document(project)?;
+    let mut output = RenderTarget::new(
+        ordered.width,
+        ordered.height,
+        options.background,
+    ).ok_or(ProjectRenderError::InvalidOutput)?;
+
+    for object in &ordered.objects {
+        if !object.visible || object.opacity <= 0.0 {
+            continue;
+        }
+        let mut isolated = ordered.clone();
+        isolated.objects.clear();
+        isolated.objects.push(object.clone());
+        let mut isolated_options = options.clone();
+        isolated_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        isolated_options.bezier_paths.clear();
+        isolated_options.object_shadows.remove(&object.id);
+
+        let source = render_document(&isolated, &isolated_options)
+            .map_err(ProjectRenderError::Render)?;
+        if let Some(shadow) = options.object_shadows.get(&object.id).copied() {
+            match gpu.render_drop_shadow(&source, &output, shadow) {
+                Ok(composited) => output = composited,
+                Err(_) => {
+                    let mut cpu_options = options.clone();
+                    cpu_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+                    cpu_options.bezier_paths.clear();
+                    let cpu_layer = render_document(&isolated, &cpu_options)
+                        .map_err(ProjectRenderError::Render)?;
+                    if !output.composite_over(&cpu_layer) {
+                        return Err(ProjectRenderError::InvalidOutput);
+                    }
+                }
+            }
+        } else if !output.composite_over(&source) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
+    }
+
+    if !options.bezier_paths.is_empty() {
+        let empty = Document::new(ordered.width, ordered.height)
+            .ok_or(ProjectRenderError::InvalidOutput)?;
+        let mut path_options = options.clone();
+        path_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        path_options.object_shadows.clear();
+        path_options.object_blurs.clear();
+        path_options.object_blend_modes.clear();
+        let paths = render_document(&empty, &path_options)
+            .map_err(ProjectRenderError::Render)?;
+        if !output.composite_over(&paths) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
+    }
+    Ok(output)
 }
 
 /// Render a project and return tightly packed straight-alpha RGBA bytes.
