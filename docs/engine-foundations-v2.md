@@ -67,3 +67,8 @@ The new `tool_execution` module adds a typed adapter boundary for deterministic 
 - Transformed object bounds inspection.
 
 Document mutations remain in `StudioRuntime` so adapters cannot bypass transactional edits, revision tracking or undo/redo. GPU and external-provider capabilities are represented but are not granted by the default policy. This is a real executable subset, not a claim that all 208 tools are wired; remaining registry entries need operation-specific adapters and integration tests.
+
+ 
+## Per-object GPU shadow integration
+
+With `wgpu-backend` enabled, `render_pipeline::render_project_with_gpu_shadows` isolates objects in the same inherited layer order as the CPU renderer and applies the WebGPU drop-shadow compositor to each object that has a shadow style. If adapter creation, dispatch, or readback fails for an object, that object is rendered through the CPU reference path instead. Non-normal blend modes remain on the full CPU path because they depend on the accumulated backdrop; this avoids changing blend semantics. Other object effects continue to use the established CPU raster primitives. The public `RenderTarget::composite_over` helper supports deterministic straight-alpha layer composition and validates matching dimensions.
