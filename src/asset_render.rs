@@ -68,8 +68,8 @@ impl VectorPathPlacement {
             && (self.transform.m[2][0].abs() <= 1e-12)
             && (self.transform.m[2][1].abs() <= 1e-12)
             && (self.transform.m[2][2] - 1.0).abs() <= 1e-12
-            && self.fill.map_or(true, valid_color)
-            && self.stroke.map_or(true, |stroke| {
+            && self.fill.is_none_or(valid_color)
+            && self.stroke.is_none_or(|stroke| {
                 valid_color(stroke.color)
                     && stroke.width.is_finite()
                     && stroke.width > 0.0
@@ -105,6 +105,9 @@ pub fn render_project_with_assets(
     for asset in assets {
         match asset {
             ProjectAsset::Svg { source, placement } => {
+                if !placement.validate() {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
                 #[cfg(feature = "resvg-backend")]
                 {
                     composite_svg(&mut target, source, *placement)?;
@@ -116,6 +119,9 @@ pub fn render_project_with_assets(
                 }
             }
             ProjectAsset::VectorPath(placement) => {
+                if !placement.validate() {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
                 #[cfg(feature = "lyon-backend")]
                 {
                     composite_vector_path(&mut target, placement)?;
