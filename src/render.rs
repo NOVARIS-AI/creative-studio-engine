@@ -907,15 +907,31 @@ mod tests {
             }
         );
     }
-    
+
     #[test]
     fn render_target_composites_transparent_source_over_destination() {
-        let mut destination = RenderTarget::new(1, 1, Rgba {
-            r: 0.0, g: 0.0, b: 1.0, a: 1.0,
-        }).unwrap();
-        let source = RenderTarget::new(1, 1, Rgba {
-            r: 1.0, g: 0.0, b: 0.0, a: 0.5,
-        }).unwrap();
+        let mut destination = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        )
+        .unwrap();
+        let source = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 1.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.5,
+            },
+        )
+        .unwrap();
         assert!(destination.composite_over(&source));
         let pixel = destination.get_pixel(0, 0).unwrap();
         assert!(pixel.r >= 127 && pixel.r <= 128);
@@ -926,12 +942,28 @@ mod tests {
 
     #[test]
     fn render_target_rejects_mismatched_composite_dimensions() {
-        let mut destination = RenderTarget::new(2, 2, Rgba {
-            r: 0.0, g: 0.0, b: 0.0, a: 0.0,
-        }).unwrap();
-        let source = RenderTarget::new(1, 1, Rgba {
-            r: 1.0, g: 1.0, b: 1.0, a: 1.0,
-        }).unwrap();
+        let mut destination = RenderTarget::new(
+            2,
+            2,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+        )
+        .unwrap();
+        let source = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        )
+        .unwrap();
         assert!(!destination.composite_over(&source));
     }
 }
