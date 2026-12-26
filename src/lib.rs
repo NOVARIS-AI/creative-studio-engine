@@ -38,6 +38,7 @@ pub mod polygon;
 pub mod projective;
 pub mod render;
 pub mod render_advanced;
+pub mod render_pipeline;
 pub mod resource_store;
 pub mod runtime;
 pub mod snapping;
