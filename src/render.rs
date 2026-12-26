@@ -100,7 +100,7 @@ impl RenderTarget {
             .copied()
     }
 
-    fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba, mode: BlendMode) {
+    pub(crate) fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba, mode: BlendMode) {
         let index = y as usize * self.width as usize + x as usize;
         if let Some(destination) = self.pixels.get_mut(index) {
             let blended = render_advanced::blend(source, destination.to_rgba(), mode);
