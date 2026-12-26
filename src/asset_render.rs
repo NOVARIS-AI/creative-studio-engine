@@ -84,6 +84,14 @@ impl VectorPathPlacement {
     }
 }
 
+/// Persistent asset record stored inside a project archive.
+/// SVG content lives in the bounded resource store; vector paths remain editable.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ArchivedAsset {
+    Svg { resource_id: crate::resource_store::ResourceId, placement: SvgPlacement },
+    VectorPath(VectorPathPlacement),
+}
+
 /// A single ordered overlay asset. The source SVG bytes are borrowed and are
 /// never fetched from the network or filesystem by this renderer.
 pub enum ProjectAsset<'a> {
@@ -305,6 +313,30 @@ fn rasterize_triangle(
             }
         }
     }
+}
+
+/// Render the archive's persisted SVG and vector assets in their stored order.
+pub fn render_archived_project(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+) -> Result<RenderTarget, AssetRenderError> {
+    let mut assets = Vec::with_capacity(project.assets.len());
+    for asset in &project.assets {
+        match asset {
+            ArchivedAsset::Svg { resource_id, placement } => {
+                let resource = project.resources.iter().find(|item| item.id == *resource_id)
+                    .ok_or(AssetRenderError::InvalidAsset)?;
+                if resource.kind != crate::resource_store::ResourceKind::VectorImage
+                    || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
+                {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
+                assets.push(ProjectAsset::Svg { source: &resource.bytes, placement: *placement });
+            }
+            ArchivedAsset::VectorPath(placement) => assets.push(ProjectAsset::VectorPath(placement.clone())),
+        }
+    }
+    render_project_with_assets(project, options, &assets)
 }
 
 fn valid_color(color: Rgba) -> bool {
