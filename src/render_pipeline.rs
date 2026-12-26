@@ -52,7 +52,10 @@ fn ordered_project_document(project: &ProjectArchive) -> Result<Document, Projec
     let mut layer_order = Vec::with_capacity(project.layers.nodes().count());
     let mut stack: Vec<LayerId> = project.layers.roots().iter().rev().copied().collect();
     while let Some(layer_id) = stack.pop() {
-        let node = project.layers.get(layer_id).ok_or(ProjectRenderError::InvalidProject)?;
+        let node = project
+            .layers
+            .get(layer_id)
+            .ok_or(ProjectRenderError::InvalidProject)?;
         layer_order.push(layer_id);
         stack.extend(node.children.iter().rev().copied());
     }
@@ -64,11 +67,16 @@ fn ordered_project_document(project: &ProjectArchive) -> Result<Document, Projec
         }
     }
     for layer_id in layer_order {
-        let (visible, _locked, opacity) = project.layers.effective_state(layer_id)
+        let (visible, _locked, opacity) = project
+            .layers
+            .effective_state(layer_id)
             .ok_or(ProjectRenderError::InvalidProject)?;
         if let Some(object_ids) = objects_by_layer.get(&layer_id) {
             for object_id in object_ids {
-                let source = project.document.get(*object_id).ok_or(ProjectRenderError::InvalidProject)?;
+                let source = project
+                    .document
+                    .get(*object_id)
+                    .ok_or(ProjectRenderError::InvalidProject)?;
                 let mut object = source.clone();
                 object.visible &= visible;
                 object.opacity *= opacity;
@@ -91,15 +99,16 @@ pub fn render_project_with_gpu_shadows(
 
     // Non-normal blending depends on the accumulated backdrop. Keep the full CPU
     // reference path for now rather than changing its compositing semantics.
-    if options.object_blend_modes.values().any(|mode| *mode != BlendMode::Normal) {
+    if options
+        .object_blend_modes
+        .values()
+        .any(|mode| *mode != BlendMode::Normal)
+    {
         return render_project(project, options);
     }
     let ordered = ordered_project_document(project)?;
-    let mut output = RenderTarget::new(
-        ordered.width,
-        ordered.height,
-        options.background,
-    ).ok_or(ProjectRenderError::InvalidOutput)?;
+    let mut output = RenderTarget::new(ordered.width, ordered.height, options.background)
+        .ok_or(ProjectRenderError::InvalidOutput)?;
 
     for object in &ordered.objects {
         if !object.visible || object.opacity <= 0.0 {
@@ -109,7 +118,12 @@ pub fn render_project_with_gpu_shadows(
         isolated.objects.clear();
         isolated.objects.push(object.clone());
         let mut isolated_options = options.clone();
-        isolated_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        isolated_options.background = Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
         isolated_options.bezier_paths.clear();
         isolated_options.object_shadows.remove(&object.id);
 
@@ -120,7 +134,12 @@ pub fn render_project_with_gpu_shadows(
                 Ok(composited) => output = composited,
                 Err(_) => {
                     let mut cpu_options = options.clone();
-                    cpu_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+                    cpu_options.background = Rgba {
+                        r: 0.0,
+                        g: 0.0,
+                        b: 0.0,
+                        a: 0.0,
+                    };
                     cpu_options.bezier_paths.clear();
                     let cpu_layer = render_document(&isolated, &cpu_options)
                         .map_err(ProjectRenderError::Render)?;
@@ -138,7 +157,12 @@ pub fn render_project_with_gpu_shadows(
         let empty = Document::new(ordered.width, ordered.height)
             .ok_or(ProjectRenderError::InvalidOutput)?;
         let mut path_options = options.clone();
-        path_options.background = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+        path_options.background = Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
         path_options.object_shadows.clear();
         path_options.object_blurs.clear();
         path_options.object_blend_modes.clear();
