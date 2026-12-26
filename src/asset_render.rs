@@ -409,6 +409,31 @@ mod tests {
         assert_eq!([pixel.r, pixel.g, pixel.b, pixel.a], [255, 0, 0, 255]);
     }
 
+    #[cfg(feature = "open-source-renderers")]
+    #[test]
+    fn archive_assets_render_from_embedded_svg_resource_and_path_records() {
+        let mut project = empty_project(12, 12).unwrap();
+        project.resources.push(crate::resource_store::Resource {
+            id: crate::resource_store::ResourceId(1),
+            kind: crate::resource_store::ResourceKind::VectorImage,
+            mime_type: "image/svg+xml".into(),
+            bytes: br##"<svg xmlns="http://www.w3.org/2000/svg" width="3" height="3"><rect width="3" height="3" fill="#00ff00"/></svg>"##.to_vec(),
+            revision: 1,
+        });
+        project.resource_budget_bytes = 2048;
+        project.assets.push(ArchivedAsset::Svg {
+            resource_id: crate::resource_store::ResourceId(1),
+            placement: SvgPlacement {
+                origin: Vec2::new(1.0, 1.0),
+                size: Vec2::new(3.0, 3.0),
+                opacity: 1.0,
+            },
+        });
+        let target = render_archived_project(&project, &RenderOptions::default()).unwrap();
+        let pixel = target.get_pixel(2, 2).unwrap();
+        assert_eq!([pixel.r, pixel.g, pixel.b, pixel.a], [0, 255, 0, 255]);
+    }
+
     #[test]
     fn rejects_invalid_svg_placement_before_rendering() {
         let project = empty_project(4, 4).unwrap();
