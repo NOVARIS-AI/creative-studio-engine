@@ -107,6 +107,21 @@ impl RenderTarget {
             *destination = Pixel::from_rgba(blended);
         }
     }
+
+    /// Composite an equal-sized straight-alpha surface over this target.
+    pub fn composite_over(&mut self, source: &Self) -> bool {
+        if self.width != source.width || self.height != source.height {
+            return false;
+        }
+        for (index, pixel) in source.pixels.iter().copied().enumerate() {
+            let x = (index % self.width as usize) as u32;
+            let y = (index / self.width as usize) as u32;
+            if pixel.a > 0 {
+                self.blend_pixel(x, y, pixel.to_rgba(), BlendMode::Normal);
+            }
+        }
+        true
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
