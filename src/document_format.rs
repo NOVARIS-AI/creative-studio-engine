@@ -589,6 +589,9 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
     use crate::{geometry::Rect, math::Vec2};
+    use crate::asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement};
+    use crate::colour::Rgba;
+    use crate::vector_path::{PathCommand, VectorPath};
 
     fn fixture() -> ProjectArchive {
         let mut document = Document::new(320, 200).unwrap();
@@ -641,6 +644,80 @@ mod tests {
         let bytes = encode_project(&project).unwrap();
         let restored = decode_project(&bytes).unwrap();
         assert_eq!(restored, project);
+    }
+
+    #[test]
+    fn version_two_round_trip_preserves_svg_and_editable_vector_placements() {
+        let mut project = fixture();
+        project.resources.push(Resource {
+            id: ResourceId(2),
+            kind: ResourceKind::VectorImage,
+            mime_type: "image/svg+xml".into(),
+            bytes: br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#.to_vec(),
+            revision: 1,
+        });
+        project.assets.push(ArchivedAsset::Svg {
+            resource_id: ResourceId(2),
+            placement: SvgPlacement {
+                origin: Vec2::new(12.0, 18.0),
+                size: Vec2::new(96.0, 72.0),
+                opacity: 0.75,
+            },
+        });
+        project.assets.push(ArchivedAsset::VectorPath(VectorPathPlacement {
+            path: VectorPath {
+                commands: vec![
+                    PathCommand::MoveTo(Vec2::new(0.0, 0.0)),
+                    PathCommand::CubicTo {
+                        control1: Vec2::new(4.0, 12.0),
+                        control2: Vec2::new(16.0, 12.0),
+                        to: Vec2::new(20.0, 0.0),
+                    },
+                    PathCommand::LineTo(Vec2::new(0.0, 0.0)),
+                    PathCommand::Close,
+                ],
+            },
+            transform: Mat3::translation(30.0, 40.0),
+            fill: Some(Rgba { r: 0.2, g: 0.4, b: 0.8, a: 1.0 }),
+            stroke: Some(PathStroke {
+                color: Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                width: 2.5,
+            }),
+            opacity: 0.9,
+            tolerance: 0.25,
+        }));
+        let bytes = encode_project(&project).unwrap();
+        assert_eq!(u16::from_le_bytes([bytes[8], bytes[9]]), 2);
+        assert_eq!(decode_project(&bytes).unwrap(), project);
+    }
+
+    #[test]
+    fn version_one_archives_load_with_no_placed_assets() {
+        let mut bytes = encode_project(&fixture()).unwrap();
+        // A fixture without assets has only the v2 zero-count suffix.
+        assert_eq!(&bytes[bytes.len() - 4..], &[0, 0, 0, 0]);
+        bytes.truncate(bytes.len() - 4);
+        bytes[8..10].copy_from_slice(&1_u16.to_le_bytes());
+        let restored = decode_project(&bytes).unwrap();
+        assert!(restored.assets.is_empty());
+        assert_eq!(restored.document.width, 320);
+    }
+
+    #[test]
+    fn rejects_dangling_svg_asset_resource_reference() {
+        let mut project = fixture();
+        project.assets.push(ArchivedAsset::Svg {
+            resource_id: ResourceId(999),
+            placement: SvgPlacement {
+                origin: Vec2::ZERO,
+                size: Vec2::new(8.0, 8.0),
+                opacity: 1.0,
+            },
+        });
+        assert_eq!(
+            encode_project(&project),
+            Err(ArchiveError::InvalidResource(ResourceError::MissingResource))
+        );
     }
 
     #[test]
