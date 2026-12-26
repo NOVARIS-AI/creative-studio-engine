@@ -44,4 +44,4 @@ This connects the existing document archive, layer hierarchy and CPU renderer wi
 
 ## Current status
 
-The resvg and Lyon crates are consumed as optional Cargo dependencies; their repositories were not copied into this project. The adapters are implemented with focused unit tests, but their first feature-enabled compile/test run is still pending. Do not enable either backend by default until CI, renderer parity and mobile build-size checks pass.
+The resvg and Lyon crates are consumed as optional Cargo dependencies; their repositories were not copied into this project. The adapters are implemented with focused unit tests. The latest completed CI checkpoint on commit `877ea1b` passed the default tests, optional renderer-feature tests, formatting and Clippy. The newer project-render-pipeline commit is running its own CI now. Keep optional backends disabled by default until renderer parity and mobile build-size checks pass.
