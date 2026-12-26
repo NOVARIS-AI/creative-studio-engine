@@ -1,9 +1,9 @@
 //! Foundational library for the Creative Studio editing engine.
 //! The mathematical core is deliberately independent of UI and platform code.
 pub mod adaptive_stroke;
-pub mod asset_render;
 pub mod advanced_geometry;
 pub mod animation;
+pub mod asset_render;
 pub mod autodiff;
 pub mod calculus;
 pub mod camera;
