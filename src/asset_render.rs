@@ -7,12 +7,12 @@
 use crate::{
     colour::Rgba,
     math::{Mat3, Vec2},
-    render::{RenderTarget, RenderStyle, RenderOptions},
+    render::{RenderTarget, RenderOptions},
     render_pipeline::{render_project, ProjectRenderError},
     document_format::ProjectArchive,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AssetRenderError {
     Project(ProjectRenderError),
     InvalidAsset,
@@ -68,8 +68,8 @@ impl VectorPathPlacement {
             && (self.transform.m[2][0].abs() <= 1e-12)
             && (self.transform.m[2][1].abs() <= 1e-12)
             && (self.transform.m[2][2] - 1.0).abs() <= 1e-12
-            && self.fill.is_none_or(valid_color)
-            && self.stroke.is_none_or(|stroke| {
+            && self.fill.map_or(true, valid_color)
+            && self.stroke.map_or(true, |stroke| {
                 valid_color(stroke.color)
                     && stroke.width.is_finite()
                     && stroke.width > 0.0
@@ -359,6 +359,6 @@ mod tests {
                 },
             }],
         );
-        assert!(matches!(result, Err(AssetRenderError::InvalidAsset)) || result.is_err());
+        assert_eq!(result, Err(AssetRenderError::InvalidAsset));
     }
 }
