@@ -7,13 +7,13 @@ The project archive is the portable persistence boundary for editable Creative S
 ## Versioning and safety
 
 - Magic: eight bytes, `NVCSAR01`.
-- Version: unsigned 16-bit little-endian integer; current version is `1`.
+- Version: unsigned 16-bit little-endian integer; current version is `2`. Version 1 archives remain readable and are migrated in memory with an empty asset list.
 - All integers and IEEE-754 f64 values are little-endian.
 - Boolean values are encoded strictly as 0 or 1.
 - Strings are UTF-8 with a u32 byte length.
 - Collections use u32 element counts.
 - Resource payloads use a u32 byte length followed by raw bytes.
-- The decoder rejects unsupported versions, malformed UTF-8, invalid enum tags, non-finite geometry/transforms/opacity, duplicate IDs, invalid layer edges, dangling object-to-layer references, invalid resource revisions, over-budget resources, truncation and trailing bytes.
+- The decoder rejects unsupported versions, malformed UTF-8, invalid enum tags, non-finite geometry/transforms/opacity, duplicate IDs, invalid layer edges, dangling object-to-layer references, dangling SVG resource references, invalid resource revisions, over-budget resources, truncation and trailing bytes.
 - The current archive limit is 256 MiB. Object, layer, resource, polygon-point and string counts are bounded before allocation.
 
 ## Section order
@@ -25,7 +25,7 @@ The project archive is the portable persistence boundary for editable Creative S
 5. Root layer IDs in visual stacking order.
 6. Object-to-layer assignments in stable object-ID order.
 7. Resource-store byte budget.
-8. Embedded resources in stable resource-ID order.
+8. Embedded resources in stable resource-ID order.\n9. Ordered placed assets (version 2+), with SVG assets referencing embedded vector-image resources and vector paths storing editable commands, affine transforms, fill/stroke styles, opacity and tessellation tolerance.
 
 ## Graphic object record
 
@@ -56,3 +56,4 @@ Each resource stores a stable ID, typed kind, MIME type, revision and bytes. The
 ## Compatibility policy
 
 Future format changes must increment the version when the binary layout changes. Readers must reject unknown versions rather than guessing. Migration code should be explicit and tested with fixtures for each supported historical version.
+\n## Placed assets (version 2)\n\nAssets are stored in stable visual order. An SVG placement references a `VectorImage` resource with MIME type `image/svg+xml` and stores document-pixel origin, destination size and opacity. Vector placements store editable path commands (`MoveTo`, `LineTo`, `CubicTo`, `Close`), a row-major affine transform, optional fill and stroke colors, stroke width, opacity and Lyon tessellation tolerance. Asset counts and path-command counts are bounded. SVG bytes remain subject to the resource-store byte budget; no external files or URLs are fetched while rendering. Version 1 projects load with no placed assets.\n
