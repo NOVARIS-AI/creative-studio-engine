@@ -200,3 +200,8 @@ This repository is in active foundation development. The roadmap describes inten
 - Supports shadow colour, opacity, pixel offset and Gaussian sigma up to 8 px; the original foreground is composited above the shadow.
 - Uses linear-light premultiplied RGBA32F for colour compositing, transparent-outside image bounds for the shadow mask, and checked dispatch/storage-buffer limits.
 - This is a standalone render-target operation. Per-object shadows are still explicitly unsupported by GPU document rendering until scene integration is completed.
+
+
+## Project-aware rendering
+
+The `render_pipeline` module connects a validated `ProjectArchive` to the deterministic CPU renderer. It applies nested layer visibility and opacity, honours layer stacking and produces tightly packed straight-alpha RGBA output via `render_project_rgba`.
