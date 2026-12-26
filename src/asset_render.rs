@@ -198,12 +198,8 @@ fn composite_vector_path(
         rasterize_mesh(target, &mesh, placement.transform, fill, placement.opacity)?;
     }
     if let Some(stroke) = placement.stroke {
-        let mesh = tessellate_stroke(
-            &placement.path,
-            stroke.width as f32,
-            placement.tolerance,
-        )
-        .map_err(|_| AssetRenderError::VectorTessellation)?;
+        let mesh = tessellate_stroke(&placement.path, stroke.width as f32, placement.tolerance)
+            .map_err(|_| AssetRenderError::VectorTessellation)?;
         rasterize_mesh(
             target,
             &mesh,
@@ -224,7 +220,10 @@ fn rasterize_mesh(
     opacity: f64,
 ) -> Result<(), AssetRenderError> {
     if mesh.indices.len() % 3 != 0
-        || mesh.indices.iter().any(|index| *index as usize >= mesh.vertices.len())
+        || mesh
+            .indices
+            .iter()
+            .any(|index| *index as usize >= mesh.vertices.len())
     {
         return Err(AssetRenderError::VectorTessellation);
     }
@@ -259,10 +258,30 @@ fn rasterize_triangle(
     if area.abs() <= 1e-12 {
         return;
     }
-    let min_x = a.x.min(b.x).min(c.x).floor().max(0.0).min(target.width as f64) as u32;
-    let min_y = a.y.min(b.y).min(c.y).floor().max(0.0).min(target.height as f64) as u32;
-    let max_x = a.x.max(b.x).max(c.x).ceil().max(0.0).min(target.width as f64) as u32;
-    let max_y = a.y.max(b.y).max(c.y).ceil().max(0.0).min(target.height as f64) as u32;
+    let min_x =
+        a.x.min(b.x)
+            .min(c.x)
+            .floor()
+            .max(0.0)
+            .min(target.width as f64) as u32;
+    let min_y =
+        a.y.min(b.y)
+            .min(c.y)
+            .floor()
+            .max(0.0)
+            .min(target.height as f64) as u32;
+    let max_x =
+        a.x.max(b.x)
+            .max(c.x)
+            .ceil()
+            .max(0.0)
+            .min(target.width as f64) as u32;
+    let max_y =
+        a.y.max(b.y)
+            .max(c.y)
+            .ceil()
+            .max(0.0)
+            .min(target.height as f64) as u32;
     if min_x >= max_x || min_y >= max_y {
         return;
     }
@@ -277,7 +296,10 @@ fn rasterize_triangle(
                 target.blend_pixel(
                     x,
                     y,
-                    Rgba { a: color.a * opacity, ..color },
+                    Rgba {
+                        a: color.a * opacity,
+                        ..color
+                    },
                     crate::render_advanced::BlendMode::Normal,
                 );
             }
@@ -339,7 +361,12 @@ mod tests {
             &[ProjectAsset::VectorPath(VectorPathPlacement {
                 path,
                 transform: Mat3::translation(3.0, 3.0),
-                fill: Some(Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }),
+                fill: Some(Rgba {
+                    r: 1.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 1.0,
+                }),
                 stroke: None,
                 opacity: 1.0,
                 tolerance: 0.1,
