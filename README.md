@@ -210,3 +210,8 @@ The `render_pipeline` module connects a validated `ProjectArchive` to the determ
 ## Imported SVG and editable vector rendering
 
 The optional `resvg-backend` and `lyon-backend` adapters can now be composed directly into the project CPU render target through `asset_render::render_project_with_assets`. Supply ordered `ProjectAsset::Svg` entries for bounded, self-contained SVG bytes and `ProjectAsset::VectorPath` entries for editable `VectorPath` geometry. SVG placements use document-pixel origin/size and opacity; vector paths use an affine transform, optional fill/stroke, opacity, and Lyon tessellation tolerance. Assets are composited in slice order after the document's layer-aware objects. Enable `resvg-backend` for SVG, `lyon-backend` for vector paths, or `open-source-renderers` for both. The SVG adapter does not fetch external resources; SVG text should be converted to paths until a host font resolver is provided.
+
+
+### Persistent asset placement
+
+Project archives now use format v2 to preserve ordered SVG placements and editable vector paths. SVG assets reference embedded `image/svg+xml` vector-image resources in the archive's bounded resource store; paths preserve their commands, affine transform, fill/stroke, opacity and tessellation tolerance. Use `asset_render::render_archived_project` to render the saved placements directly. Version 1 archives remain readable and load with an empty placed-assets list.
