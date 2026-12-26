@@ -20,6 +20,19 @@ This project keeps its own document model, command system, stable object IDs, re
 4. **Renderer research (Vello):** prototype behind an optional backend feature. Keep backend capability reporting honest and fall back to the existing CPU renderer on unsupported effects or unavailable hardware.
 5. **Layer architecture lessons (Arte-Ogre):** independently implement compatible ideas—sparse/dirty tiles, copy-on-write snapshots and compositing tests—without copying GPL source.
 
+## Connected project renderer
+
+The project-aware render orchestration is now implemented in `src/render_pipeline.rs` and exported from the crate root:
+
+- `render_project` validates the project document, layer tree and object-to-layer assignments before rendering.
+- Layer roots and descendants are traversed in deterministic depth-first stacking order.
+- Parent visibility and opacity are inherited by descendants; group opacity is multiplied through the hierarchy.
+- Objects assigned to the same layer retain their document order. Unassigned objects remain renderable at the back of the scene.
+- `render_project_rgba` converts the reference renderer output to tightly packed straight-alpha RGBA bytes for export or host presentation.
+- Tests cover nested opacity, hidden parents, layer stacking, RGBA conversion and dangling assignments.
+
+This connects the existing document archive, layer hierarchy and CPU renderer without mutating the canonical project. It does not yet place embedded SVG/raster resources as scene objects: the current document model has no resource-placement geometry or per-resource transform schema. That is a separate model/API milestone, not something this adapter guesses.
+
 ## Mandatory acceptance gates
 
 - Check the exact upstream commit, package version, transitive dependency licenses and security advisories before adding a dependency.
