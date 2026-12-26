@@ -205,3 +205,8 @@ This repository is in active foundation development. The roadmap describes inten
 ## Project-aware rendering
 
 The `render_pipeline` module connects a validated `ProjectArchive` to the deterministic CPU renderer. It applies nested layer visibility and opacity, honours layer stacking and produces tightly packed straight-alpha RGBA output via `render_project_rgba`.
+
+
+## Imported SVG and editable vector rendering
+
+The optional `resvg-backend` and `lyon-backend` adapters can now be composed directly into the project CPU render target through `asset_render::render_project_with_assets`. Supply ordered `ProjectAsset::Svg` entries for bounded, self-contained SVG bytes and `ProjectAsset::VectorPath` entries for editable `VectorPath` geometry. SVG placements use document-pixel origin/size and opacity; vector paths use an affine transform, optional fill/stroke, opacity, and Lyon tessellation tolerance. Assets are composited in slice order after the document's layer-aware objects. Enable `resvg-backend` for SVG, `lyon-backend` for vector paths, or `open-source-renderers` for both. The SVG adapter does not fetch external resources; SVG text should be converted to paths until a host font resolver is provided.
