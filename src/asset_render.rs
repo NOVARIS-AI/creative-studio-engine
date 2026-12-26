@@ -6,10 +6,10 @@
 //! objects, so callers can preserve a mixed SVG/vector stacking order.
 use crate::{
     colour::Rgba,
-    math::{Mat3, Vec2},
-    render::{RenderTarget, RenderOptions},
-    render_pipeline::{render_project, ProjectRenderError},
     document_format::ProjectArchive,
+    math::{Mat3, Vec2},
+    render::{RenderOptions, RenderTarget},
+    render_pipeline::{render_project, ProjectRenderError},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -149,17 +149,17 @@ fn composite_svg(
     }
     let width = placement.size.x.round() as u32;
     let height = placement.size.y.round() as u32;
-    let image = rasterize_svg(source, width, height)
-        .map_err(|_| AssetRenderError::SvgRasterization)?;
+    let image =
+        rasterize_svg(source, width, height).map_err(|_| AssetRenderError::SvgRasterization)?;
     let left = placement.origin.x.floor() as i64;
     let top = placement.origin.y.floor() as i64;
     for sy in 0..image.height {
-        let dy = top + sy as i64;
+        let dy = top.saturating_add(sy as i64);
         if dy < 0 || dy >= target.height as i64 {
             continue;
         }
         for sx in 0..image.width {
-            let dx = left + sx as i64;
+            let dx = left.saturating_add(sx as i64);
             if dx < 0 || dx >= target.width as i64 {
                 continue;
             }
