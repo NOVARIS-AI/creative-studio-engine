@@ -100,12 +100,27 @@ impl RenderTarget {
             .copied()
     }
 
-    fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba, mode: BlendMode) {
+    pub(crate) fn blend_pixel(&mut self, x: u32, y: u32, source: Rgba, mode: BlendMode) {
         let index = y as usize * self.width as usize + x as usize;
         if let Some(destination) = self.pixels.get_mut(index) {
             let blended = render_advanced::blend(source, destination.to_rgba(), mode);
             *destination = Pixel::from_rgba(blended);
         }
+    }
+
+    /// Composite an equal-sized straight-alpha surface over this target.
+    pub fn composite_over(&mut self, source: &Self) -> bool {
+        if self.width != source.width || self.height != source.height {
+            return false;
+        }
+        for (index, pixel) in source.pixels.iter().copied().enumerate() {
+            let x = (index % self.width as usize) as u32;
+            let y = (index / self.width as usize) as u32;
+            if pixel.a > 0 {
+                self.blend_pixel(x, y, pixel.to_rgba(), BlendMode::Normal);
+            }
+        }
+        true
     }
 }
 
@@ -891,5 +906,64 @@ mod tests {
                 a: 255
             }
         );
+    }
+
+    #[test]
+    fn render_target_composites_transparent_source_over_destination() {
+        let mut destination = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        )
+        .unwrap();
+        let source = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 1.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.5,
+            },
+        )
+        .unwrap();
+        assert!(destination.composite_over(&source));
+        let pixel = destination.get_pixel(0, 0).unwrap();
+        assert!(pixel.r >= 127 && pixel.r <= 128);
+        assert_eq!(pixel.g, 0);
+        assert!(pixel.b >= 127 && pixel.b <= 128);
+        assert_eq!(pixel.a, 255);
+    }
+
+    #[test]
+    fn render_target_rejects_mismatched_composite_dimensions() {
+        let mut destination = RenderTarget::new(
+            2,
+            2,
+            Rgba {
+                r: 0.0,
+                g: 0.0,
+                b: 0.0,
+                a: 0.0,
+            },
+        )
+        .unwrap();
+        let source = RenderTarget::new(
+            1,
+            1,
+            Rgba {
+                r: 1.0,
+                g: 1.0,
+                b: 1.0,
+                a: 1.0,
+            },
+        )
+        .unwrap();
+        assert!(!destination.composite_over(&source));
     }
 }

@@ -23,6 +23,20 @@ Implemented mathematical systems include:
 - Typography metrics, baseline and line-layout primitives.
 - 3D vectors, matrices, quaternion rotations, camera look-at and projection transforms.
 
+Additional foundation engines delivered in the second-stage milestone:
+- Adaptive vector-path validation and Bézier flattening.
+- Immutable BVH spatial queries for point and rectangle selection.
+- Multi-channel RGBA crop, linear-light premultiplied resize, convolution and Sobel edge magnitude.
+- Weighted linear constraint projection with explicit residual/convergence reporting.
+- Scalar keyframe animation with deterministic easing.
+- Line wrapping and positioning for pre-shaped glyph runs (font shaping remains a host integration).
+- Hierarchical layers/groups with inherited state and cycle-safe reparenting.
+- Bounded typed resource storage with revision-checked replacement.
+- SVG export for document rectangles, ellipses and polygons with transforms and XML escaping.
+- In-memory document snapshots and structural version diffs.
+
+See [Foundation Engines v2](docs/engine-foundations-v2.md) for exact boundaries and remaining work. These additions are reusable engine foundations, not a claim that every corresponding user-facing tool is fully integrated.
+
 Implemented editing and rendering systems include:
 - A headless document/object model with stable IDs, transforms, visibility, locking, bounds and hit testing.
 - Atomic edit commands, batch transforms, undo/redo, selection and grid/alignment snapping.
@@ -108,6 +122,33 @@ Example:
 The complete category-by-category catalogue is documented in [docs/100-tool-registry.md](docs/100-tool-registry.md). The registry is metadata and discovery infrastructure, not a claim that all 100 operations are complete. Planned entries become callable only after their engine
 operation, validation, UI/API integration and acceptance tests are delivered.
 
+## 208-operation engine contract catalogue
+
+The canonical domain-engine catalogue contains 208 stable operation contracts across 18 engines. The current verified Rust dispatcher has 78 executable contracts; the remaining 130 are explicitly planned and rejected by runtime dispatch. Catalogue tests check unique IDs, engine ownership, per-engine capacity, and that every implemented contract has a concrete dispatcher arm while planned contracts do not.
+
+The separate 100-entry discovery registry is a UI-facing catalogue and is not a replacement for the 208-operation engine contract system. Neither catalogue entry count is a claim that all tools are integrated into a finished end-user editor.
+
+## Versioned project documents
+
+The document runtime supports nested layer/group trees, object-to-layer assignments and bounded embedded resources. Projects can be saved and restored through `StudioRuntime::save_project()` and `StudioRuntime::load_project(bytes)`. The version 1 `NVCSAR01` format is specified in [docs/project-archive-format.md](docs/project-archive-format.md).
+
+## Open-source integration strategy
+
+The engine uses reviewed external components through optional adapters rather than importing entire editor applications. The candidate shortlist, license checks, integration order and acceptance gates are documented in [Open-source integration plan](docs/open-source-integration-plan.md). In particular, GPL-3.0-only editor code is not copied into this MIT-licensed repository.
+
+## Optional open-source renderer adapters
+
+The engine now has two opt-in integrations that preserve the native document and path models:
+
+- `resvg-backend`: bounded SVG-to-RGBA rasterization through `svg_raster::rasterize_svg`. Source is capped at 16 MiB, output at 16 megapixels and 8,192 pixels per edge. External resource loading and SVGZ decoding are disabled. SVG text/font loading is not included in this lean adapter; convert text to paths until a host font resolver is supplied.
+- `lyon-backend`: indexed triangle meshes from existing `VectorPath` values through `lyon_tessellation::tessellate_fill` and `tessellate_stroke`.
+
+The default build remains dependency-light. Run the optional adapter tests with:
+
+    cargo test --all-targets --features open-source-renderers
+
+The adapters are not yet the default document renderer. The CPU renderer remains the reference path until feature-enabled CI and visual conformance checks pass. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [integration plan](docs/open-source-integration-plan.md).
+
 ## Development
 
 Requires a stable Rust toolchain.
@@ -159,3 +200,23 @@ This repository is in active foundation development. The roadmap describes inten
 - Supports shadow colour, opacity, pixel offset and Gaussian sigma up to 8 px; the original foreground is composited above the shadow.
 - Uses linear-light premultiplied RGBA32F for colour compositing, transparent-outside image bounds for the shadow mask, and checked dispatch/storage-buffer limits.
 - This is a standalone render-target operation. Per-object shadows are still explicitly unsupported by GPU document rendering until scene integration is completed.
+
+
+## Project-aware rendering
+
+The `render_pipeline` module connects a validated `ProjectArchive` to the deterministic CPU renderer. It applies nested layer visibility and opacity, honours layer stacking and produces tightly packed straight-alpha RGBA output via `render_project_rgba`.
+
+
+## Imported SVG and editable vector rendering
+
+The optional `resvg-backend` and `lyon-backend` adapters can now be composed directly into the project CPU render target through `asset_render::render_project_with_assets`. Supply ordered `ProjectAsset::Svg` entries for bounded, self-contained SVG bytes and `ProjectAsset::VectorPath` entries for editable `VectorPath` geometry. SVG placements use document-pixel origin/size and opacity; vector paths use an affine transform, optional fill/stroke, opacity, and Lyon tessellation tolerance. Assets are composited in slice order after the document's layer-aware objects. Enable `resvg-backend` for SVG, `lyon-backend` for vector paths, or `open-source-renderers` for both. The SVG adapter does not fetch external resources; SVG text should be converted to paths until a host font resolver is provided.
+
+
+### Persistent asset placement
+
+Project archives now use format v2 to preserve ordered SVG placements and editable vector paths. SVG assets reference embedded `image/svg+xml` vector-image resources in the archive's bounded resource store; paths preserve their commands, affine transform, fill/stroke, opacity and tessellation tolerance. Use `asset_render::render_archived_project` to render the saved placements directly. Version 1 archives remain readable and load with an empty placed-assets list.
+
+ 
+### Per-object GPU drop shadows
+
+The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gpu_shadows`. It preserves the project layer order, isolates each object, runs drop-shadow composition on WebGPU where a shadow is requested, and falls back to the CPU reference renderer when the GPU path fails. Non-normal blend modes deliberately use the full CPU renderer until backdrop-aware GPU blending is integrated. This keeps unsupported combinations correct instead of silently changing output.
