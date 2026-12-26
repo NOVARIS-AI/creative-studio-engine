@@ -35,15 +35,17 @@ pub fn render_project(
         return Err(ProjectRenderError::InvalidProject);
     }
 
-    let mut objects_by_layer: HashMap<LayerId, Vec<ObjectId>> = HashMap::new();
     for (object_id, layer_id) in &project.object_layers {
         if project.document.get(*object_id).is_none() || project.layers.get(*layer_id).is_none() {
             return Err(ProjectRenderError::InvalidProject);
         }
-        objects_by_layer
-            .entry(*layer_id)
-            .or_default()
-            .push(*object_id);
+    }
+    let mut objects_by_layer: HashMap<LayerId, Vec<ObjectId>> = HashMap::new();
+    // Keep the document's stable order for objects that share one layer.
+    for object in &project.document.objects {
+        if let Some(layer_id) = project.object_layers.get(&object.id) {
+            objects_by_layer.entry(*layer_id).or_default().push(object.id);
+        }
     }
 
     // Produce deterministic depth-first layer order, preserving sibling order.
