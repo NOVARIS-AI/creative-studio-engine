@@ -44,7 +44,10 @@ pub fn render_project(
     // Keep the document's stable order for objects that share one layer.
     for object in &project.document.objects {
         if let Some(layer_id) = project.object_layers.get(&object.id) {
-            objects_by_layer.entry(*layer_id).or_default().push(object.id);
+            objects_by_layer
+                .entry(*layer_id)
+                .or_default()
+                .push(object.id);
         }
     }
 
@@ -221,14 +224,12 @@ mod tests {
         project.object_layers.insert(ObjectId(2), LayerId(2));
         let mut options = RenderOptions::default();
         options.background = colour(1.0, 1.0, 1.0, 1.0);
-        options.object_styles.insert(
-            ObjectId(1),
-            RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)),
-        );
-        options.object_styles.insert(
-            ObjectId(2),
-            RenderStyle::solid(colour(0.0, 0.0, 1.0, 1.0)),
-        );
+        options
+            .object_styles
+            .insert(ObjectId(1), RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)));
+        options
+            .object_styles
+            .insert(ObjectId(2), RenderStyle::solid(colour(0.0, 0.0, 1.0, 1.0)));
         let image = render_project(&project, &options).unwrap();
         let pixel = image.get_pixel(1, 1).unwrap();
         assert_eq!(pixel.b, 255);
@@ -244,12 +245,15 @@ mod tests {
         assert_eq!(image.width, target.width as usize);
         assert_eq!(image.height, target.height as usize);
         assert_eq!(image.pixels.len(), 8 * 8 * 4);
-        assert_eq!(image.pixel(3, 3), Some([
-            target.get_pixel(3, 3).unwrap().r,
-            target.get_pixel(3, 3).unwrap().g,
-            target.get_pixel(3, 3).unwrap().b,
-            target.get_pixel(3, 3).unwrap().a,
-        ]));
+        assert_eq!(
+            image.pixel(3, 3),
+            Some([
+                target.get_pixel(3, 3).unwrap().r,
+                target.get_pixel(3, 3).unwrap().g,
+                target.get_pixel(3, 3).unwrap().b,
+                target.get_pixel(3, 3).unwrap().a,
+            ])
+        );
     }
 
     #[test]
