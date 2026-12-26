@@ -215,3 +215,8 @@ The optional `resvg-backend` and `lyon-backend` adapters can now be composed dir
 ### Persistent asset placement
 
 Project archives now use format v2 to preserve ordered SVG placements and editable vector paths. SVG assets reference embedded `image/svg+xml` vector-image resources in the archive's bounded resource store; paths preserve their commands, affine transform, fill/stroke, opacity and tessellation tolerance. Use `asset_render::render_archived_project` to render the saved placements directly. Version 1 archives remain readable and load with an empty placed-assets list.
+
+ 
+### Per-object GPU drop shadows
+
+The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gpu_shadows`. It preserves the project layer order, isolates each object, runs drop-shadow composition on WebGPU where a shadow is requested, and falls back to the CPU reference renderer when the GPU path fails. Non-normal blend modes deliberately use the full CPU renderer until backdrop-aware GPU blending is integrated. This keeps unsupported combinations correct instead of silently changing output.
