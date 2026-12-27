@@ -265,6 +265,86 @@ pub fn render_project_with_gpu_blends(
     Ok(output)
 }
 
+/// Render isolated objects and apply their Gaussian blur through WebGPU.
+/// Shadows and non-normal blend modes retain the CPU reference path; any GPU
+/// failure falls back to a complete CPU render rather than returning partial output.
+#[cfg(feature = "wgpu-backend")]
+pub fn render_project_with_gpu_blurs(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+    gpu: &crate::gpu_blur::GpuBlurCompositor,
+) -> Result<RenderTarget, ProjectRenderError> {
+    use crate::render_advanced::BlendMode;
+
+    if options
+        .object_blend_modes
+        .values()
+        .any(|mode| *mode != BlendMode::Normal)
+    {
+        return render_project(project, options);
+    }
+
+    let ordered = ordered_project_document(project)?;
+    let mut output = RenderTarget::new(ordered.width, ordered.height, options.background)
+        .ok_or(ProjectRenderError::InvalidOutput)?;
+
+    for object in &ordered.objects {
+        if !object.visible || object.opacity <= 0.0 {
+            continue;
+        }
+
+        let mut isolated = ordered.clone();
+        isolated.objects.clear();
+        isolated.objects.push(object.clone());
+        let mut isolated_options = options.clone();
+        isolated_options.background = crate::colour::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
+        isolated_options.bezier_paths.clear();
+        isolated_options.object_blurs.remove(&object.id);
+        isolated_options.object_blend_modes.remove(&object.id);
+
+        let source = render_document(&isolated, &isolated_options)
+            .map_err(ProjectRenderError::Render)?;
+        let sigma = options.object_blurs.get(&object.id).copied().unwrap_or(0.0);
+        let layer = if sigma > 0.05 {
+            match gpu.blur_render_target(&source, sigma) {
+                Ok(blurred) => blurred,
+                Err(_) => return render_project(project, options),
+            }
+        } else {
+            source
+        };
+        if !output.composite_over(&layer) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
+    }
+
+    if !options.bezier_paths.is_empty() {
+        let empty = Document::new(ordered.width, ordered.height)
+            .ok_or(ProjectRenderError::InvalidOutput)?;
+        let mut path_options = options.clone();
+        path_options.background = crate::colour::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
+        path_options.object_shadows.clear();
+        path_options.object_blurs.clear();
+        path_options.object_blend_modes.clear();
+        let paths = render_document(&empty, &path_options)
+            .map_err(ProjectRenderError::Render)?;
+        if !output.composite_over(&paths) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
+    }
+    Ok(output)
+}
+
 /// Render a project and return tightly packed straight-alpha RGBA bytes.
 pub fn render_project_rgba(
     project: &ProjectArchive,
