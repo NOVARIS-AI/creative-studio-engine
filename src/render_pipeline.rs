@@ -377,8 +377,8 @@ pub fn render_project_with_gpu_effects(
         isolated_options.object_blurs.clear();
         isolated_options.object_shadows.clear();
         isolated_options.object_blend_modes.clear();
-        let source = render_document(&isolated, &isolated_options)
-            .map_err(ProjectRenderError::Render)?;
+        let source =
+            render_document(&isolated, &isolated_options).map_err(ProjectRenderError::Render)?;
 
         let sigma = options.object_blurs.get(&object.id).copied().unwrap_or(0.0);
         let mut layer = if sigma > 0.05 {
@@ -386,24 +386,37 @@ pub fn render_project_with_gpu_effects(
                 Ok(value) => value,
                 Err(_) => return render_project(project, options),
             }
-        } else { source };
+        } else {
+            source
+        };
 
         if let Some(shadow) = options.object_shadows.get(&object.id).copied() {
             let empty = RenderTarget::from_pixels(
                 ordered.width,
                 ordered.height,
-                vec![Pixel::TRANSPARENT; (ordered.width as usize).checked_mul(ordered.height as usize)
-                    .ok_or(ProjectRenderError::InvalidOutput)?],
-            ).ok_or(ProjectRenderError::InvalidOutput)?;
+                vec![
+                    Pixel::TRANSPARENT;
+                    (ordered.width as usize)
+                        .checked_mul(ordered.height as usize)
+                        .ok_or(ProjectRenderError::InvalidOutput)?
+                ],
+            )
+            .ok_or(ProjectRenderError::InvalidOutput)?;
             layer = match shadow_gpu.render_drop_shadow(&layer, &empty, shadow) {
                 Ok(value) => value,
                 Err(_) => return render_project(project, options),
             };
         }
 
-        let mode = options.object_blend_modes.get(&object.id).copied().unwrap_or(BlendMode::Normal);
+        let mode = options
+            .object_blend_modes
+            .get(&object.id)
+            .copied()
+            .unwrap_or(BlendMode::Normal);
         if mode == BlendMode::Normal {
-            if !output.composite_over(&layer) { return Err(ProjectRenderError::InvalidOutput); }
+            if !output.composite_over(&layer) {
+                return Err(ProjectRenderError::InvalidOutput);
+            }
         } else {
             let gpu_mode = match mode {
                 BlendMode::Normal => crate::gpu_blend::GpuBlendMode::Normal,
@@ -430,7 +443,9 @@ pub fn render_project_with_gpu_effects(
         path_options.object_blurs.clear();
         path_options.object_blend_modes.clear();
         let paths = render_document(&empty, &path_options).map_err(ProjectRenderError::Render)?;
-        if !output.composite_over(&paths) { return Err(ProjectRenderError::InvalidOutput); }
+        if !output.composite_over(&paths) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
     }
     Ok(output)
 }
@@ -607,15 +622,25 @@ mod tests {
     #[test]
     fn unified_gpu_effect_pipeline_renders_project_with_cpu_safe_fallback() {
         let (project, _) = project_with_one_shape();
-        let blur = match crate::gpu_blur::GpuBlurCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
-        let shadow = match crate::gpu_shadow::GpuShadowCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
-        let blend = match crate::gpu_blend::GpuBlendCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
+        let blur = match crate::gpu_blur::GpuBlurCompositor::new_blocking() {
+            Ok(v) => v,
+            Err(_) => return,
+        };
+        let shadow = match crate::gpu_shadow::GpuShadowCompositor::new_blocking() {
+            Ok(v) => v,
+            Err(_) => return,
+        };
+        let blend = match crate::gpu_blend::GpuBlendCompositor::new_blocking() {
+            Ok(v) => v,
+            Err(_) => return,
+        };
         let options = RenderOptions {
             background: colour(1.0, 1.0, 1.0, 1.0),
             default_style: RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)),
             ..RenderOptions::default()
         };
-        let frame = render_project_with_gpu_effects(&project, &options, &blur, &shadow, &blend).unwrap();
+        let frame =
+            render_project_with_gpu_effects(&project, &options, &blur, &shadow, &blend).unwrap();
         assert_eq!((frame.width, frame.height), (8, 8));
         assert!(frame.get_pixel(3, 3).unwrap().a > 0);
     }
