@@ -110,7 +110,9 @@ impl GpuBlurCompositor {
         let pixel_count = u64::from(source.width)
             .checked_mul(u64::from(source.height))
             .ok_or("GPU pixel count overflow")?;
-        let bytes = pixel_count.checked_mul(16).ok_or("GPU buffer size overflow")?;
+        let bytes = pixel_count
+            .checked_mul(16)
+            .ok_or("GPU buffer size overflow")?;
         if bytes > self.max_storage_bytes || bytes > self.device.limits().max_buffer_size {
             return Err("render target exceeds GPU storage-buffer limits".into());
         }
@@ -137,11 +139,13 @@ impl GpuBlurCompositor {
             })
             .collect();
 
-        let input = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Gaussian blur input"),
-            contents: cast_slice(&values),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let input = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("Gaussian blur input"),
+                contents: cast_slice(&values),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
         let intermediate = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Gaussian blur intermediate"),
             size: bytes,
@@ -171,16 +175,20 @@ impl GpuBlurCompositor {
             padding1: 0,
             padding2: 0,
         };
-        let horizontal_params = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("horizontal blur parameters"),
-            contents: bytemuck::bytes_of(&make_params(0)),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let vertical_params = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("vertical blur parameters"),
-            contents: bytemuck::bytes_of(&make_params(1)),
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
+        let horizontal_params = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("horizontal blur parameters"),
+                contents: bytemuck::bytes_of(&make_params(0)),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
+        let vertical_params = self
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("vertical blur parameters"),
+                contents: bytemuck::bytes_of(&make_params(1)),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
         let make_group = |source_buffer: &wgpu::Buffer,
                           destination_buffer: &wgpu::Buffer,
                           params_buffer: &wgpu::Buffer,
@@ -217,9 +225,11 @@ impl GpuBlurCompositor {
             "vertical Gaussian blur bindings",
         );
 
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("Gaussian blur encoder"),
-        });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("Gaussian blur encoder"),
+            });
         for (label, group) in [
             ("horizontal Gaussian blur pass", &horizontal_group),
             ("vertical Gaussian blur pass", &vertical_group),
