@@ -175,6 +175,95 @@ pub fn render_project_with_gpu_shadows(
     Ok(output)
 }
 
+/// Render each object into an isolated transparent layer, then use the GPU
+/// compositor for backdrop-aware blend modes. Blur and shadow generation remain
+/// on the CPU reference path, while normal source-over composition stays local.
+#[cfg(feature = "wgpu-backend")]
+pub fn render_project_with_gpu_blends(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+    gpu: &crate::gpu_blend::GpuBlendCompositor,
+) -> Result<RenderTarget, ProjectRenderError> {
+    use crate::render_advanced::BlendMode;
+
+    let ordered = ordered_project_document(project)?;
+    let mut output = RenderTarget::new(ordered.width, ordered.height, options.background)
+        .ok_or(ProjectRenderError::InvalidOutput)?;
+
+    for object in &ordered.objects {
+        if !object.visible || object.opacity <= 0.0 {
+            continue;
+        }
+
+        let mut isolated = ordered.clone();
+        isolated.objects.clear();
+        isolated.objects.push(object.clone());
+        let mut isolated_options = options.clone();
+        isolated_options.background = crate::colour::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
+        isolated_options.bezier_paths.clear();
+        isolated_options.object_blend_modes.remove(&object.id);
+
+        let source = render_document(&isolated, &isolated_options)
+            .map_err(ProjectRenderError::Render)?;
+        let mode = options
+            .object_blend_modes
+            .get(&object.id)
+            .copied()
+            .unwrap_or(BlendMode::Normal);
+
+        if mode == BlendMode::Normal {
+            if !output.composite_over(&source) {
+                return Err(ProjectRenderError::InvalidOutput);
+            }
+            continue;
+        }
+
+        let gpu_mode = match mode {
+            BlendMode::Normal => crate::gpu_blend::GpuBlendMode::Normal,
+            BlendMode::Multiply => crate::gpu_blend::GpuBlendMode::Multiply,
+            BlendMode::Screen => crate::gpu_blend::GpuBlendMode::Screen,
+            BlendMode::Overlay => crate::gpu_blend::GpuBlendMode::Overlay,
+            BlendMode::Darken => crate::gpu_blend::GpuBlendMode::Darken,
+            BlendMode::Lighten => crate::gpu_blend::GpuBlendMode::Lighten,
+            BlendMode::Difference => crate::gpu_blend::GpuBlendMode::Difference,
+        };
+
+        match gpu.blend_render_targets(&source, &output, gpu_mode) {
+            Ok(composited) => output = composited,
+            Err(_) => {
+                // GPU failure must not change the result: use the full CPU reference.
+                return render_project(project, options);
+            }
+        }
+    }
+
+    if !options.bezier_paths.is_empty() {
+        let empty = Document::new(ordered.width, ordered.height)
+            .ok_or(ProjectRenderError::InvalidOutput)?;
+        let mut path_options = options.clone();
+        path_options.background = crate::colour::Rgba {
+            r: 0.0,
+            g: 0.0,
+            b: 0.0,
+            a: 0.0,
+        };
+        path_options.object_shadows.clear();
+        path_options.object_blurs.clear();
+        path_options.object_blend_modes.clear();
+        let paths = render_document(&empty, &path_options)
+            .map_err(ProjectRenderError::Render)?;
+        if !output.composite_over(&paths) {
+            return Err(ProjectRenderError::InvalidOutput);
+        }
+    }
+    Ok(output)
+}
+
 /// Render a project and return tightly packed straight-alpha RGBA bytes.
 pub fn render_project_rgba(
     project: &ProjectArchive,
