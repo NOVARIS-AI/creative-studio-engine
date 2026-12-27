@@ -21,6 +21,8 @@ pub mod geometry_robust;
 pub mod gpu;
 #[cfg(feature = "wgpu-backend")]
 pub mod gpu_blend;
+#[cfg(feature = "wgpu-backend")]
+pub mod gpu_blur;
 pub mod gpu_compute;
 pub mod gpu_conformance;
 #[cfg(feature = "wgpu-backend")]
