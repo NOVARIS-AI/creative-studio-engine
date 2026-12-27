@@ -46,7 +46,10 @@ fn ordered_project_document(project: &ProjectArchive) -> Result<Document, Projec
     let mut objects_by_layer: HashMap<LayerId, Vec<ObjectId>> = HashMap::new();
     for object in &project.document.objects {
         if let Some(layer_id) = project.object_layers.get(&object.id) {
-            objects_by_layer.entry(*layer_id).or_default().push(object.id);
+            objects_by_layer
+                .entry(*layer_id)
+                .or_default()
+                .push(object.id);
         }
     }
     let mut layer_order = Vec::with_capacity(project.layers.nodes().count());
@@ -127,8 +130,8 @@ pub fn render_project_with_gpu_shadows(
         isolated_options.bezier_paths.clear();
         isolated_options.object_shadows.remove(&object.id);
 
-        let source = render_document(&isolated, &isolated_options)
-            .map_err(ProjectRenderError::Render)?;
+        let source =
+            render_document(&isolated, &isolated_options).map_err(ProjectRenderError::Render)?;
         if let Some(shadow) = options.object_shadows.get(&object.id).copied() {
             match gpu.render_drop_shadow(&source, &output, shadow) {
                 Ok(composited) => output = composited,
@@ -166,8 +169,7 @@ pub fn render_project_with_gpu_shadows(
         path_options.object_shadows.clear();
         path_options.object_blurs.clear();
         path_options.object_blend_modes.clear();
-        let paths = render_document(&empty, &path_options)
-            .map_err(ProjectRenderError::Render)?;
+        let paths = render_document(&empty, &path_options).map_err(ProjectRenderError::Render)?;
         if !output.composite_over(&paths) {
             return Err(ProjectRenderError::InvalidOutput);
         }
