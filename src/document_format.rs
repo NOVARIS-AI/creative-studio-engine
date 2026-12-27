@@ -747,18 +747,18 @@ mod tests {
                             control1: Vec2::new(4.0, 12.0),
                             control2: Vec2::new(16.0, 12.0),
                             to: Vec2::new(20.0, 0.0),
-                            },
+                        },
                         PathCommand::LineTo(Vec2::new(0.0, 0.0)),
                         PathCommand::Close,
                     ],
-            },
+                },
                 transform: Mat3::translation(30.0, 40.0),
                 fill: Some(Rgba {
                     r: 0.2,
                     g: 0.4,
                     b: 0.8,
                     a: 1.0,
-                    }),
+                }),
                 stroke: Some(PathStroke {
                     color: Rgba {
                         r: 0.0,
@@ -767,7 +767,7 @@ mod tests {
                         a: 1.0,
                     },
                     width: 2.5,
-            }),
+                }),
                 opacity: 0.9,
                 tolerance: 0.25,
             }));
