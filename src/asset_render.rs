@@ -238,7 +238,7 @@ fn rasterize_mesh(
     {
         return Err(AssetRenderError::VectorTessellation);
     }
-    for triangle in mesh.indices.chunks_exact(3) {
+    for triangle in mesh.indices.as_chunks::<3>().0 {
         let point = |index: u32| {
             let [x, y] = mesh.vertices[index as usize];
             let transformed = transform.transform_point(Vec2::new(f64::from(x), f64::from(y)));
