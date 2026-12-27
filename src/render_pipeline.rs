@@ -362,12 +362,19 @@ pub fn render_project_with_gpu_effects(
     use crate::{colour::Rgba, render::Pixel, render_advanced::BlendMode};
 
     let ordered = ordered_project_document(project)?;
-    let transparent = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+    let transparent = Rgba {
+        r: 0.0,
+        g: 0.0,
+        b: 0.0,
+        a: 0.0,
+    };
     let mut output = RenderTarget::new(ordered.width, ordered.height, options.background)
         .ok_or(ProjectRenderError::InvalidOutput)?;
 
     for object in &ordered.objects {
-        if !object.visible || object.opacity <= 0.0 { continue; }
+        if !object.visible || object.opacity <= 0.0 {
+            continue;
+        }
         let mut isolated = ordered.clone();
         isolated.objects.clear();
         isolated.objects.push(object.clone());
