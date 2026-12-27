@@ -661,7 +661,6 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{geometry::Rect, math::Vec2};
     use crate::asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement};
     use crate::colour::Rgba;
     use crate::vector_path::{PathCommand, VectorPath};
@@ -738,28 +737,40 @@ mod tests {
                 opacity: 0.75,
             },
         });
-        project.assets.push(ArchivedAsset::VectorPath(VectorPathPlacement {
-            path: VectorPath {
-                commands: vec![
-                    PathCommand::MoveTo(Vec2::new(0.0, 0.0)),
-                    PathCommand::CubicTo {
-                        control1: Vec2::new(4.0, 12.0),
-                        control2: Vec2::new(16.0, 12.0),
-                        to: Vec2::new(20.0, 0.0),
-                    },
-                    PathCommand::LineTo(Vec2::new(0.0, 0.0)),
-                    PathCommand::Close,
-                ],
+        project
+            .assets
+            .push(ArchivedAsset::VectorPath(VectorPathPlacement {
+                path: VectorPath {
+                    commands: vec![
+                        PathCommand::MoveTo(Vec2::new(0.0, 0.0)),
+                        PathCommand::CubicTo {
+                            control1: Vec2::new(4.0, 12.0),
+                            control2: Vec2::new(16.0, 12.0),
+                            to: Vec2::new(20.0, 0.0),
+                            },
+                        PathCommand::LineTo(Vec2::new(0.0, 0.0)),
+                        PathCommand::Close,
+                    ],
             },
-            transform: Mat3::translation(30.0, 40.0),
-            fill: Some(Rgba { r: 0.2, g: 0.4, b: 0.8, a: 1.0 }),
-            stroke: Some(PathStroke {
-                color: Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
-                width: 2.5,
+                transform: Mat3::translation(30.0, 40.0),
+                fill: Some(Rgba {
+                    r: 0.2,
+                    g: 0.4,
+                    b: 0.8,
+                    a: 1.0,
+                    }),
+                stroke: Some(PathStroke {
+                    color: Rgba {
+                        r: 0.0,
+                        g: 0.0,
+                        b: 0.0,
+                        a: 1.0,
+                    },
+                    width: 2.5,
             }),
-            opacity: 0.9,
-            tolerance: 0.25,
-        }));
+                opacity: 0.9,
+                tolerance: 0.25,
+            }));
         let bytes = encode_project(&project).unwrap();
         assert_eq!(u16::from_le_bytes([bytes[8], bytes[9]]), 2);
         assert_eq!(decode_project(&bytes).unwrap(), project);
