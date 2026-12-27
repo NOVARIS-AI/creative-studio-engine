@@ -296,16 +296,26 @@ fn composite_project_assets(
             ProjectAsset::Svg { source, placement } => {
                 if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
                 #[cfg(feature = "resvg-backend")]
-                { composite_svg(target, source, *placement)?; }
+                {
+                    composite_svg(target, source, *placement)?;
+                }
                 #[cfg(not(feature = "resvg-backend"))]
-                { let _ = (source, placement); return Err(AssetRenderError::SvgRasterization); }
+                {
+                    let _ = (source, placement);
+                    return Err(AssetRenderError::SvgRasterization);
+                }
             }
             ProjectAsset::VectorPath(placement) => {
                 if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
                 #[cfg(feature = "lyon-backend")]
-                { composite_vector_path(target, placement)?; }
+                {
+                    composite_vector_path(target, placement)?;
+                }
                 #[cfg(not(feature = "lyon-backend"))]
-                { let _ = placement; return Err(AssetRenderError::VectorTessellation); }
+                {
+                    let _ = placement;
+                    return Err(AssetRenderError::VectorTessellation);
+                }
             }
         }
     }
@@ -361,21 +371,34 @@ pub fn render_archived_project_with_gpu_effects(
     let mut assets = Vec::with_capacity(project.assets.len());
     for asset in &project.assets {
         match asset {
-            ArchivedAsset::Svg { resource_id, placement } => {
-                let resource = project.resources.iter().find(|item| item.id == *resource_id)
+            ArchivedAsset::Svg {
+                resource_id,
+                placement,
+            } => {
+                let resource = project
+                    .resources
+                    .iter()
+                    .find(|item| item.id == *resource_id)
                     .ok_or(AssetRenderError::InvalidAsset)?;
                 if resource.kind != crate::resource_store::ResourceKind::VectorImage
-                    || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml") {
+                    || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
+                {
                     return Err(AssetRenderError::InvalidAsset);
                 }
-                assets.push(ProjectAsset::Svg { source: &resource.bytes, placement: *placement });
+                assets.push(ProjectAsset::Svg {
+                    source: &resource.bytes,
+                    placement: *placement,
+                });
             }
-            ArchivedAsset::VectorPath(placement) => assets.push(ProjectAsset::VectorPath(placement.clone())),
+            ArchivedAsset::VectorPath(placement) => {
+                assets.push(ProjectAsset::VectorPath(placement.clone()))
+            }
         }
     }
     let mut target = crate::render_pipeline::render_project_with_gpu_effects(
         project, options, blur_gpu, shadow_gpu, blend_gpu,
-    ).map_err(AssetRenderError::Project)?;
+    )
+    .map_err(AssetRenderError::Project)?;
     composite_project_assets(&mut target, &assets)?;
     Ok(target)
 }
