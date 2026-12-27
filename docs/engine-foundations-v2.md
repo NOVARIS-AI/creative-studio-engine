@@ -72,3 +72,8 @@ Document mutations remain in `StudioRuntime` so adapters cannot bypass transacti
 ## Per-object GPU shadow integration
 
 With `wgpu-backend` enabled, `render_pipeline::render_project_with_gpu_shadows` isolates objects in the same inherited layer order as the CPU renderer and applies the WebGPU drop-shadow compositor to each object that has a shadow style. If adapter creation, dispatch, or readback fails for an object, that object is rendered through the CPU reference path instead. Non-normal blend modes remain on the full CPU path because they depend on the accumulated backdrop; this avoids changing blend semantics. Other object effects continue to use the established CPU raster primitives. The public `RenderTarget::composite_over` helper supports deterministic straight-alpha layer composition and validates matching dimensions.
+
+
+## GPU blur and blend integration
+
+With `wgpu-backend`, `GpuBlurCompositor` performs a two-pass separable Gaussian blur over premultiplied linear-light RGBA. `render_project_with_gpu_blurs` applies it per object while preserving layer order; on dispatch, allocation, or readback failure it falls back to the complete CPU render. `GpuBlendCompositor` is integrated by `render_project_with_gpu_blends`, which composites each non-normal object blend against the current accumulated backdrop. The blend shader uses the same encoded-channel blend equations as the CPU reference and converts at the GPU boundary, so the two paths share the same expected output. GPU shadows remain a separate selectable path. Requests combining unsupported GPU effects use the CPU renderer rather than silently dropping effects.
