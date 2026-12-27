@@ -210,8 +210,8 @@ pub fn render_project_with_gpu_blends(
         isolated_options.bezier_paths.clear();
         isolated_options.object_blend_modes.remove(&object.id);
 
-        let source = render_document(&isolated, &isolated_options)
-            .map_err(ProjectRenderError::Render)?;
+        let source =
+            render_document(&isolated, &isolated_options).map_err(ProjectRenderError::Render)?;
         let mode = options
             .object_blend_modes
             .get(&object.id)
@@ -257,8 +257,7 @@ pub fn render_project_with_gpu_blends(
         path_options.object_shadows.clear();
         path_options.object_blurs.clear();
         path_options.object_blend_modes.clear();
-        let paths = render_document(&empty, &path_options)
-            .map_err(ProjectRenderError::Render)?;
+        let paths = render_document(&empty, &path_options).map_err(ProjectRenderError::Render)?;
         if !output.composite_over(&paths) {
             return Err(ProjectRenderError::InvalidOutput);
         }
