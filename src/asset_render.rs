@@ -113,38 +113,7 @@ pub fn render_project_with_assets(
     assets: &[ProjectAsset<'_>],
 ) -> Result<RenderTarget, AssetRenderError> {
     let mut target = render_project(project, options).map_err(AssetRenderError::Project)?;
-    for asset in assets {
-        match asset {
-            ProjectAsset::Svg { source, placement } => {
-                if !placement.validate() {
-                    return Err(AssetRenderError::InvalidAsset);
-                }
-                #[cfg(feature = "resvg-backend")]
-                {
-                    composite_svg(&mut target, source, *placement)?;
-                }
-                #[cfg(not(feature = "resvg-backend"))]
-                {
-                    let _ = (source, placement);
-                    return Err(AssetRenderError::SvgRasterization);
-                }
-            }
-            ProjectAsset::VectorPath(placement) => {
-                if !placement.validate() {
-                    return Err(AssetRenderError::InvalidAsset);
-                }
-                #[cfg(feature = "lyon-backend")]
-                {
-                    composite_vector_path(&mut target, placement)?;
-                }
-                #[cfg(not(feature = "lyon-backend"))]
-                {
-                    let _ = placement;
-                    return Err(AssetRenderError::VectorTessellation);
-                }
-            }
-        }
-    }
+    composite_project_assets(&mut target, assets)?;
     Ok(target)
 }
 
@@ -318,6 +287,31 @@ fn rasterize_triangle(
     }
 }
 
+fn composite_project_assets(
+    target: &mut RenderTarget,
+    assets: &[ProjectAsset<'_>],
+) -> Result<(), AssetRenderError> {
+    for asset in assets {
+        match asset {
+            ProjectAsset::Svg { source, placement } => {
+                if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
+                #[cfg(feature = "resvg-backend")]
+                { composite_svg(target, source, *placement)?; }
+                #[cfg(not(feature = "resvg-backend"))]
+                { let _ = (source, placement); return Err(AssetRenderError::SvgRasterization); }
+            }
+            ProjectAsset::VectorPath(placement) => {
+                if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
+                #[cfg(feature = "lyon-backend")]
+                { composite_vector_path(target, placement)?; }
+                #[cfg(not(feature = "lyon-backend"))]
+                { let _ = placement; return Err(AssetRenderError::VectorTessellation); }
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Render the archive's persisted SVG and vector assets in their stored order.
 pub fn render_archived_project(
     project: &ProjectArchive,
@@ -351,6 +345,39 @@ pub fn render_archived_project(
         }
     }
     render_project_with_assets(project, options, &assets)
+}
+
+/// Render a saved project with coordinated GPU effects, then place its archived
+/// SVG and editable vector assets above the document in their persisted order.
+/// The GPU renderer falls back to the full CPU document renderer on GPU errors.
+#[cfg(feature = "wgpu-backend")]
+pub fn render_archived_project_with_gpu_effects(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+    blur_gpu: &crate::gpu_blur::GpuBlurCompositor,
+    shadow_gpu: &crate::gpu_shadow::GpuShadowCompositor,
+    blend_gpu: &crate::gpu_blend::GpuBlendCompositor,
+) -> Result<RenderTarget, AssetRenderError> {
+    let mut assets = Vec::with_capacity(project.assets.len());
+    for asset in &project.assets {
+        match asset {
+            ArchivedAsset::Svg { resource_id, placement } => {
+                let resource = project.resources.iter().find(|item| item.id == *resource_id)
+                    .ok_or(AssetRenderError::InvalidAsset)?;
+                if resource.kind != crate::resource_store::ResourceKind::VectorImage
+                    || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml") {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
+                assets.push(ProjectAsset::Svg { source: &resource.bytes, placement: *placement });
+            }
+            ArchivedAsset::VectorPath(placement) => assets.push(ProjectAsset::VectorPath(placement.clone())),
+        }
+    }
+    let mut target = crate::render_pipeline::render_project_with_gpu_effects(
+        project, options, blur_gpu, shadow_gpu, blend_gpu,
+    ).map_err(AssetRenderError::Project)?;
+    composite_project_assets(&mut target, &assets)?;
+    Ok(target)
 }
 
 fn valid_color(color: Rgba) -> bool {
