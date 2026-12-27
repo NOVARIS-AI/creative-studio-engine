@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, HashSet};
 use crate::{
     animation::ScalarTrack,
     colour::Rgba,
+    asset_render::ArchivedAsset,
     document_format::{self, ArchiveError, ProjectArchive},
     document_history::{DocumentDiff, DocumentHistory, HistoryError, VersionId},
     document_tree::{LayerError, LayerId, LayerNode, LayerTree},
@@ -123,6 +124,7 @@ pub struct StudioRuntime {
     object_layers: BTreeMap<ObjectId, LayerId>,
     spatial: SpatialIndex,
     resources: ResourceStore,
+    assets: Vec<ArchivedAsset>,
     history: DocumentHistory,
     revision: u64,
     next_layer_id: u64,
@@ -142,6 +144,7 @@ impl StudioRuntime {
             object_layers: BTreeMap::new(),
             spatial,
             resources: ResourceStore::new(32 * 1024 * 1024).expect("nonzero resource budget"),
+            assets: Vec::new(),
             history,
             revision: 0,
             next_layer_id: 1,
@@ -164,6 +167,24 @@ impl StudioRuntime {
         &self.resources
     }
 
+    pub fn assets(&self) -> &[ArchivedAsset] {
+        &self.assets
+    }
+
+    pub fn add_asset(&mut self, asset: ArchivedAsset) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
+        self.assets.push(asset);
+        self.revision = next_revision;
+        Ok(())
+    }
+
+    pub fn replace_assets(&mut self, assets: Vec<ArchivedAsset>) -> Result<(), RuntimeError> {
+        let next_revision = self.next_revision()?;
+        self.assets = assets;
+        self.revision = next_revision;
+        Ok(())
+    }
+
     /// Serialize the complete editable project state in a versioned, bounded archive.
     pub fn save_project(&self) -> Result<Vec<u8>, ArchiveError> {
         let project = ProjectArchive {
@@ -176,6 +197,7 @@ impl StudioRuntime {
                 .resources()
                 .cloned()
                 .collect::<Vec<Resource>>(),
+            assets: self.assets.clone(),
         };
         document_format::encode_project(&project)
     }
@@ -189,6 +211,7 @@ impl StudioRuntime {
         runtime.resources =
             ResourceStore::from_resources(project.resource_budget_bytes, project.resources)
                 .map_err(RuntimeError::Resource)?;
+        runtime.assets = project.assets;
         runtime.next_layer_id = runtime
             .layers
             .nodes()
