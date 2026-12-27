@@ -603,6 +603,23 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "wgpu-backend")]
+    #[test]
+    fn unified_gpu_effect_pipeline_renders_project_with_cpu_safe_fallback() {
+        let (project, _) = project_with_one_shape();
+        let blur = match crate::gpu_blur::GpuBlurCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
+        let shadow = match crate::gpu_shadow::GpuShadowCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
+        let blend = match crate::gpu_blend::GpuBlendCompositor::new_blocking() { Ok(v) => v, Err(_) => return };
+        let options = RenderOptions {
+            background: colour(1.0, 1.0, 1.0, 1.0),
+            default_style: RenderStyle::solid(colour(1.0, 0.0, 0.0, 1.0)),
+            ..RenderOptions::default()
+        };
+        let frame = render_project_with_gpu_effects(&project, &options, &blur, &shadow, &blend).unwrap();
+        assert_eq!((frame.width, frame.height), (8, 8));
+        assert!(frame.get_pixel(3, 3).unwrap().a > 0);
+    }
+
     #[test]
     fn rejects_dangling_object_to_layer_assignment() {
         let (mut project, _) = project_with_one_shape();
