@@ -220,3 +220,8 @@ Project archives now use format v2 to preserve ordered SVG placements and editab
 ### Per-object GPU drop shadows
 
 The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gpu_shadows`. It preserves the project layer order, isolates each object, runs drop-shadow composition on WebGPU where a shadow is requested, and falls back to the CPU reference renderer when the GPU path fails. Non-normal blend modes deliberately use the full CPU renderer until backdrop-aware GPU blending is integrated. This keeps unsupported combinations correct instead of silently changing output.
+
+
+### GPU blur and backdrop-aware blending
+
+The optional `wgpu-backend` includes a separable Gaussian blur compositor and a backdrop-aware blend compositor. `render_pipeline::render_project_with_gpu_blurs` isolates each object, applies GPU blur in premultiplied linear-light space, and falls back to the CPU reference renderer if the GPU path fails. `render_pipeline::render_project_with_gpu_blends` composites non-normal blend modes against the accumulated backdrop and matches the CPU renderer's encoded-channel blend equations. Shadows remain available through `render_project_with_gpu_shadows`; unsupported combinations intentionally use the CPU reference path.
