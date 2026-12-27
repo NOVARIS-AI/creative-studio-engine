@@ -89,7 +89,9 @@ impl GpuBlendCompositor {
         pollster::block_on(Self::new())
     }
 
-    /// Blends equal-sized straight-alpha sRGB8 targets in linear-light premultiplied RGBA.
+    /// Blends equal-sized straight-alpha sRGB8 targets with the CPU renderer's
+    /// encoded-channel blend equations, using premultiplied linear values at the
+    /// GPU buffer boundary to keep alpha composition stable.
     pub fn blend_render_targets(
         &self,
         source: &crate::render::RenderTarget,
@@ -266,6 +268,45 @@ mod tests {
     fn blend_modes_have_stable_shader_ids() {
         assert_eq!(GpuBlendMode::Normal as u32, 0);
         assert_eq!(GpuBlendMode::Difference as u32, 6);
+    }
+
+    #[test]
+    fn gpu_multiply_matches_cpu_encoded_channel_reference() {
+        let gpu = match GpuBlendCompositor::new_blocking() {
+            Ok(value) => value,
+            Err(_) => return,
+        };
+        let source = RenderTarget::from_pixels(
+            1,
+            1,
+            vec![Pixel {
+                r: 128,
+                g: 128,
+                b: 128,
+                a: 255,
+            }],
+        )
+        .unwrap();
+        let destination = RenderTarget::from_pixels(
+            1,
+            1,
+            vec![Pixel {
+                r: 102,
+                g: 153,
+                b: 204,
+                a: 255,
+            }],
+        )
+        .unwrap();
+        let actual = gpu
+            .blend_render_targets(&source, &destination, GpuBlendMode::Multiply)
+            .unwrap()
+            .get_pixel(0, 0)
+            .unwrap();
+        assert!((i16::from(actual.r) - 51).abs() <= 1);
+        assert!((i16::from(actual.g) - 77).abs() <= 1);
+        assert!((i16::from(actual.b) - 102).abs() <= 1);
+        assert_eq!(actual.a, 255);
     }
 
     #[test]
