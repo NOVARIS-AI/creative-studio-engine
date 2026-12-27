@@ -362,9 +362,9 @@ fn valid_color(color: Rgba) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::render_pipeline::empty_project;
     #[cfg(feature = "lyon-backend")]
     use crate::colour::Rgba;
+    use crate::render_pipeline::empty_project;
 
     #[cfg(feature = "resvg-backend")]
     #[test]
