@@ -307,8 +307,8 @@ pub fn render_project_with_gpu_blurs(
         isolated_options.object_blurs.remove(&object.id);
         isolated_options.object_blend_modes.remove(&object.id);
 
-        let source = render_document(&isolated, &isolated_options)
-            .map_err(ProjectRenderError::Render)?;
+        let source =
+            render_document(&isolated, &isolated_options).map_err(ProjectRenderError::Render)?;
         let sigma = options.object_blurs.get(&object.id).copied().unwrap_or(0.0);
         let layer = if sigma > 0.05 {
             match gpu.blur_render_target(&source, sigma) {
@@ -336,8 +336,7 @@ pub fn render_project_with_gpu_blurs(
         path_options.object_shadows.clear();
         path_options.object_blurs.clear();
         path_options.object_blend_modes.clear();
-        let paths = render_document(&empty, &path_options)
-            .map_err(ProjectRenderError::Render)?;
+        let paths = render_document(&empty, &path_options).map_err(ProjectRenderError::Render)?;
         if !output.composite_over(&paths) {
             return Err(ProjectRenderError::InvalidOutput);
         }
