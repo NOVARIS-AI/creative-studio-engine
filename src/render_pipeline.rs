@@ -344,6 +344,97 @@ pub fn render_project_with_gpu_blurs(
     Ok(output)
 }
 
+/// Render a project through one coordinated WebGPU effects pipeline.
+///
+/// Each object is rasterized once into an isolated transparent layer. Effects are
+/// applied in a deterministic order (blur, shadow, then blend against the accumulated
+/// backdrop). SVG/vector assets remain the responsibility of `asset_render`, which
+/// can composite them onto this result. If any GPU operation fails, the complete CPU
+/// reference render is returned; partial GPU output is never exposed.
+#[cfg(feature = "wgpu-backend")]
+pub fn render_project_with_gpu_effects(
+    project: &ProjectArchive,
+    options: &RenderOptions,
+    blur_gpu: &crate::gpu_blur::GpuBlurCompositor,
+    shadow_gpu: &crate::gpu_shadow::GpuShadowCompositor,
+    blend_gpu: &crate::gpu_blend::GpuBlendCompositor,
+) -> Result<RenderTarget, ProjectRenderError> {
+    use crate::{colour::Rgba, render::Pixel, render_advanced::BlendMode};
+
+    let ordered = ordered_project_document(project)?;
+    let transparent = Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 };
+    let mut output = RenderTarget::new(ordered.width, ordered.height, options.background)
+        .ok_or(ProjectRenderError::InvalidOutput)?;
+
+    for object in &ordered.objects {
+        if !object.visible || object.opacity <= 0.0 { continue; }
+        let mut isolated = ordered.clone();
+        isolated.objects.clear();
+        isolated.objects.push(object.clone());
+        let mut isolated_options = options.clone();
+        isolated_options.background = transparent;
+        isolated_options.bezier_paths.clear();
+        isolated_options.object_blurs.clear();
+        isolated_options.object_shadows.clear();
+        isolated_options.object_blend_modes.clear();
+        let source = render_document(&isolated, &isolated_options)
+            .map_err(ProjectRenderError::Render)?;
+
+        let sigma = options.object_blurs.get(&object.id).copied().unwrap_or(0.0);
+        let mut layer = if sigma > 0.05 {
+            match blur_gpu.blur_render_target(&source, sigma) {
+                Ok(value) => value,
+                Err(_) => return render_project(project, options),
+            }
+        } else { source };
+
+        if let Some(shadow) = options.object_shadows.get(&object.id).copied() {
+            let empty = RenderTarget::from_pixels(
+                ordered.width,
+                ordered.height,
+                vec![Pixel::TRANSPARENT; (ordered.width as usize).checked_mul(ordered.height as usize)
+                    .ok_or(ProjectRenderError::InvalidOutput)?],
+            ).ok_or(ProjectRenderError::InvalidOutput)?;
+            layer = match shadow_gpu.render_drop_shadow(&layer, &empty, shadow) {
+                Ok(value) => value,
+                Err(_) => return render_project(project, options),
+            };
+        }
+
+        let mode = options.object_blend_modes.get(&object.id).copied().unwrap_or(BlendMode::Normal);
+        if mode == BlendMode::Normal {
+            if !output.composite_over(&layer) { return Err(ProjectRenderError::InvalidOutput); }
+        } else {
+            let gpu_mode = match mode {
+                BlendMode::Normal => crate::gpu_blend::GpuBlendMode::Normal,
+                BlendMode::Multiply => crate::gpu_blend::GpuBlendMode::Multiply,
+                BlendMode::Screen => crate::gpu_blend::GpuBlendMode::Screen,
+                BlendMode::Overlay => crate::gpu_blend::GpuBlendMode::Overlay,
+                BlendMode::Darken => crate::gpu_blend::GpuBlendMode::Darken,
+                BlendMode::Lighten => crate::gpu_blend::GpuBlendMode::Lighten,
+                BlendMode::Difference => crate::gpu_blend::GpuBlendMode::Difference,
+            };
+            output = match blend_gpu.blend_render_targets(&layer, &output, gpu_mode) {
+                Ok(value) => value,
+                Err(_) => return render_project(project, options),
+            };
+        }
+    }
+
+    if !options.bezier_paths.is_empty() {
+        let empty = Document::new(ordered.width, ordered.height)
+            .ok_or(ProjectRenderError::InvalidOutput)?;
+        let mut path_options = options.clone();
+        path_options.background = transparent;
+        path_options.object_shadows.clear();
+        path_options.object_blurs.clear();
+        path_options.object_blend_modes.clear();
+        let paths = render_document(&empty, &path_options).map_err(ProjectRenderError::Render)?;
+        if !output.composite_over(&paths) { return Err(ProjectRenderError::InvalidOutput); }
+    }
+    Ok(output)
+}
+
 /// Render a project and return tightly packed straight-alpha RGBA bytes.
 pub fn render_project_rgba(
     project: &ProjectArchive,
