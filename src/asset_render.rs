@@ -294,7 +294,9 @@ fn composite_project_assets(
     for asset in assets {
         match asset {
             ProjectAsset::Svg { source, placement } => {
-                if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
+                if !placement.validate() {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
                 #[cfg(feature = "resvg-backend")]
                 {
                     composite_svg(target, source, *placement)?;
