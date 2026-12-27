@@ -5,12 +5,12 @@
 use std::collections::BTreeMap;
 
 use crate::{
+    asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement},
+    colour::Rgba,
     document_tree::{LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, Geometry, GraphicObject, ObjectId},
     math::{Mat3, Vec2},
     resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
-    asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement},
-    colour::Rgba,
     vector_path::{PathCommand, VectorPath},
 };
 
@@ -249,9 +249,17 @@ fn validate_project(project: &ProjectArchive) -> Result<(), ArchiveError> {
     ResourceStore::from_resources(project.resource_budget_bytes, project.resources.clone())?;
     for asset in &project.assets {
         match asset {
-            ArchivedAsset::Svg { resource_id, placement } => {
-                let resource = project.resources.iter().find(|item| item.id == *resource_id)
-                    .ok_or(ArchiveError::InvalidResource(ResourceError::MissingResource))?;
+            ArchivedAsset::Svg {
+                resource_id,
+                placement,
+            } => {
+                let resource = project
+                    .resources
+                    .iter()
+                    .find(|item| item.id == *resource_id)
+                    .ok_or(ArchiveError::InvalidResource(
+                        ResourceError::MissingResource,
+                    ))?;
                 if resource.kind != ResourceKind::VectorImage
                     || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
                     || !placement.validate()
@@ -271,8 +279,13 @@ fn validate_project(project: &ProjectArchive) -> Result<(), ArchiveError> {
 
 fn encode_asset(w: &mut Writer, asset: &ArchivedAsset) -> Result<(), ArchiveError> {
     match asset {
-        ArchivedAsset::Svg { resource_id, placement } => {
-            if !placement.validate() { return Err(ArchiveError::InvalidData); }
+        ArchivedAsset::Svg {
+            resource_id,
+            placement,
+        } => {
+            if !placement.validate() {
+                return Err(ArchiveError::InvalidData);
+            }
             w.u8(0);
             w.u64(resource_id.0);
             w.vec2(placement.origin);
@@ -280,23 +293,46 @@ fn encode_asset(w: &mut Writer, asset: &ArchivedAsset) -> Result<(), ArchiveErro
             w.f64(placement.opacity);
         }
         ArchivedAsset::VectorPath(placement) => {
-            if !placement.validate() { return Err(ArchiveError::InvalidData); }
+            if !placement.validate() {
+                return Err(ArchiveError::InvalidData);
+            }
             w.u8(1);
             w.count(placement.path.commands.len(), MAX_PATH_COMMANDS)?;
             for command in &placement.path.commands {
                 match *command {
-                    PathCommand::MoveTo(point) => { w.u8(0); w.vec2(point); }
-                    PathCommand::LineTo(point) => { w.u8(1); w.vec2(point); }
-                    PathCommand::CubicTo { control1, control2, to } => {
-                        w.u8(2); w.vec2(control1); w.vec2(control2); w.vec2(to);
+                    PathCommand::MoveTo(point) => {
+                        w.u8(0);
+                        w.vec2(point);
+                    }
+                    PathCommand::LineTo(point) => {
+                        w.u8(1);
+                        w.vec2(point);
+                    }
+                    PathCommand::CubicTo {
+                        control1,
+                        control2,
+                        to,
+                    } => {
+                        w.u8(2);
+                        w.vec2(control1);
+                        w.vec2(control2);
+                        w.vec2(to);
                     }
                     PathCommand::Close => w.u8(3),
                 }
             }
-            for row in placement.transform.m { for value in row { w.f64(value); } }
+            for row in placement.transform.m {
+                for value in row {
+                    w.f64(value);
+                }
+            }
             encode_optional_color(w, placement.fill);
             match placement.stroke {
-                Some(stroke) => { w.bool(true); encode_color(w, stroke.color); w.f64(stroke.width); }
+                Some(stroke) => {
+                    w.bool(true);
+                    encode_color(w, stroke.color);
+                    w.f64(stroke.width);
+                }
                 None => w.bool(false),
             }
             w.f64(placement.opacity);
@@ -310,7 +346,11 @@ fn decode_asset(r: &mut Reader<'_>) -> Result<ArchivedAsset, ArchiveError> {
     match r.u8()? {
         0 => Ok(ArchivedAsset::Svg {
             resource_id: ResourceId(r.u64()?),
-            placement: SvgPlacement { origin: r.vec2()?, size: r.vec2()?, opacity: r.f64()? },
+            placement: SvgPlacement {
+                origin: r.vec2()?,
+                size: r.vec2()?,
+                opacity: r.f64()?,
+            },
         }),
         1 => {
             let count = r.count(MAX_PATH_COMMANDS)?;
@@ -319,15 +359,30 @@ fn decode_asset(r: &mut Reader<'_>) -> Result<ArchivedAsset, ArchiveError> {
                 commands.push(match r.u8()? {
                     0 => PathCommand::MoveTo(r.vec2()?),
                     1 => PathCommand::LineTo(r.vec2()?),
-                    2 => PathCommand::CubicTo { control1: r.vec2()?, control2: r.vec2()?, to: r.vec2()? },
+                    2 => PathCommand::CubicTo {
+                        control1: r.vec2()?,
+                        control2: r.vec2()?,
+                        to: r.vec2()?,
+                    },
                     3 => PathCommand::Close,
                     _ => return Err(ArchiveError::InvalidData),
                 });
             }
             let mut matrix = [[0.0; 3]; 3];
-            for row in &mut matrix { for value in row { *value = r.f64()?; } }
+            for row in &mut matrix {
+                for value in row {
+                    *value = r.f64()?;
+                }
+            }
             let fill = decode_optional_color(r)?;
-            let stroke = if r.bool()? { Some(PathStroke { color: decode_color(r)?, width: r.f64()? }) } else { None };
+            let stroke = if r.bool()? {
+                Some(PathStroke {
+                    color: decode_color(r)?,
+                    width: r.f64()?,
+                })
+            } else {
+                None
+            };
             Ok(ArchivedAsset::VectorPath(VectorPathPlacement {
                 path: VectorPath { commands },
                 transform: Mat3::new(matrix),
@@ -342,17 +397,31 @@ fn decode_asset(r: &mut Reader<'_>) -> Result<ArchivedAsset, ArchiveError> {
 }
 
 fn encode_color(w: &mut Writer, color: Rgba) {
-    w.f64(color.r); w.f64(color.g); w.f64(color.b); w.f64(color.a);
+    w.f64(color.r);
+    w.f64(color.g);
+    w.f64(color.b);
+    w.f64(color.a);
 }
 fn encode_optional_color(w: &mut Writer, color: Option<Rgba>) {
     w.bool(color.is_some());
-    if let Some(value) = color { encode_color(w, value); }
+    if let Some(value) = color {
+        encode_color(w, value);
+    }
 }
 fn decode_color(r: &mut Reader<'_>) -> Result<Rgba, ArchiveError> {
-    Ok(Rgba { r: r.f64()?, g: r.f64()?, b: r.f64()?, a: r.f64()? })
+    Ok(Rgba {
+        r: r.f64()?,
+        g: r.f64()?,
+        b: r.f64()?,
+        a: r.f64()?,
+    })
 }
 fn decode_optional_color(r: &mut Reader<'_>) -> Result<Option<Rgba>, ArchiveError> {
-    if r.bool()? { Ok(Some(decode_color(r)?)) } else { Ok(None) }
+    if r.bool()? {
+        Ok(Some(decode_color(r)?))
+    } else {
+        Ok(None)
+    }
 }
 
 fn encode_object(w: &mut Writer, object: &GraphicObject) -> Result<(), ArchiveError> {
@@ -460,7 +529,9 @@ impl Writer {
     fn u64(&mut self, value: u64) {
         self.bytes(&value.to_le_bytes());
     }
-    fn f32(&mut self, value: f32) { self.u32(value.to_bits()); }
+    fn f32(&mut self, value: f32) {
+        self.u32(value.to_bits());
+    }
     fn f64(&mut self, value: f64) {
         self.u64(value.to_bits());
     }
@@ -551,7 +622,9 @@ impl<'a> Reader<'a> {
                 .map_err(|_| ArchiveError::Truncated)?,
         ))
     }
-    fn f32(&mut self) -> Result<f32, ArchiveError> { Ok(f32::from_bits(self.u32()?)) }
+    fn f32(&mut self) -> Result<f32, ArchiveError> {
+        Ok(f32::from_bits(self.u32()?))
+    }
     fn f64(&mut self) -> Result<f64, ArchiveError> {
         Ok(f64::from_bits(self.u64()?))
     }
@@ -592,6 +665,7 @@ mod tests {
     use crate::asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement};
     use crate::colour::Rgba;
     use crate::vector_path::{PathCommand, VectorPath};
+    use crate::{geometry::Rect, math::Vec2};
 
     fn fixture() -> ProjectArchive {
         let mut document = Document::new(320, 200).unwrap();
@@ -716,7 +790,9 @@ mod tests {
         });
         assert_eq!(
             encode_project(&project),
-            Err(ArchiveError::InvalidResource(ResourceError::MissingResource))
+            Err(ArchiveError::InvalidResource(
+                ResourceError::MissingResource
+            ))
         );
     }
 
