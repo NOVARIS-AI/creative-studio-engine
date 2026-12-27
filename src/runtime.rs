@@ -851,13 +851,30 @@ mod tests {
         rt.assign_object_to_layer(id, layer).unwrap();
         rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4])
             .unwrap();
+        let svg_id = rt
+            .insert_resource(
+                ResourceKind::VectorImage,
+                "image/svg+xml",
+                br##"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>"##.to_vec(),
+            )
+            .unwrap();
+        rt.add_asset(ArchivedAsset::Svg {
+            resource_id: svg_id,
+            placement: crate::asset_render::SvgPlacement {
+                origin: Vec2::new(4.0, 4.0),
+                size: Vec2::new(2.0, 2.0),
+                opacity: 0.75,
+            },
+        })
+        .unwrap();
 
         let bytes = rt.save_project().unwrap();
         let restored = StudioRuntime::load_project(&bytes).unwrap();
         assert_eq!(restored.document(), rt.document());
         assert_eq!(restored.layers(), rt.layers());
         assert_eq!(restored.hit_test(Vec2::new(5.0, 8.0)), Some(id));
-        assert_eq!(restored.resources().total_bytes(), 4);
+        assert_eq!(restored.resources().total_bytes(), 4 + 75);
+        assert_eq!(restored.assets(), rt.assets());
         assert_eq!(restored.revision(), 0);
     }
 
