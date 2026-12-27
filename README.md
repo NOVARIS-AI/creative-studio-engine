@@ -217,11 +217,10 @@ The optional `resvg-backend` and `lyon-backend` adapters can now be composed dir
 Project archives now use format v2 to preserve ordered SVG placements and editable vector paths. SVG assets reference embedded `image/svg+xml` vector-image resources in the archive's bounded resource store; paths preserve their commands, affine transform, fill/stroke, opacity and tessellation tolerance. Use `asset_render::render_archived_project` to render the saved placements directly. Version 1 archives remain readable and load with an empty placed-assets list.
 
  
-### Per-object GPU drop shadows
+### Unified GPU project rendering
 
-The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gpu_shadows`. It preserves the project layer order, isolates each object, runs drop-shadow composition on WebGPU where a shadow is requested, and falls back to the CPU reference renderer when the GPU path fails. Non-normal blend modes deliberately use the full CPU renderer until backdrop-aware GPU blending is integrated. This keeps unsupported combinations correct instead of silently changing output.
+The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gpu_effects`, a single project-level composition path for Gaussian blur, drop shadows and backdrop-aware blend modes. Each visible object is rendered into an isolated transparent layer in authoritative layer order; blur is applied first, shadow generation/composition second, and the selected blend mode is evaluated against the accumulated backdrop last. GPU errors trigger a complete deterministic CPU reference render rather than exposing a partially rendered frame.
 
+For saved projects with embedded SVG and editable vector placements, use `asset_render::render_archived_project_with_gpu_effects`. It runs the same unified document pipeline and then composites persisted SVG/vector assets in archive order. SVG and Lyon adapters remain independently optional, and missing adapters report explicit asset-render errors. Existing focused GPU entry points remain available for hosts that only need blur, shadows or blending individually.
 
-### GPU blur and backdrop-aware blending
-
-The optional `wgpu-backend` includes a separable Gaussian blur compositor and a backdrop-aware blend compositor. `render_pipeline::render_project_with_gpu_blurs` isolates each object, applies GPU blur in premultiplied linear-light space, and falls back to the CPU reference renderer if the GPU path fails. `render_pipeline::render_project_with_gpu_blends` composites non-normal blend modes against the accumulated backdrop and matches the CPU renderer's encoded-channel blend equations. Shadows remain available through `render_project_with_gpu_shadows`; unsupported combinations intentionally use the CPU reference path.
+The unified pipeline is a headless render-target API; native Web/Android/Desktop surface presentation, persistent GPU-resident scene caching and batching remain future host-integration work.
