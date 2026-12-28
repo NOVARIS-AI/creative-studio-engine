@@ -91,7 +91,7 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
                 let Some(first) = points.first() else {
                     return Err(BuiltinRasterError::InvalidAsset);
                 };
-                let first = Self::transformed(node, *first);
+                let first = Self::transformed(node, *first)?;
                 builder.move_to(first.x, first.y);
                 for point in points.iter().skip(1) {
                     let p = Self::transformed(node, *point)?;
