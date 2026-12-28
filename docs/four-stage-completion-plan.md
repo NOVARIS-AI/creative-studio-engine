@@ -38,7 +38,8 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Expose stable scene insertion/removal/reordering, selection, transforms and mixed-scene rendering through the `StudioRuntime` app-facing boundary.
 - [x] Add a revision-checked scene action gateway shared by interactive canvas clients and AI/automation adapters.
 - [ ] Connect the actual app canvas/editor adapters to this runtime API; this repository currently provides the shared engine boundary, not the platform UI.
-- [ ] Verify save/load, editing, selection, rendering, export and failure recovery end-to-end in the consuming app.
+- [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
+- [ ] Verify the same flows, including failure recovery, end-to-end in the consuming app.
 - [ ] Complete compatibility, performance, accessibility and release checks.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
