@@ -240,3 +240,12 @@ Enable the CPU image/font adapter with:
     cargo test --all-targets --features cpu-scene-render
 
 The host registers font bytes explicitly through `CpuSceneHostServices::register_font`; the engine does not download fonts or resolve external files. Font shaping for complex scripts remains a host responsibility. GPU scene effects are exposed by `scene_effects` and use CPU reference fallbacks when WebGPU is absent or rejects a workload.
+
+
+## Optional antialiased CPU scene backend
+
+The optional `tiny-skia-scene-render` feature provides an antialiased CPU rasterizer for first-class scene rectangles, ellipses and polygons. It applies the scene transform before rasterization, enforces a 16-megapixel surface limit, and converts tiny-skia's premultiplied output to the engine's straight-alpha `RenderTarget`. Image, text, SVG and editable vector nodes continue through the existing built-in/host adapters.
+
+    cargo test --all-targets --features tiny-skia-scene-render
+
+The backend remains opt-in; the built-in CPU renderer is still the reference fallback. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [open-source integration plan](docs/open-source-integration-plan.md). Cosmic-text has been reviewed as a future multilingual shaping option but is not yet wired into the runtime.
