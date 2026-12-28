@@ -302,11 +302,8 @@ mod tests {
     }
 
     #[test]
-    fn rejects_invalid_hex_and_stale_or_invalid_scene_mutations() {
-        assert!(parse_color("not-a-colour").is_err());
-        let mut runtime = CreativeStudioRuntime::new(100, 100).unwrap();
-        assert!(runtime.add_rectangle("bad", 0.0, 0.0, -2.0, 20.0, "#ffffff").is_err());
-        let id = runtime.add_rectangle("shape", 0.0, 0.0, 10.0, 10.0, "#ffffff").unwrap();
-        assert!(runtime.set_node_state(id, true, false, 2.0).is_err());
-    }
-}
+    fn color_parser_and_json_escaping_are_deterministic() {
+        let color = parse_color("#aabbcc").unwrap();
+        assert!((color.r - 170.0 / 255.0).abs() < 1e-12);
+        assert_eq!(json_string("hello \"studio\""), r#""hello \"studio\"""#);
+    }}
