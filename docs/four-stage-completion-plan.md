@@ -26,11 +26,12 @@ This is the bounded implementation sequence for completing the unified creative 
 
 - [x] Add one ordered scene compositor boundary for all five node kinds; platform rasterizers supply decoded/shaped node surfaces.
 - [x] Enforce canonical painter order, visibility and opacity centrally; rasterizer contract requires shared transforms to be applied before compositing.
-- [ ] Complete concrete resource decoding, shape/vector rasterization and host text rasterization adapters.
-- [ ] Connect CPU reference and optional GPU effect adapters with complete CPU fallback.
+- [x] Add CPU rectangle/ellipse/polygon rasterization with affine transforms; connect optional resvg SVG and Lyon vector-path backends.
+- [x] Add host-service adapter contracts for raster-image decoding and text glyph rasterization, with dimension validation; concrete platform service implementations remain app integration work.
+- [ ] Connect scene-node effects to optional GPU adapters with complete CPU fallback; the existing GPU project renderer still targets legacy document objects.
 - [x] Add pixel-level compositor tests for hidden nodes, opacity and output-size validation.
 
-**Status:** Core ordered compositor and contract tests are implemented; concrete per-kind rasterizer adapters and GPU fallback integration remain. Stage 3 is not complete yet.
+**Status:** Ordered CPU compositor, built-in shape rasterizer, optional SVG/vector adapters, and host image/text service boundary are implemented. Concrete host services and scene-level GPU effects/fallback remain; Stage 3 is not complete yet.
 
 ## Stage 4 — App integration and release acceptance
 
