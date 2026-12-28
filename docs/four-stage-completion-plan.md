@@ -35,9 +35,10 @@ This is the bounded implementation sequence for completing the unified creative 
 
 ## Stage 4 — App integration and release acceptance
 
-- Expose stable scene operations and rendering through the app-facing runtime boundary.
-- Connect the app canvas/editor adapters to the same scene state used by automation and AI commands.
-- Verify save/load, editing, selection, rendering, export and failure recovery end-to-end.
-- Complete compatibility, performance, accessibility and release checks.
+- [x] Expose stable scene insertion/removal/reordering, selection, transforms and mixed-scene rendering through the `StudioRuntime` app-facing boundary.
+- [x] Add a revision-checked scene action gateway shared by interactive canvas clients and AI/automation adapters.
+- [ ] Connect the actual app canvas/editor adapters to this runtime API; this repository currently provides the shared engine boundary, not the platform UI.
+- [ ] Verify save/load, editing, selection, rendering, export and failure recovery end-to-end in the consuming app.
+- [ ] Complete compatibility, performance, accessibility and release checks.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
