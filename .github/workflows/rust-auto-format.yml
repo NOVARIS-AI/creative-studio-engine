@@ -1,0 +1,29 @@
+name: Rust auto-format
+
+on:
+  push:
+    branches: [feature/foundation-engines-v2]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/foundation-engines-v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Apply rustfmt and persist formatting
+        run: |
+          cargo fmt --all
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -u
+            git commit -m "style: apply rustfmt [skip ci]"
+            git push origin HEAD:feature/foundation-engines-v2
+          fi
