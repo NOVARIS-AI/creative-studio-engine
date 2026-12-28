@@ -229,3 +229,14 @@ The unified pipeline is a headless render-target API; native Web/Android/Desktop
 ## Unified scene foundation
 
 The new `scene` module defines a shared stable-ID model for image, text, shape, SVG and editable vector-path nodes. Every node carries the same affine transform, visibility, lock and opacity state; scene order is bottom-to-top painter order. This is the Stage 1 data-model foundation, not yet a claim that all node kinds are persisted or rendered by the unified pipeline. See [the four-stage completion plan](docs/four-stage-completion-plan.md).
+
+
+## Unified mixed-scene runtime
+
+StudioRuntime owns a first-class mixed scene in addition to the legacy document/layer model. Canvas adapters and AI/automation callers should use the same revision-checked `execute_scene_action(expected_revision, action)` boundary for scene insertion, selection, transforms, visibility/lock/opacity changes, reordering and removal. `render_mixed_scene` sends that authoritative scene through the ordered compositor; with `cpu-scene-render`, `render_mixed_scene_cpu` and `export_mixed_scene_png` provide the in-tree CPU image/font path and PNG output.
+
+Enable the CPU image/font adapter with:
+
+    cargo test --all-targets --features cpu-scene-render
+
+The host registers font bytes explicitly through `CpuSceneHostServices::register_font`; the engine does not download fonts or resolve external files. Font shaping for complex scripts remains a host responsibility. GPU scene effects are exposed by `scene_effects` and use CPU reference fallbacks when WebGPU is absent or rejects a workload.
