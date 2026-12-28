@@ -22,7 +22,7 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check web/app.js\n          node --check web/engine-bridge.js
+          node --input-type=module --check < web/app.js\n          node --input-type=module --check < web/engine-bridge.js
           node --check web/service-worker.js
       - name: Build browser WebAssembly runtime
         uses: taiki-e/install-action@wasm-pack
