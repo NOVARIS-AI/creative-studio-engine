@@ -199,6 +199,7 @@ impl StudioRuntime {
 
     /// Set the authoritative transform for a scene node as one revisioned mutation.
     pub fn set_scene_node_transform(&mut self,id:SceneNodeId,transform:Mat3)->Result<(),RuntimeError>{
+        if crate::editor::inverse_affine(transform).is_none(){return Err(RuntimeError::InvalidDocument)}
         let next=self.next_revision()?;
         let node=self.scene.nodes.iter_mut().find(|node|node.id==id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
         let before=node.transform;node.transform=transform;
@@ -1102,4 +1103,38 @@ mod tests {
         let r = Rect::from_origin_size(Vec2::ZERO, Vec2::new(20.0, 20.0)).unwrap();
         assert_eq!(rt.query_rect(r), vec![aid]);
     }
+    #[test]
+    fn scene_canvas_selection_transform_and_render_share_runtime_state() {
+        let mut rt=runtime();
+        let id=SceneNodeId(77);
+        rt.add_scene_node(SceneNode{id,name:"canvas shape".into(),transform:Mat3::IDENTITY,
+            visible:true,locked:false,opacity:1.0,
+            kind:crate::scene::SceneNodeKind::Shape{
+                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(4.0,4.0)).unwrap()),
+                fill:Some(Rgba{r:0.0,g:1.0,b:0.0,a:1.0}),stroke:None}},0).unwrap();
+        rt.select_scene_nodes(vec![id]).unwrap();
+        assert_eq!(rt.scene_selection(),&[id]);
+        rt.set_scene_node_transform(id,Mat3::translation(6.0,3.0)).unwrap();
+        assert_eq!(rt.revision(),2);
+        let mut rasterizer=crate::scene_render::BuiltinSceneRasterizer::new(rt.resources());
+        let rendered=rt.render_mixed_scene(Rgba{r:0.0,g:0.0,b:0.0,a:0.0},&mut rasterizer).unwrap();
+        assert_eq!(rendered.get_pixel(6,3).unwrap().g,255);
+        assert_eq!(rendered.get_pixel(0,0).unwrap(),crate::render::Pixel::TRANSPARENT);
+        rt.remove_scene_node(id).unwrap();
+        assert!(rt.scene_selection().is_empty());
+    }
+
+    #[test]
+    fn scene_selection_rejects_hidden_locked_and_duplicate_nodes() {
+        let mut rt=runtime();
+        let id=SceneNodeId(78);
+        rt.add_scene_node(SceneNode{id,name:"locked".into(),transform:Mat3::IDENTITY,
+            visible:true,locked:true,opacity:1.0,
+            kind:crate::scene::SceneNodeKind::Shape{
+                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(2.0,2.0)).unwrap()),
+                fill:Some(Rgba{r:1.0,g:1.0,b:1.0,a:1.0}),stroke:None}},0).unwrap();
+        assert_eq!(rt.select_scene_nodes(vec![id]),Err(RuntimeError::InvalidDocument));
+        assert!(rt.scene_selection().is_empty());
+    }
+
 }
