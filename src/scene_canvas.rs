@@ -51,6 +51,7 @@ struct Drag {
     id: SceneNodeId,
     pointer_start: Vec2,
     original_transform: Mat3,
+    preview_transform: Mat3,
     expected_revision: u64,
 }
 
@@ -66,7 +67,7 @@ impl Default for SceneCanvasAdapter {
     fn default() -> Self { Self { view: SceneCanvasView::default(), drag: None } }
 }
 impl SceneCanvasAdapter {
-    pub fn is_dragging(&self) -> bool { self.drag.is_some() }
+    pub fn is_dragging(&self) -> bool { self.drag.is_some() }\n\n    /// Transient transform preview for the frontend to paint before commit.\n    pub fn preview_transform(&self) -> Option<(SceneNodeId, Mat3)> {\n        self.drag.map(|drag| (drag.id, drag.preview_transform))\n    }
 
     /// Select the topmost visible, unlocked shape or SVG under the pointer.
     pub fn pointer_down(
@@ -95,8 +96,7 @@ impl SceneCanvasAdapter {
             self.drag = Some(Drag {
                 id,
                 pointer_start: world,
-                original_transform: node.transform,
-                expected_revision: runtime.revision(),
+                original_transform: node.transform,\n                preview_transform: node.transform,\n                expected_revision: runtime.revision(),
             });
         }
         Ok(hit)
@@ -116,18 +116,26 @@ impl SceneCanvasAdapter {
         }
         let world = self.view.screen_to_world(screen).ok_or(SceneCanvasError::InvalidView)?;
         let delta = world - drag.pointer_start;
-        let transform = Mat3::translation(delta.x, delta.y) * drag.original_transform;
-        runtime.set_scene_node_transform(drag.id, transform)?;
-        drag.expected_revision = runtime.revision();
+        drag.preview_transform = Mat3::translation(delta.x, delta.y) * drag.original_transform;
         self.drag = Some(drag);
         Ok(())
     }
 
-    pub fn pointer_up(&mut self) -> bool { self.drag.take().is_some() }
+    /// Commit the preview as one authoritative runtime mutation on release.
+    /// Until this call, pointer movement never changes the document revision.
+    pub fn pointer_up(&mut self, runtime: &mut StudioRuntime) -> Result<bool, SceneCanvasError> {
+        let Some(drag) = self.drag.take() else { return Ok(false); };
+        if runtime.revision() != drag.expected_revision {
+            return Err(SceneCanvasError::StaleRuntime);
+        }
+        if drag.preview_transform != drag.original_transform {
+            runtime.set_scene_node_transform(drag.id, drag.preview_transform)?;
+        }
+        Ok(true)
+    }
 
-    /// Cancel only the adapter gesture. Already accepted moves remain in the
-    /// runtime; callers wanting transactional rollback should use their history layer.
-    pub fn cancel_gesture(&mut self) -> bool { self.pointer_up() }
+    /// Discard the transient preview without mutating the runtime.
+    pub fn cancel_gesture(&mut self) -> bool { self.drag.take().is_some() }
 }
 
 #[cfg(test)]
@@ -162,9 +170,12 @@ mod tests {
         let id = add_shape(&mut runtime);
         let mut canvas = SceneCanvasAdapter::default();
         assert_eq!(canvas.pointer_down(&mut runtime, Vec2::new(15.0, 15.0)).unwrap(), Some(id));
+        let revision_before_preview = runtime.revision();
         canvas.pointer_move(&mut runtime, Vec2::new(25.0, 20.0)).unwrap();
+        assert_eq!(runtime.revision(), revision_before_preview);
+        assert_eq!(canvas.preview_transform(), Some((id, Mat3::translation(10.0, 5.0))));
+        assert!(canvas.pointer_up(&mut runtime).unwrap());
         assert_eq!(runtime.scene().get(id).unwrap().transform, Mat3::translation(10.0, 5.0));
-        assert!(canvas.pointer_up());
     }
 
     #[test]
@@ -179,6 +190,21 @@ mod tests {
         assert_eq!(canvas.pointer_down(&mut runtime, Vec2::new(35.0, 35.0)).unwrap(), None);
         assert!(runtime.scene_selection().is_empty());
         assert!(runtime.scene().get(id).is_some());
+    }
+
+    #[test]
+    fn cancel_discards_preview_without_changing_runtime_or_revision() {
+        let mut runtime = runtime();
+        let id = add_shape(&mut runtime);
+        let mut canvas = SceneCanvasAdapter::default();
+        canvas.pointer_down(&mut runtime, Vec2::new(15.0, 15.0)).unwrap();
+        let revision = runtime.revision();
+        canvas.pointer_move(&mut runtime, Vec2::new(35.0, 25.0)).unwrap();
+        assert!(canvas.preview_transform().is_some());
+        assert!(canvas.cancel_gesture());
+        assert_eq!(runtime.revision(), revision);
+        assert_eq!(runtime.scene().get(id).unwrap().transform, Mat3::IDENTITY);
+        assert!(canvas.preview_transform().is_none());
     }
 
     #[test]
