@@ -71,3 +71,8 @@ This is an input/state layer, not a rendered graphical canvas widget. Web, Andro
 ## Bounded four-stage scene-system completion
 
 The unified scene and asset system follows the [four-stage completion plan](four-stage-completion-plan.md). Stage 1 introduces the shared typed scene model; stages 2–4 integrate persistence/runtime, rendering, and app-facing release acceptance. Stage 4 is the explicit finish line for this workstream.
+
+
+## First-class scene runtime integration
+
+`StudioRuntime` now owns a mixed-asset `Scene` alongside the legacy document/layer model. Scene insert/remove/reorder and full-scene replacement validate before commit and advance the shared runtime revision. Raster and SVG nodes must reference compatible stored resources; referenced resources cannot be removed. The existing project archive currently persists legacy document/layer/resource/asset state, so full first-class scene serialization and migration remain an explicit Stage 2 task.
