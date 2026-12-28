@@ -29,6 +29,8 @@ export class CreativeStudioEngineBridge {
   setState(id, visible, locked, opacity) { return this.runtime.setNodeState(id, visible, locked, opacity); }
   setFill(id, color) { return this.runtime.setNodeFill(id, color); }
   setText(id, content) { return this.runtime.setText(id, content); }
+  setTextFontSize(id, size) { return this.runtime.setTextFontSize(id, size); }
+  setName(id, name) { return this.runtime.setNodeName(id, name); }
   setGeometry(id, width, height) { return this.runtime.setNodeGeometry(id, width, height); }
   select(id) { return this.runtime.select(id); }
   clearSelection() { return this.runtime.clearSelection(); }
