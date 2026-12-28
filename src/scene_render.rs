@@ -238,3 +238,56 @@ mod builtin_tests {
         assert_eq!(layer.get_pixel(0,3).unwrap(),Pixel::TRANSPARENT);
     }
 }
+
+
+/// Platform services for formats that require a host decoder or font engine.
+/// The host must apply the supplied node transform and return a full-scene layer.
+pub trait SceneHostServices {
+    type Error;
+    fn rasterize_image(&mut self, resource:&crate::resource_store::Resource, node:&SceneNode,
+        width:u32,height:u32)->Result<RenderTarget,Self::Error>;
+    fn rasterize_text(&mut self, node:&SceneNode,width:u32,height:u32)
+        ->Result<RenderTarget,Self::Error>;
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HostedRasterError<E> {
+    Builtin(BuiltinRasterError),
+    Host(E),
+    MissingResource,
+    InvalidSurface,
+}
+/// Completes image and text rendering through explicit host services while
+/// retaining the built-in CPU shape/SVG/vector implementations.
+pub struct HostedSceneRasterizer<'a,H> {
+    builtin:BuiltinSceneRasterizer<'a>,
+    host:H,
+}
+impl<'a,H> HostedSceneRasterizer<'a,H> {
+    pub fn new(resources:&'a ResourceStore,host:H)->Self {
+        Self{builtin:BuiltinSceneRasterizer::new(resources),host}
+    }
+    pub fn host(&self)->&H { &self.host }
+    pub fn host_mut(&mut self)->&mut H { &mut self.host }
+}
+impl<H:SceneHostServices> SceneNodeRasterizer for HostedSceneRasterizer<'_,H> {
+    type Error=HostedRasterError<H::Error>;
+    fn rasterize_node(&mut self,node:&SceneNode,width:u32,height:u32)
+        ->Result<Option<RenderTarget>,Self::Error>{
+        let surface=match &node.kind {
+            SceneNodeKind::Image{resource_id}=>{
+                let resource=self.builtin.resources.get(*resource_id)
+                    .ok_or(HostedRasterError::MissingResource)?;
+                self.host.rasterize_image(resource,node,width,height)
+                    .map_err(HostedRasterError::Host)?
+            }
+            SceneNodeKind::Text{..}=>self.host.rasterize_text(node,width,height)
+                .map_err(HostedRasterError::Host)?,
+            _=>return self.builtin.rasterize_node(node,width,height)
+                .map_err(HostedRasterError::Builtin),
+        };
+        if surface.width!=width||surface.height!=height {
+            return Err(HostedRasterError::InvalidSurface);
+        }
+        Ok(Some(surface))
+    }
+}
