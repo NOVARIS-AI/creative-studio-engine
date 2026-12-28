@@ -275,6 +275,7 @@ impl StudioRuntime {
                 .cloned()
                 .collect::<Vec<Resource>>(),
             assets: self.assets.clone(),
+            scene: self.scene.clone(),
         };
         document_format::encode_project(&project)
     }
@@ -289,6 +290,7 @@ impl StudioRuntime {
             ResourceStore::from_resources(project.resource_budget_bytes, project.resources)
                 .map_err(RuntimeError::Resource)?;
         runtime.assets = project.assets;
+        runtime.scene = project.scene;
         runtime.next_layer_id = runtime
             .layers
             .nodes()
