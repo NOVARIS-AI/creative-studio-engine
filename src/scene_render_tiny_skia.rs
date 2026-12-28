@@ -22,10 +22,7 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
         }
     }
 
-    fn transformed(
-        node: &SceneNode,
-        point: Vec2,
-    ) -> Result<tiny_skia::Point, BuiltinRasterError> {
+    fn transformed(node: &SceneNode, point: Vec2) -> Result<tiny_skia::Point, BuiltinRasterError> {
         let point = node.transform.transform_point(point);
         if !point.is_finite()
             || point.x.abs() > f64::from(f32::MAX)
