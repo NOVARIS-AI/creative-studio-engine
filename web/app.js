@@ -8,6 +8,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   const state = { name:"Untitled design", background:"#ffffff", objects:[], selected:null, tool:"select", zoom:1, history:[], future:[], drag:null };
   let toastTimer;
   let engine = null;
+  let engineInitPromise = null;
   let engineSyncQueued = false;
   let engineSyncFailed = false;
   const engineIds = new Map();
@@ -31,7 +32,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
     });
   }
   async function syncEngine(){
-    if(!engine) engine=await CreativeStudioEngineBridge.create(1200,800);
+    if(!engine){ if(!engineInitPromise) engineInitPromise=CreativeStudioEngineBridge.create(1200,800); engine=await engineInitPromise; }
     const currentIds=new Set(state.objects.map(o=>o.id));
     for(const [localId,runtimeId] of [...engineIds]){
       if(!currentIds.has(localId)){ engine.remove(runtimeId); engineIds.delete(localId); engineState.delete(localId); }
@@ -78,6 +79,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   }
   async function openEngineArchive(bytes){
     engine=await CreativeStudioEngineBridge.fromArchive(bytes);
+    engineInitPromise=Promise.resolve(engine);
     engineIds.clear(); engineState.clear(); lastEngineOrder=[]; lastEngineSelection=null;
     const snapshot=engine.snapshot();
     state.objects=snapshot.nodes.map(node=>{
