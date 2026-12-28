@@ -173,7 +173,42 @@ impl StudioRuntime {
         &self.resources
     }
 
-    /// Read the first-class mixed-asset scene owned by this runtime.\n    pub fn scene(&self) -> &Scene {\n        &self.scene\n    }\n\n    /// Insert a scene node atomically and advance the runtime revision.\n    pub fn add_scene_node(&mut self, node: SceneNode, index: usize) -> Result<(), RuntimeError> {\n        if let crate::scene::SceneNodeKind::Image { resource_id } | crate::scene::SceneNodeKind::Svg { resource_id, .. } = &node.kind {\n            let resource = self.resources.get(*resource_id).ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;\n            let valid_kind = match &node.kind {\n                crate::scene::SceneNodeKind::Image { .. } => resource.kind == ResourceKind::RasterImage,\n                crate::scene::SceneNodeKind::Svg { .. } => resource.kind == ResourceKind::VectorImage && resource.mime_type.eq_ignore_ascii_case("image/svg+xml"),\n                _ => false,\n            };\n            if !valid_kind { return Err(RuntimeError::InvalidDocument); }\n        }\n        let next_revision = self.next_revision()?;\n        self.scene.insert(node, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    pub fn remove_scene_node(&mut self, id: SceneNodeId) -> Result<SceneNode, RuntimeError> {\n        let next_revision = self.next_revision()?;\n        let node = self.scene.remove(id).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(node)\n    }\n\n    pub fn reorder_scene_node(&mut self, id: SceneNodeId, index: usize) -> Result<(), RuntimeError> {\n        let next_revision = self.next_revision()?;\n        self.scene.reorder(id, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    pub fn assets(&self) -> &[ArchivedAsset] {
+    /// Read the first-class mixed-asset scene owned by this runtime.\n    pub fn scene(&self) -> &Scene {\n        &self.scene\n    }\n\n    /// Insert a scene node atomically and advance the runtime revision.\n    pub fn add_scene_node(&mut self, node: SceneNode, index: usize) -> Result<(), RuntimeError> {\n        if let crate::scene::SceneNodeKind::Image { resource_id } | crate::scene::SceneNodeKind::Svg { resource_id, .. } = &node.kind {\n            let resource = self.resources.get(*resource_id).ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;\n            let valid_kind = match &node.kind {\n                crate::scene::SceneNodeKind::Image { .. } => resource.kind == ResourceKind::RasterImage,\n                crate::scene::SceneNodeKind::Svg { .. } => resource.kind == ResourceKind::VectorImage && resource.mime_type.eq_ignore_ascii_case("image/svg+xml"),\n                _ => false,\n            };\n            if !valid_kind { return Err(RuntimeError::InvalidDocument); }\n        }\n        let next_revision = self.next_revision()?;\n        self.scene.insert(node, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    /// Replace the full scene as one validated revision, retaining the old scene on failure.
+    pub fn replace_scene(&mut self, scene: Scene) -> Result<(), RuntimeError> {
+        if scene.width != self.editor.document.width
+            || scene.height != self.editor.document.height
+            || !scene.validate()
+        {
+            return Err(RuntimeError::InvalidDocument);
+        }
+        for node in &scene.nodes {
+            match &node.kind {
+                crate::scene::SceneNodeKind::Image { resource_id } => {
+                    let resource = self.resources.get(*resource_id)
+                        .ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
+                    if resource.kind != ResourceKind::RasterImage {
+                        return Err(RuntimeError::InvalidDocument);
+                    }
+                }
+                crate::scene::SceneNodeKind::Svg { resource_id, .. } => {
+                    let resource = self.resources.get(*resource_id)
+                        .ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
+                    if resource.kind != ResourceKind::VectorImage
+                        || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
+                    {
+                        return Err(RuntimeError::InvalidDocument);
+                    }
+                }
+                _ => {}
+            }
+        }
+        let next_revision = self.next_revision()?;
+        self.scene = scene;
+        self.revision = next_revision;
+        Ok(())
+    }
+
+    pub fn remove_scene_node(&mut self, id: SceneNodeId) -> Result<SceneNode, RuntimeError> {\n        let next_revision = self.next_revision()?;\n        let node = self.scene.remove(id).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(node)\n    }\n\n    pub fn reorder_scene_node(&mut self, id: SceneNodeId, index: usize) -> Result<(), RuntimeError> {\n        let next_revision = self.next_revision()?;\n        self.scene.reorder(id, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    pub fn assets(&self) -> &[ArchivedAsset] {
         &self.assets
     }
 
@@ -271,6 +306,17 @@ impl StudioRuntime {
     }
 
     pub fn remove_resource(&mut self, id: ResourceId) -> Result<(), RuntimeError> {
+        let scene_uses_resource = self.scene.nodes.iter().any(|node| match &node.kind {
+            crate::scene::SceneNodeKind::Image { resource_id }
+            | crate::scene::SceneNodeKind::Svg { resource_id, .. } => *resource_id == id,
+            _ => false,
+        });
+        let archived_uses_resource = self.assets.iter().any(|asset| {
+            matches!(asset, ArchivedAsset::Svg { resource_id, .. } if *resource_id == id)
+        });
+        if scene_uses_resource || archived_uses_resource {
+            return Err(RuntimeError::InvalidDocument);
+        }
         self.resources
             .remove(id)
             .map(|_| ())
