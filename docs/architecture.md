@@ -67,3 +67,7 @@ Version 1 deliberately does not serialize transient selection state, GPU caches,
 The Rust engine exposes a pointer-driven interaction controller for native UI adapters. It maps screen coordinates through a pan/zoom view, supports click selection and shift-toggle selection, previews object movement, resizes through eight selection handles, and rotates around the selection centre. Drag previews are transient and pointer-up commits one batch command so a complete gesture is one undo step; cancellation restores the original transforms. Movement can use the existing grid/alignment snapping settings.
 
 This is an input/state layer, not a rendered graphical canvas widget. Web, Android and Desktop frontends still need to forward pointer/touch events, draw selection bounds and handles, and present the renderer output.
+
+## Bounded four-stage scene-system completion
+
+The unified scene and asset system follows the [four-stage completion plan](four-stage-completion-plan.md). Stage 1 introduces the shared typed scene model; stages 2–4 integrate persistence/runtime, rendering, and app-facing release acceptance. Stage 4 is the explicit finish line for this workstream.
