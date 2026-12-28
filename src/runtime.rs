@@ -1177,4 +1177,23 @@ mod tests {
         assert!(rt.scene_selection().is_empty());
     }
 
+    #[test]
+    fn revision_checked_scene_gateway_rejects_stale_automation_and_updates_state() {
+        let mut rt=runtime();
+        let id=SceneNodeId(90);
+        let node=SceneNode{id,name:"automation node".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,
+            kind:crate::scene::SceneNodeKind::Shape{
+                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(3.0,3.0)).unwrap()),
+                fill:Some(Rgba{r:1.0,g:0.0,b:0.0,a:1.0}),stroke:None}};
+        let added=rt.execute_scene_action(0,SceneRuntimeAction::Add{node,index:0}).unwrap();
+        assert_eq!(added,SceneRuntimeResult::Applied{revision:1});
+        assert_eq!(rt.execute_scene_action(0,SceneRuntimeAction::Select{ids:vec![id]}),
+            Err(RuntimeError::StaleEngineContext{expected:1,actual:0}));
+        assert_eq!(rt.execute_scene_action(1,SceneRuntimeAction::Select{ids:vec![id]}).unwrap(),
+            SceneRuntimeResult::Selected{ids:vec![id]});
+        rt.execute_scene_action(1,SceneRuntimeAction::SetState{id,visible:false,locked:false,opacity:0.5}).unwrap();
+        assert!(rt.scene_selection().is_empty());
+        assert_eq!(rt.revision(),2);
+    }
+
 }
