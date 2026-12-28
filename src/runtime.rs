@@ -65,6 +65,23 @@ pub enum RuntimeResult {
     HitTest(Option<ObjectId>),
 }
 
+/// Stable scene actions shared by canvas adapters, automation and AI tool dispatch.
+#[derive(Debug, Clone, PartialEq)]
+pub enum SceneRuntimeAction {
+    Add { node: SceneNode, index: usize },
+    Select { ids: Vec<SceneNodeId> },
+    Transform { id: SceneNodeId, transform: Mat3 },
+    SetState { id: SceneNodeId, visible: bool, locked: bool, opacity: f64 },
+    Reorder { id: SceneNodeId, index: usize },
+    Remove { id: SceneNodeId },
+}
+#[derive(Debug, Clone, PartialEq)]
+pub enum SceneRuntimeResult {
+    Applied { revision: u64 },
+    Selected { ids: Vec<SceneNodeId> },
+    Removed { id: SceneNodeId },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum RuntimeError {
     UnknownTool,
@@ -219,6 +236,29 @@ impl StudioRuntime {
         ->Result<RenderTarget,SceneRenderError<crate::scene_render::HostedRasterError<crate::scene_render_cpu::CpuHostError>>> {
         let mut rasterizer=crate::scene_render::HostedSceneRasterizer::new(&self.resources,host);
         scene_render::render_scene(&self.scene,background,&mut rasterizer)
+    }
+
+    /// Revision-checked scene action entry point for AI/automation and interactive canvas clients.
+    pub fn execute_scene_action(&mut self,expected_revision:u64,action:SceneRuntimeAction)
+        ->Result<SceneRuntimeResult,RuntimeError>{
+        if expected_revision!=self.revision{return Err(RuntimeError::StaleEngineContext{expected:self.revision,actual:expected_revision})}
+        match action{
+            SceneRuntimeAction::Add{node,index}=>{self.add_scene_node(node,index)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
+            SceneRuntimeAction::Select{ids}=>{self.select_scene_nodes(ids)?;Ok(SceneRuntimeResult::Selected{ids:self.scene_selection.clone()})}
+            SceneRuntimeAction::Transform{id,transform}=>{self.set_scene_node_transform(id,transform)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
+            SceneRuntimeAction::SetState{id,visible,locked,opacity}=>{
+                if !opacity.is_finite()||!(0.0..=1.0).contains(&opacity){return Err(RuntimeError::InvalidDocument)}
+                let next=self.next_revision()?;
+                let node=self.scene.nodes.iter_mut().find(|node|node.id==id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+                let before=(node.visible,node.locked,node.opacity);
+                node.visible=visible;node.locked=locked;node.opacity=opacity;
+                if !node.validate(){(node.visible,node.locked,node.opacity)=before;return Err(RuntimeError::InvalidDocument)}
+                if !visible||locked{self.scene_selection.retain(|selected|*selected!=id)}
+                self.revision=next;Ok(SceneRuntimeResult::Applied{revision:self.revision})
+            }
+            SceneRuntimeAction::Reorder{id,index}=>{self.reorder_scene_node(id,index)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
+            SceneRuntimeAction::Remove{id}=>{self.remove_scene_node(id)?;Ok(SceneRuntimeResult::Removed{id})}
+        }
     }
 
     /// Insert a scene node atomically and advance the runtime revision.
