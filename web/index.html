@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <meta name="description" content="Creative Studio — a focused canvas for visual ideas.">
+  <title>Creative Studio</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Creative Studio home">
+        <span class="brand-mark">✳</span><span>creative<span class="brand-light">studio</span><small>BY NOVARIS</small></span>
+      </a>
+      <div class="document-title"><span class="live-dot"></span><input id="projectName" value="Untitled design" aria-label="Project name"></div>
+      <div class="top-actions">
+        <button class="quiet-button" id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button class="quiet-button" id="redoBtn" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+        <span class="top-divider"></span>
+        <button class="button secondary" id="saveBtn">Save project</button>
+        <button class="button primary" id="exportBtn">Export PNG ↗</button>
+        <button class="mobile-menu" id="mobileMenu" aria-label="Toggle panels">☰</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <nav class="tool-rail" aria-label="Canvas tools">
+        <button class="tool active" data-tool="select" title="Select (V)"><span>↖</span><small>Select</small></button>
+        <button class="tool" data-tool="rect" title="Rectangle (R)"><span>▱</span><small>Rectangle</small></button>
+        <button class="tool" data-tool="ellipse" title="Ellipse (O)"><span>◯</span><small>Ellipse</small></button>
+        <button class="tool" data-tool="text" title="Text (T)"><span>T</span><small>Text</small></button>
+        <button class="tool" id="imageTool" title="Add image"><span>▧</span><small>Image</small></button>
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+        <div class="rail-spacer"></div>
+        <button class="tool" id="newProjectBtn" title="New project"><span>＋</span><small>New</small></button>
+      </nav>
+
+      <aside class="panel left-panel" id="layersPanel">
+        <div class="panel-heading"><div><span class="eyebrow">YOUR DOCUMENT</span><h2>Layers</h2></div><button class="icon-button" id="addLayerBtn" title="Add rectangle">＋</button></div>
+        <div class="layer-tools"><span id="layerCount">0 OBJECTS</span><button id="clearSelectionBtn">Deselect</button></div>
+        <div class="layer-list" id="layerList"><div class="empty-layers">Your layers will appear here.</div></div>
+        <div class="panel-footer"><span class="status-dot"></span> All changes stay in this browser until saved.</div>
+      </aside>
+
+      <section class="canvas-area">
+        <div class="canvas-toolbar">
+          <div class="canvas-breadcrumb"><span>Workspace</span><b>/</b><strong>Canvas</strong></div>
+          <div class="canvas-actions">
+            <button class="mini-button" id="zoomOut" aria-label="Zoom out">−</button>
+            <span id="zoomLabel">100%</span>
+            <button class="mini-button" id="zoomIn" aria-label="Zoom in">＋</button>
+            <button class="mini-button fit-button" id="fitCanvas">Fit</button>
+          </div>
+        </div>
+        <div class="stage-wrap" id="stageWrap">
+          <div class="stage-shadow">
+            <svg id="stage" viewBox="0 0 1200 800" role="img" aria-label="Design canvas" xmlns="http://www.w3.org/2000/svg">
+              <rect id="artboard" x="0" y="0" width="1200" height="800" fill="#ffffff"></rect>
+              <g id="artwork"></g>
+              <g id="selectionLayer" pointer-events="none"></g>
+            </svg>
+          </div>
+          <div class="stage-hint" id="stageHint">Choose a tool and start creating <span>✦</span></div>
+        </div>
+        <div class="bottom-bar"><span>ARTBOARD <b>1200 × 800</b></span><span id="selectionStatus">Nothing selected</span><span>CREATIVE STUDIO <b>PREVIEW</b></span></div>
+      </section>
+
+      <aside class="panel right-panel" id="inspectorPanel">
+        <div class="panel-heading"><div><span class="eyebrow">DESIGN CONTROLS</span><h2>Inspector</h2></div></div>
+        <div id="inspectorContent" class="inspector-content">
+          <div class="inspector-empty"><div class="empty-icon">✳</div><h3>Select an object</h3><p>Choose any layer on your canvas to edit its properties.</p></div>
+        </div>
+        <div class="panel-section document-settings">
+          <span class="eyebrow">DOCUMENT</span>
+          <div class="setting-row"><label for="bgColor">Background</label><input type="color" id="bgColor" value="#ffffff"></div>
+          <div class="setting-row"><label>Canvas size</label><span class="setting-value">1200 × 800 px</span></div>
+        </div>
+      </aside>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <input id="projectInput" type="file" accept="application/json,.json" hidden>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
