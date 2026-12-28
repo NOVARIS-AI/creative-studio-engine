@@ -26,3 +26,21 @@ Web, Android and Desktop adapters remain responsible for native pointer/touch ev
 ## Gesture history
 
 The controller stores original transforms at pointer-down. Each preview is recomputed from those originals rather than accumulated from the previous frame. Releasing commits one batch to editor history; cancellation restores original transforms without creating a history entry.
+
+
+## First-class mixed-scene runtime adapter
+
+The `scene_canvas` module provides a runtime-backed pointer adapter for the
+versioned `StudioRuntime` scene. A frontend can pass screen-space pointer
+coordinates to `pointer_down`, `pointer_move` and `pointer_up`; the adapter
+handles pan/zoom conversion, topmost visible/unlocked shape and SVG selection,
+and absolute drag transforms. Every accepted transform is written to the
+authoritative runtime and advances its revision. A concurrent runtime mutation
+invalidates the active gesture instead of silently overwriting newer state.
+
+The current hit-region contract intentionally covers geometric shapes and SVG
+placements, whose bounds are available in the engine. Text metrics, decoded
+raster dimensions and arbitrary vector-path hit testing remain host-specific
+and are not approximated as clickable rectangles. Native frontends still own
+pointer capture, selection-handle painting, accessibility and visual viewport
+presentation.
