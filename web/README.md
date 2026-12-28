@@ -36,7 +36,7 @@ The browser app intentionally has no remote upload, tracking or account dependen
 
 The app includes a web manifest and a small same-origin service worker. On supported browsers it can be installed as a PWA on Android and desktop, and the editor shell is cached for offline launch after the first successful visit. This is a browser/PWA delivery path, not a native Android APK or native desktop package.
 
-## Optional Rust runtime bridge
+## Rust runtime bridge
 
 The repository now exposes an optional `wasm-api` feature through `src/wasm_api.rs`, plus a typed browser adapter in `engine-bridge.js`. Build the generated package from the repository root:
 
