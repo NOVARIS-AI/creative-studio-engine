@@ -141,6 +141,8 @@ impl StudioRuntime {
         let spatial = build_spatial_index(&document)?;
         let mut history = DocumentHistory::new();
         history.record(&document)?;
+        let scene = Scene::new(document.width, document.height)
+            .ok_or(RuntimeError::InvalidDocument)?;
         Ok(Self {
             editor: EditorState::new(document),
             layers: LayerTree::default(),
@@ -148,7 +150,7 @@ impl StudioRuntime {
             spatial,
             resources: ResourceStore::new(32 * 1024 * 1024).expect("nonzero resource budget"),
             assets: Vec::new(),
-            scene: Scene::new(document.width, document.height).expect("validated document dimensions"),
+            scene,
             history,
             revision: 0,
             next_layer_id: 1,
