@@ -825,6 +825,7 @@ mod tests {
                 revision: 1,
             }],
             assets: Vec::new(),
+            scene: Scene::new(320, 200).unwrap(),
         }
     }
 
@@ -889,20 +890,56 @@ mod tests {
                 tolerance: 0.25,
             }));
         let bytes = encode_project(&project).unwrap();
-        assert_eq!(u16::from_le_bytes([bytes[8], bytes[9]]), 2);
+        assert_eq!(u16::from_le_bytes([bytes[8], bytes[9]]), 3);
         assert_eq!(decode_project(&bytes).unwrap(), project);
     }
 
     #[test]
     fn version_one_archives_load_with_no_placed_assets() {
         let mut bytes = encode_project(&fixture()).unwrap();
-        // A fixture without assets has only the v2 zero-count suffix.
-        assert_eq!(&bytes[bytes.len() - 4..], &[0, 0, 0, 0]);
-        bytes.truncate(bytes.len() - 4);
+        // Remove the v3 scene header and v2 asset count to recreate a v1 archive.
+        bytes.truncate(bytes.len() - 16);
         bytes[8..10].copy_from_slice(&1_u16.to_le_bytes());
         let restored = decode_project(&bytes).unwrap();
         assert!(restored.assets.is_empty());
         assert_eq!(restored.document.width, 320);
+    }
+
+
+    #[test]
+    fn version_three_round_trip_preserves_every_first_class_scene_node() {
+        let mut project=fixture();
+        project.resources.push(Resource{id:ResourceId(2),kind:ResourceKind::VectorImage,mime_type:"image/svg+xml".into(),bytes:br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#.to_vec(),revision:1});
+        let mut scene=Scene::new(320,200).unwrap();
+        let color=Rgba{r:0.2,g:0.4,b:0.8,a:1.0};
+        scene.insert(SceneNode{id:SceneNodeId(1),name:"raster".into(),transform:Mat3::translation(2.0,3.0),visible:true,locked:false,opacity:0.9,kind:SceneNodeKind::Image{resource_id:ResourceId(1)}},0).unwrap();
+        scene.insert(SceneNode{id:SceneNodeId(2),name:"caption".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Text{content:"hello".into(),font_family:Some("sans".into()),font_size:18.0,line_height:22.0,align:TextAlign::Center,color}},1).unwrap();
+        scene.insert(SceneNode{id:SceneNodeId(3),name:"box".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Shape{geometry:Geometry::Rectangle(crate::geometry::Rect::from_origin_size(Vec2::ZERO,Vec2::new(10.0,8.0)).unwrap()),fill:Some(color),stroke:None}},2).unwrap();
+        scene.insert(SceneNode{id:SceneNodeId(4),name:"svg".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Svg{resource_id:ResourceId(2),placement:SvgPlacement{origin:Vec2::new(2.0,2.0),size:Vec2::new(20.0,20.0),opacity:0.8}}},3).unwrap();
+        scene.insert(SceneNode{id:SceneNodeId(5),name:"path".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:0.7,kind:SceneNodeKind::VectorPath{path:VectorPath{commands:vec![PathCommand::MoveTo(Vec2::ZERO),PathCommand::LineTo(Vec2::new(10.0,0.0)),PathCommand::LineTo(Vec2::new(10.0,10.0)),PathCommand::Close]},fill:Some(color),stroke:None,tolerance:0.2}},4).unwrap();
+        project.scene=scene;
+        let bytes=encode_project(&project).unwrap();
+        assert_eq!(decode_project(&bytes).unwrap(),project);
+    }
+
+    #[test]
+    fn version_two_archive_migrates_with_empty_scene() {
+        let mut bytes=encode_project(&fixture()).unwrap();
+        bytes.truncate(bytes.len()-12);
+        bytes[8..10].copy_from_slice(&2_u16.to_le_bytes());
+        let restored=decode_project(&bytes).unwrap();
+        assert!(restored.scene.nodes.is_empty());
+        assert_eq!((restored.scene.width,restored.scene.height),(320,200));
+    }
+
+    #[test]
+    fn rejects_scene_resource_type_mismatch_and_missing_resource() {
+        let mut project=fixture();
+        project.scene.insert(SceneNode{id:SceneNodeId(8),name:"bad image".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Image{resource_id:ResourceId(999)}},0).unwrap();
+        assert_eq!(encode_project(&project),Err(ArchiveError::InvalidResource(ResourceError::MissingResource)));
+        if let SceneNodeKind::Image{resource_id}= &mut project.scene.nodes[0].kind {*resource_id=ResourceId(1);}
+        project.resources[0].kind=ResourceKind::Other;
+        assert_eq!(encode_project(&project),Err(ArchiveError::InvalidData));
     }
 
     #[test]
