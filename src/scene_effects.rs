@@ -76,28 +76,11 @@ pub fn blend_scene(source:&RenderTarget,destination:&RenderTarget,mode:BlendMode
    BlendMode::Difference=>crate::gpu_blend::GpuBlendMode::Difference};
   if let Ok(out)=gpu.blend_render_targets(source,destination,gm){return Ok((out,EffectBackend::Gpu))}
  }
- let mut out=RenderTarget::new(source.width,source.height,Rgba{r:0.0,g:0.0,b:0.0,a:0.0}).ok_or("invalid blend output")?;
+ let mut out=destination.clone();
  for y in 0..source.height{for x in 0..source.width{
-  let s=source.get_pixel(x,y).ok_or("missing source pixel")?;let d=destination.get_pixel(x,y).ok_or("missing destination pixel")?;
+  let s=source.get_pixel(x,y).ok_or("missing source pixel")?;
   out.blend_pixel(x,y,Rgba{r:f64::from(s.r)/255.0,g:f64::from(s.g)/255.0,b:f64::from(s.b)/255.0,a:f64::from(s.a)/255.0},mode);
-  // The source-over fast path above is exact for Normal. For other modes the destination
-  // is installed first and the source is evaluated by the canonical CPU blend equation.
-  if mode!=BlendMode::Normal{
-   let base=Rgba{r:f64::from(d.r)/255.0,g:f64::from(d.g)/255.0,b:f64::from(d.b)/255.0,a:f64::from(d.a)/255.0};
-   let blended=crate::render_advanced::blend(Rgba{r:f64::from(s.r)/255.0,g:f64::from(s.g)/255.0,b:f64::from(s.b)/255.0,a:f64::from(s.a)/255.0},base,mode);
-   out=out; let _=blended;
-  }
  }}
- if mode!=BlendMode::Normal{
-  let mut corrected=RenderTarget::new(source.width,source.height,Rgba{r:0.0,g:0.0,b:0.0,a:0.0}).ok_or("invalid blend output")?;
-  for y in 0..source.height{for x in 0..source.width{
-   let s=source.get_pixel(x,y).unwrap();let d=destination.get_pixel(x,y).unwrap();
-   let c=crate::render_advanced::blend(Rgba{r:f64::from(s.r)/255.0,g:f64::from(s.g)/255.0,b:f64::from(s.b)/255.0,a:f64::from(s.a)/255.0},
-    Rgba{r:f64::from(d.r)/255.0,g:f64::from(d.g)/255.0,b:f64::from(d.b)/255.0,a:f64::from(d.a)/255.0},mode);
-   corrected.blend_pixel(x,y,c,BlendMode::Normal);
-  }}
-  out=corrected;
- }
  Ok((out,EffectBackend::CpuFallback))
 }
 
