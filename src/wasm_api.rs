@@ -646,15 +646,15 @@ mod tests {
             .nodes
             .iter()
             .find(|node| node.id == SceneNodeId(image_id))
-            .and_then(|node| match node.kind {
+            .and_then(|node| match &node.kind {
                 SceneNodeKind::Image { resource_id } => Some(resource_id.0),
                 _ => None,
             })
             .unwrap();
         let snapshot = runtime.scene_snapshot();
-        assert!(snapshot.contains("\\\"name\\\":\\\"Headline\\\""));
-        assert!(snapshot.contains("\\\"text\\\":\\\"Updated\\\""));
-        assert!(snapshot.contains("\\\"fontSize\\\":40"));
+        assert!(snapshot.contains(r#""name":"Headline""#));
+        assert!(snapshot.contains(r#""text":"Updated""#));
+        assert!(snapshot.contains(r#""fontSize":40"#));
         assert!(snapshot.contains("\\\"w\\\":180"));
         assert!(snapshot.contains("\\\"h\\\":90"));
         assert_eq!(runtime.resource_mime(image_resource).unwrap(), "image/webp");
