@@ -3,12 +3,16 @@ on:
   pull_request:
     paths:
       - "web/**"
+      - "src/wasm_api.rs"
+      - "Cargo.toml"
       - ".github/workflows/web-editor-ci.yml"
   push:
     branches:
       - feature/foundation-engines-v2
     paths:
       - "web/**"
+      - "src/wasm_api.rs"
+      - "Cargo.toml"
       - ".github/workflows/web-editor-ci.yml"
 permissions:
   contents: read
@@ -20,18 +24,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@wasm-pack
+      - name: Check browser module syntax
         run: |
-          node --input-type=module --check < web/app.js\n          node --input-type=module --check < web/engine-bridge.js
+          node --input-type=module --check < web/app.js
+          node --input-type=module --check < web/engine-bridge.js
           node --check web/service-worker.js
       - name: Build browser WebAssembly runtime
-        uses: taiki-e/install-action@wasm-pack
-      - run: sh web/build-wasm.sh
+        run: sh web/build-wasm.sh
       - name: Check required app files
         run: |
           test -s web/index.html
           test -s web/styles.css
           test -s web/app.js
+          test -s web/engine-bridge.js
           test -s web/manifest.webmanifest
           test -s web/service-worker.js
           test -s web/README.md
