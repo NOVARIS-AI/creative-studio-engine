@@ -55,9 +55,10 @@ struct Drag {
     expected_revision: u64,
 }
 
-/// A small platform-neutral adapter over StudioRuntime's authoritative scene.
-/// It deliberately handles only nodes with known geometric hit regions; text,
-/// raster images and arbitrary paths can be added by host adapters with metrics.
+/// A platform-neutral pointer adapter over StudioRuntime's authoritative scene.
+/// Shapes, SVG placements and vector paths are hit-tested geometrically; raster
+/// images are hit-tested from decoded dimensions when cpu-scene-render is enabled.
+/// Text hit testing is left to host adapters because font shaping metrics are host-provided.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SceneCanvasAdapter {
     pub view: SceneCanvasView,
@@ -67,7 +68,12 @@ impl Default for SceneCanvasAdapter {
     fn default() -> Self { Self { view: SceneCanvasView::default(), drag: None } }
 }
 impl SceneCanvasAdapter {
-    pub fn is_dragging(&self) -> bool { self.drag.is_some() }\n\n    /// Transient transform preview for the frontend to paint before commit.\n    pub fn preview_transform(&self) -> Option<(SceneNodeId, Mat3)> {\n        self.drag.map(|drag| (drag.id, drag.preview_transform))\n    }
+    pub fn is_dragging(&self) -> bool { self.drag.is_some() }
+
+    /// Transient transform preview for the frontend to paint before commit.
+    pub fn preview_transform(&self) -> Option<(SceneNodeId, Mat3)> {
+        self.drag.map(|drag| (drag.id, drag.preview_transform))
+    }
 
     /// Select the topmost visible, unlocked shape or SVG under the pointer.
     pub fn pointer_down(
@@ -104,14 +110,15 @@ impl SceneCanvasAdapter {
             self.drag = Some(Drag {
                 id,
                 pointer_start: world,
-                original_transform: node.transform,\n                preview_transform: node.transform,\n                expected_revision: runtime.revision(),
+                original_transform: node.transform,
+                preview_transform: node.transform,
+                expected_revision: runtime.revision(),
             });
         }
         Ok(hit)
     }
 
-    /// Apply an absolute drag delta from pointer-down, avoiding cumulative drift.
-    /// Each accepted move is a revisioned runtime mutation.
+    /// Update an absolute transient drag preview from pointer-down, avoiding cumulative drift.
     pub fn pointer_move(
         &mut self,
         runtime: &mut StudioRuntime,
