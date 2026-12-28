@@ -17,10 +17,10 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add validated scene insertion, removal, reordering and atomic full-scene replacement.
 - [x] Validate raster/SVG resource references and prevent removal of referenced resources.
 - [x] Advance runtime revisions for scene mutations.
-- [ ] Persist all scene node kinds in a new versioned archive and migrate older archive versions.
-- [ ] Add save/load round-trip and malformed-scene archive tests.
+- [x] Persist all five scene node kinds in archive version 3 and migrate version 1/2 archives to dimension-matched empty scenes.
+- [x] Add full scene save/load round-trip, resource-reference rejection and legacy migration tests.
 
-**Status:** Runtime integration is implemented; archive persistence is the remaining Stage 2 item.
+**Status:** Stage 2 implementation is complete; CI verification is pending.
 
 ## Stage 3 — Complete scene rendering
 
