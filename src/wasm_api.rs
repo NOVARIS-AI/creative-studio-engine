@@ -390,10 +390,8 @@ impl CreativeStudioRuntime {
             opacity: 1.0,
             kind,
         };
-        self.apply(SceneRuntimeAction::Add {
-            node,
-            index: self.runtime.scene().nodes.len(),
-        })?;
+        let index = self.runtime.scene().nodes.len();
+        self.apply(SceneRuntimeAction::Add { node, index })?;
         self.next_node_id = next;
         Ok(id)
     }
