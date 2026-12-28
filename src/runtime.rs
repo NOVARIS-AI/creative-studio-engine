@@ -852,6 +852,38 @@ impl StudioRuntime {
         Ok(())
     }
 
+
+}
+
+fn build_spatial_index(document: &Document) -> Result<SpatialIndex, RuntimeError> {
+    let entries: Vec<_> = document
+        .objects
+        .iter()
+        .filter_map(|object| {
+            object.world_bounds().map(|bounds| SpatialEntry {
+                id: object.id.0,
+                bounds,
+            })
+        })
+        .collect();
+    SpatialIndex::build(&entries, 8).ok_or(RuntimeError::InvalidDocument)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{geometry::Rect, math::Vec2, render::RenderOptions};
+
+    fn runtime() -> StudioRuntime {
+        StudioRuntime::new(Document::new(64, 64).unwrap()).unwrap()
+    }
+    fn rectangle(rt: &mut StudioRuntime, name: &str, x: f64) -> GraphicObject {
+        let geometry = Geometry::Rectangle(
+            Rect::from_origin_size(Vec2::new(x, 4.0), Vec2::new(12.0, 12.0)).unwrap(),
+        );
+        GraphicObject::new(rt.editor.document.allocate_id(), name, geometry).unwrap()
+    }
+
     #[test]
     fn scene_nodes_are_revisioned_and_keep_stable_order() {
         use crate::scene::{SceneNode, SceneNodeId, SceneNodeKind};
@@ -909,37 +941,6 @@ impl StudioRuntime {
         invalid.width = 64;
         rt.replace_scene(invalid).unwrap();
         assert_eq!(rt.revision(), 1);
-    }
-
-}
-
-fn build_spatial_index(document: &Document) -> Result<SpatialIndex, RuntimeError> {
-    let entries: Vec<_> = document
-        .objects
-        .iter()
-        .filter_map(|object| {
-            object.world_bounds().map(|bounds| SpatialEntry {
-                id: object.id.0,
-                bounds,
-            })
-        })
-        .collect();
-    SpatialIndex::build(&entries, 8).ok_or(RuntimeError::InvalidDocument)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{geometry::Rect, math::Vec2, render::RenderOptions};
-
-    fn runtime() -> StudioRuntime {
-        StudioRuntime::new(Document::new(64, 64).unwrap()).unwrap()
-    }
-    fn rectangle(rt: &mut StudioRuntime, name: &str, x: f64) -> GraphicObject {
-        let geometry = Geometry::Rectangle(
-            Rect::from_origin_size(Vec2::new(x, 4.0), Vec2::new(12.0, 12.0)).unwrap(),
-        );
-        GraphicObject::new(rt.editor.document.allocate_id(), name, geometry).unwrap()
     }
 
     #[test]
