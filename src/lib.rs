@@ -45,6 +45,7 @@ pub mod render_pipeline;
 pub mod resource_store;
 pub mod runtime;
 pub mod scene;
+pub mod scene_canvas;
 pub mod scene_effects;
 pub mod scene_render;
 #[cfg(feature = "cpu-scene-render")]
