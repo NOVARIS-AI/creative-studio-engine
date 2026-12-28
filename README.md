@@ -249,3 +249,10 @@ The optional `tiny-skia-scene-render` feature provides an antialiased CPU raster
     cargo test --all-targets --features tiny-skia-scene-render
 
 The backend remains opt-in; the built-in CPU renderer is still the reference fallback. See [third-party notices](THIRD_PARTY_NOTICES.md) and the [open-source integration plan](docs/open-source-integration-plan.md). Cosmic-text has been reviewed as a future multilingual shaping option but is not yet wired into the runtime.
+
+
+## Creative Studio Web editor
+
+A responsive, static browser editor now lives in [`web/`](web/). Open [`web/index.html`](web/index.html) or serve the directory with `python -m http.server 8080 --directory web`. It includes shape/text/image placement, layer controls, object properties, undo/redo, project JSON import/export and PNG export. The app can be installed as a PWA on supported Android and desktop browsers.
+
+**Integration boundary:** this browser editor slice currently uses its own local SVG document state. It is not yet connected to Rust `StudioRuntime` or `SceneCanvasAdapter`; the WASM/host bridge and end-to-end runtime conformance remain Stage 4 acceptance work. Do not treat the local editor state as engine-authoritative.
