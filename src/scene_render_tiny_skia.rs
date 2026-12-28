@@ -22,9 +22,18 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
         }
     }
 
-    fn transformed(node: &SceneNode, point: Vec2) -> tiny_skia::Point {
+    fn transformed(
+        node: &SceneNode,
+        point: Vec2,
+    ) -> Result<tiny_skia::Point, BuiltinRasterError> {
         let point = node.transform.transform_point(point);
-        tiny_skia::Point::from_xy(point.x as f32, point.y as f32)
+        if !point.is_finite()
+            || point.x.abs() > f64::from(f32::MAX)
+            || point.y.abs() > f64::from(f32::MAX)
+        {
+            return Err(BuiltinRasterError::InvalidAsset);
+        }
+        Ok(tiny_skia::Point::from_xy(point.x as f32, point.y as f32))
     }
 
     fn shape_path(
@@ -40,10 +49,10 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
                     rect.max,
                     Vec2::new(rect.min.x, rect.max.y),
                 ];
-                let first = Self::transformed(node, points[0]);
+                let first = Self::transformed(node, points[0])?;
                 builder.move_to(first.x, first.y);
                 for point in points.iter().skip(1) {
-                    let p = Self::transformed(node, *point);
+                    let p = Self::transformed(node, *point)?;
                     builder.line_to(p.x, p.y);
                 }
                 builder.close();
@@ -62,18 +71,18 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
                     center + Vec2::new(-rx, 0.0),
                     center + Vec2::new(0.0, -ry),
                 ];
-                let p0 = Self::transformed(node, points[0]);
-                let p1 = Self::transformed(node, points[1]);
-                let p2 = Self::transformed(node, points[2]);
-                let p3 = Self::transformed(node, points[3]);
-                let c0 = Self::transformed(node, center + Vec2::new(rx, k * ry));
-                let c1 = Self::transformed(node, center + Vec2::new(k * rx, ry));
-                let c2 = Self::transformed(node, center + Vec2::new(-k * rx, ry));
-                let c3 = Self::transformed(node, center + Vec2::new(-rx, k * ry));
-                let c4 = Self::transformed(node, center + Vec2::new(-rx, -k * ry));
-                let c5 = Self::transformed(node, center + Vec2::new(-k * rx, -ry));
-                let c6 = Self::transformed(node, center + Vec2::new(k * rx, -ry));
-                let c7 = Self::transformed(node, center + Vec2::new(rx, -k * ry));
+                let p0 = Self::transformed(node, points[0])?;
+                let p1 = Self::transformed(node, points[1])?;
+                let p2 = Self::transformed(node, points[2])?;
+                let p3 = Self::transformed(node, points[3])?;
+                let c0 = Self::transformed(node, center + Vec2::new(rx, k * ry))?;
+                let c1 = Self::transformed(node, center + Vec2::new(k * rx, ry))?;
+                let c2 = Self::transformed(node, center + Vec2::new(-k * rx, ry))?;
+                let c3 = Self::transformed(node, center + Vec2::new(-rx, k * ry))?;
+                let c4 = Self::transformed(node, center + Vec2::new(-rx, -k * ry))?;
+                let c5 = Self::transformed(node, center + Vec2::new(-k * rx, -ry))?;
+                let c6 = Self::transformed(node, center + Vec2::new(k * rx, -ry))?;
+                let c7 = Self::transformed(node, center + Vec2::new(rx, -k * ry))?;
                 builder.move_to(p0.x, p0.y);
                 builder.cubic_to(c0.x, c0.y, c1.x, c1.y, p1.x, p1.y);
                 builder.cubic_to(c2.x, c2.y, c3.x, c3.y, p2.x, p2.y);
@@ -88,7 +97,7 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
                 let first = Self::transformed(node, *first);
                 builder.move_to(first.x, first.y);
                 for point in points.iter().skip(1) {
-                    let p = Self::transformed(node, *point);
+                    let p = Self::transformed(node, *point)?;
                     builder.line_to(p.x, p.y);
                 }
                 builder.close();
@@ -155,6 +164,10 @@ impl SceneNodeRasterizer for TinySkiaSceneRasterizer<'_> {
         else {
             return self.fallback.rasterize_node(node, width, height);
         };
+        let pixel_count = u64::from(width) * u64::from(height);
+        if width == 0 || height == 0 || pixel_count > 16 * 1024 * 1024 {
+            return Err(BuiltinRasterError::InvalidAsset);
+        }
         let path = Self::shape_path(node, geometry)?;
         let mut pixmap =
             tiny_skia::Pixmap::new(width, height).ok_or(BuiltinRasterError::InvalidAsset)?;
