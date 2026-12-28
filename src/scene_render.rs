@@ -4,7 +4,7 @@ use crate::{
     editor::Geometry,
     math::Vec2,
     render::{Pixel, RenderTarget},
-    resource_store::{ResourceId, ResourceStore},
+    resource_store::{ResourceKind, ResourceStore},
     scene::{Scene, SceneNode, SceneNodeKind},
 };
 
@@ -82,15 +82,16 @@ impl SceneNodeRasterizer for BuiltinSceneRasterizer<'_> {
             SceneNodeKind::Shape { geometry, fill, stroke } =>
                 rasterize_shape(width, height, inverse, geometry, *fill, *stroke),
             SceneNodeKind::Image { resource_id } => {
-                let _resource = self.resources.get(*resource_id)
+                let resource = self.resources.get(*resource_id)
                     .ok_or(BuiltinRasterError::MissingResource)?;
+                if resource.kind != ResourceKind::RasterImage { return Err(BuiltinRasterError::InvalidAsset); }
                 Err(BuiltinRasterError::UnsupportedImageEncoding)
             }
             SceneNodeKind::Text { .. } => Err(BuiltinRasterError::TextRequiresHostRasterizer),
             SceneNodeKind::Svg { resource_id, placement } => {
                 let resource = self.resources.get(*resource_id)
                     .ok_or(BuiltinRasterError::MissingResource)?;
-                if resource.mime_type != "image/svg+xml" { return Err(BuiltinRasterError::InvalidAsset); }
+                if resource.kind != ResourceKind::VectorImage || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml") { return Err(BuiltinRasterError::InvalidAsset); }
                 #[cfg(feature = "resvg-backend")]
                 {
                     let sw = placement.size.x.round().max(1.0) as u32;
