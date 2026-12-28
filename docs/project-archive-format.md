@@ -7,7 +7,7 @@ The project archive is the portable persistence boundary for editable Creative S
 ## Versioning and safety
 
 - Magic: eight bytes, `NVCSAR01`.
-- Version: unsigned 16-bit little-endian integer; current version is `2`. Version 1 archives remain readable and are migrated in memory with an empty asset list.
+- Version: unsigned 16-bit little-endian integer; current version is `3`. Version 1 and 2 archives remain readable; versions 1/2 migrate in memory with an empty first-class scene matching the document dimensions.
 - All integers and IEEE-754 f64 values are little-endian.
 - Boolean values are encoded strictly as 0 or 1.
 - Strings are UTF-8 with a u32 byte length.
@@ -26,6 +26,7 @@ The project archive is the portable persistence boundary for editable Creative S
 6. Object-to-layer assignments in stable object-ID order.
 7. Resource-store byte budget.
 8. Embedded resources in stable resource-ID order.\n9. Ordered placed assets (version 2+), with SVG assets referencing embedded vector-image resources and vector paths storing editable commands, affine transforms, fill/stroke styles, opacity and tessellation tolerance.
+10. First-class scene (version 3+): scene dimensions, then bottom-to-top ordered scene nodes. Each node stores stable ID, name, affine transform, visibility, lock state, opacity, and a typed payload for raster image, shaped text, shape geometry, SVG placement, or editable vector path. Resource-backed image/SVG nodes must reference compatible embedded resources. Scene node counts and path commands are bounded.
 
 ## Graphic object record
 
