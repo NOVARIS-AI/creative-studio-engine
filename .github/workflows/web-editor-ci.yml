@@ -1,0 +1,30 @@
+name: Web editor smoke checks
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - ".github/workflows/web-editor-ci.yml"
+  push:
+    branches:
+      - feature/foundation-engines-v2
+    paths:
+      - "web/**"
+      - ".github/workflows/web-editor-ci.yml"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check web/app.js
+      - name: Check required app files
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          test -s web/README.md
