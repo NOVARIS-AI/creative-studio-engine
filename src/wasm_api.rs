@@ -242,6 +242,48 @@ impl CreativeStudioRuntime {
         })
     }
 
+    #[wasm_bindgen(js_name = setNodeFill)]
+    pub fn set_node_fill(&mut self, id: u64, fill: &str) -> Result<(), JsValue> {
+        let color = parse_color(fill)?;
+        self.mutate_node(id, |node| {
+            match &mut node.kind {
+                SceneNodeKind::Shape { fill, .. } | SceneNodeKind::VectorPath { fill, .. } => *fill = Some(color),
+                SceneNodeKind::Text { color: text_color, .. } => *text_color = color,
+                _ => return Err(JsValue::from_str("This node does not support a fill colour.")),
+            }
+            Ok(())
+        })
+    }
+
+    #[wasm_bindgen(js_name = setText)]
+    pub fn set_text(&mut self, id: u64, content: &str) -> Result<(), JsValue> {
+        if content.len() > 1_048_576 {
+            return Err(JsValue::from_str("Text content is too long."));
+        }
+        self.mutate_node(id, |node| {
+            if let SceneNodeKind::Text { content: current, .. } = &mut node.kind {
+                *current = content.to_owned();
+                Ok(())
+            } else {
+                Err(JsValue::from_str("The selected node is not text."))
+            }
+        })
+    }
+
+    #[wasm_bindgen(js_name = setNodeGeometry)]
+    pub fn set_node_geometry(&mut self, id: u64, width: f64, height: f64) -> Result<(), JsValue> {
+        let rect = Rect::from_origin_size(Vec2::ZERO, Vec2::new(width, height))
+            .ok_or_else(|| JsValue::from_str("Object dimensions are invalid."))?;
+        self.mutate_node(id, |node| {
+            match &mut node.kind {
+                SceneNodeKind::Shape { geometry: Geometry::Rectangle(current), .. } => *current = rect,
+                SceneNodeKind::Shape { geometry: Geometry::Ellipse(current), .. } => *current = rect,
+                _ => return Err(JsValue::from_str("Only rectangle and ellipse geometry can be resized here.")),
+            }
+            Ok(())
+        })
+    }
+
     pub fn select(&mut self, id: u64) -> Result<(), JsValue> {
         self.apply(SceneRuntimeAction::Select {
             ids: vec![SceneNodeId(id)],
@@ -283,6 +325,22 @@ impl CreativeStudioRuntime {
 }
 
 impl CreativeStudioRuntime {
+    fn mutate_node(
+        &mut self,
+        id: u64,
+        update: impl FnOnce(&mut SceneNode) -> Result<(), JsValue>,
+    ) -> Result<(), JsValue> {
+        let mut scene = self.runtime.scene().clone();
+        let node = scene.nodes.iter_mut().find(|node| node.id == SceneNodeId(id))
+            .ok_or_else(|| JsValue::from_str("Scene node does not exist."))?;
+        update(node)?;
+        if !node.validate() {
+            return Err(JsValue::from_str("The requested change violates scene validation."));
+        }
+        self.runtime.replace_scene(scene)
+            .map_err(|error| js_error("Scene update was rejected", error))
+    }
+
     fn add_node(
         &mut self,
         name: &str,
