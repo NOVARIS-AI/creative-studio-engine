@@ -224,3 +224,8 @@ The optional `wgpu-backend` now exposes `render_pipeline::render_project_with_gp
 For saved projects with embedded SVG and editable vector placements, use `asset_render::render_archived_project_with_gpu_effects`. It runs the same unified document pipeline and then composites persisted SVG/vector assets in archive order. SVG and Lyon adapters remain independently optional, and missing adapters report explicit asset-render errors. Existing focused GPU entry points remain available for hosts that only need blur, shadows or blending individually.
 
 The unified pipeline is a headless render-target API; native Web/Android/Desktop surface presentation, persistent GPU-resident scene caching and batching remain future host-integration work.
+
+
+## Unified scene foundation
+
+The new `scene` module defines a shared stable-ID model for image, text, shape, SVG and editable vector-path nodes. Every node carries the same affine transform, visibility, lock and opacity state; scene order is bottom-to-top painter order. This is the Stage 1 data-model foundation, not yet a claim that all node kinds are persisted or rendered by the unified pipeline. See [the four-stage completion plan](docs/four-stage-completion-plan.md).
