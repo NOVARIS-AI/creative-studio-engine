@@ -13,6 +13,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   const engineIds = new Map();
   const engineState = new Map();
   let lastEngineOrder = [];
+  let lastEngineSelection = null;
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const uid = () => "node-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
   const safeColor = (v) => /^#[0-9a-f]{6}$/i.test(v) ? v : "#8b7cf6";
@@ -21,7 +22,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
 
   const selected = () => state.objects.find(o=>o.id===state.selected) || null;
   function queueEngineSync(){
-    if(engineSyncQueued || engineSyncFailed) return;
+    if(engineSyncQueued || engineSyncFailed || state.drag) return;
     engineSyncQueued=true;
     requestAnimationFrame(async()=>{
       engineSyncQueued=false;
@@ -61,10 +62,14 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       }
       if(o.fill!==previous.fill && o.type!=="image") engine.setFill(runtimeId,o.fill);
       if(o.text!==previous.text && o.type==="text") engine.setText(runtimeId,o.text);
-      if(o.name!==previous.name || o.visible!==previous.visible || o.opacity!==previous.opacity)
+      if(o.name!==previous.name) engine.setName(runtimeId,o.name);
+      if(o.fontSize!==previous.fontSize && o.type==="text") engine.setTextFontSize(runtimeId,o.fontSize);
+      if(o.visible!==previous.visible || o.opacity!==previous.opacity)
         engine.setState(runtimeId,o.visible!==false,false,o.opacity);
       engineState.set(o.id,clone(o));
     }
+    const selectedId=state.selected?engineIds.get(state.selected):null;
+    if(selectedId!==lastEngineSelection){ if(selectedId) engine.select(selectedId); else engine.clearSelection(); lastEngineSelection=selectedId; }
     const order=state.objects.map(o=>engineIds.get(o.id));
     if(order.some((id,index)=>id!==lastEngineOrder[index]) || order.length!==lastEngineOrder.length){
       order.forEach((id,index)=>{ if(id) engine.reorder(id,index); });
@@ -73,7 +78,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   }
   async function openEngineArchive(bytes){
     engine=await CreativeStudioEngineBridge.fromArchive(bytes);
-    engineIds.clear(); engineState.clear(); lastEngineOrder=[];
+    engineIds.clear(); engineState.clear(); lastEngineOrder=[]; lastEngineSelection=null;
     const snapshot=engine.snapshot();
     state.objects=snapshot.nodes.map(node=>{
       const id="engine-"+node.id;
