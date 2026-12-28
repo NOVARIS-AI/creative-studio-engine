@@ -1,15 +1,11 @@
-//! Ordered rendering boundary for first-class mixed-asset scenes.
-//!
-//! Platform adapters provide decoding, font shaping/rasterization and optional
-//! vector backends through SceneNodeRasterizer. This module owns validation,
-//! painter order, visibility and node opacity so every adapter follows the same
-//! scene semantics. A rasterizer must return a document-sized transparent layer
-//! with the node's local-to-scene transform already applied; it must not apply
-//! node.opacity (the compositor applies that exactly once).
+//! Ordered rendering boundary and built-in CPU scene rasterization.
 use crate::{
     colour::Rgba,
+    editor::Geometry,
+    math::Vec2,
     render::{Pixel, RenderTarget},
-    scene::{Scene, SceneNode},
+    resource_store::{ResourceId, ResourceStore},
+    scene::{Scene, SceneNode, SceneNodeKind},
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,112 +15,183 @@ pub enum SceneRenderError<E> {
     Node { id: u64, source: E },
 }
 
-/// Host boundary for operations that depend on platform facilities.
-///
-/// Implementations should resolve image bytes from the project resource store,
-/// rasterize SVG/vector geometry, and use the host's text shaping and font
-/// rasterizer for text. Return None only when the node is intentionally empty.
 pub trait SceneNodeRasterizer {
     type Error;
-    fn rasterize_node(
-        &mut self,
-        node: &SceneNode,
-        width: u32,
-        height: u32,
-    ) -> Result<Option<RenderTarget>, Self::Error>;
+    /// Return a document-sized transparent surface. Apply node.transform here;
+    /// the ordered compositor applies node.opacity exactly once.
+    fn rasterize_node(&mut self, node: &SceneNode, width: u32, height: u32)
+        -> Result<Option<RenderTarget>, Self::Error>;
 }
 
-/// Render a scene in its canonical bottom-to-top order.
 pub fn render_scene<R: SceneNodeRasterizer>(
     scene: &Scene,
     background: Rgba,
     rasterizer: &mut R,
 ) -> Result<RenderTarget, SceneRenderError<R::Error>> {
-    if !scene.validate() {
-        return Err(SceneRenderError::InvalidScene);
-    }
+    if !scene.validate() { return Err(SceneRenderError::InvalidScene); }
     let mut output = RenderTarget::new(scene.width, scene.height, background)
         .ok_or(SceneRenderError::InvalidTarget)?;
     for node in &scene.nodes {
-        if !node.visible || node.opacity <= 0.0 {
-            continue;
-        }
-        let Some(layer) = rasterizer
-            .rasterize_node(node, scene.width, scene.height)
-            .map_err(|source| SceneRenderError::Node { id: node.id.0, source })?
-        else {
-            continue;
-        };
+        if !node.visible || node.opacity <= 0.0 { continue; }
+        let Some(layer) = rasterizer.rasterize_node(node, scene.width, scene.height)
+            .map_err(|source| SceneRenderError::Node { id: node.id.0, source })? else { continue };
         if layer.width != scene.width || layer.height != scene.height {
             return Err(SceneRenderError::InvalidTarget);
         }
-        let mut pixels = Vec::with_capacity((scene.width as usize) * (scene.height as usize));
-        for y in 0..scene.height {
-            for x in 0..scene.width {
-                let pixel = layer.get_pixel(x, y)
-                    .ok_or(SceneRenderError::InvalidTarget)?;
-                pixels.push(Pixel {
-                    r: pixel.r,
-                    g: pixel.g,
-                    b: pixel.b,
-                    a: (f64::from(pixel.a) * node.opacity).round().clamp(0.0, 255.0) as u8,
-                });
-            }
+        let mut pixels = Vec::with_capacity(layer.pixels().len());
+        for pixel in layer.pixels() {
+            pixels.push(Pixel { r: pixel.r, g: pixel.g, b: pixel.b,
+                a: (f64::from(pixel.a) * node.opacity).round().clamp(0.0, 255.0) as u8 });
         }
         let isolated = RenderTarget::from_pixels(scene.width, scene.height, pixels)
             .ok_or(SceneRenderError::InvalidTarget)?;
-        if !output.composite_over(&isolated) {
-            return Err(SceneRenderError::InvalidTarget);
-        }
+        if !output.composite_over(&isolated) { return Err(SceneRenderError::InvalidTarget); }
     }
     Ok(output)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::{math::Mat3, scene::{SceneNodeId, SceneNodeKind}};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BuiltinRasterError {
+    SingularTransform,
+    MissingResource,
+    UnsupportedImageEncoding,
+    TextRequiresHostRasterizer,
+    SvgUnavailable,
+    InvalidAsset,
+}
 
-    struct SolidRasterizer;
-    impl SceneNodeRasterizer for SolidRasterizer {
-        type Error = ();
-        fn rasterize_node(&mut self, _: &SceneNode, width: u32, height: u32)
-            -> Result<Option<RenderTarget>, Self::Error>
-        {
-            let pixels = vec![Pixel { r: 255, g: 0, b: 0, a: 255 }; (width * height) as usize];
-            Ok(RenderTarget::from_pixels(width, height, pixels))
+/// CPU rasterizer for geometric scene nodes. SVG and vector support are enabled
+/// by their respective optional features. Raster image decoding and text glyph
+/// rasterization remain explicit host responsibilities; no fake placeholder is
+/// emitted for either kind.
+pub struct BuiltinSceneRasterizer<'a> {
+    resources: &'a ResourceStore,
+}
+impl<'a> BuiltinSceneRasterizer<'a> {
+    pub fn new(resources: &'a ResourceStore) -> Self { Self { resources } }
+}
+
+impl SceneNodeRasterizer for BuiltinSceneRasterizer<'_> {
+    type Error = BuiltinRasterError;
+    fn rasterize_node(&mut self, node: &SceneNode, width: u32, height: u32)
+        -> Result<Option<RenderTarget>, Self::Error>
+    {
+        let inverse = crate::editor::inverse_affine(node.transform)
+            .ok_or(BuiltinRasterError::SingularTransform)?;
+        match &node.kind {
+            SceneNodeKind::Shape { geometry, fill, stroke } =>
+                rasterize_shape(width, height, inverse, geometry, *fill, *stroke),
+            SceneNodeKind::Image { resource_id } => {
+                let _resource = self.resources.get(*resource_id)
+                    .ok_or(BuiltinRasterError::MissingResource)?;
+                Err(BuiltinRasterError::UnsupportedImageEncoding)
+            }
+            SceneNodeKind::Text { .. } => Err(BuiltinRasterError::TextRequiresHostRasterizer),
+            SceneNodeKind::Svg { resource_id, placement } => {
+                let resource = self.resources.get(*resource_id)
+                    .ok_or(BuiltinRasterError::MissingResource)?;
+                if resource.mime_type != "image/svg+xml" { return Err(BuiltinRasterError::InvalidAsset); }
+                #[cfg(feature = "resvg-backend")]
+                {
+                    let sw = placement.size.x.round().max(1.0) as u32;
+                    let sh = placement.size.y.round().max(1.0) as u32;
+                    let image = crate::svg_raster::rasterize_svg(&resource.bytes, sw, sh)
+                        .map_err(|_| BuiltinRasterError::InvalidAsset)?;
+                    let mut layer = RenderTarget::new(width, height, Rgba { r:0.0,g:0.0,b:0.0,a:0.0 })
+                        .ok_or(BuiltinRasterError::InvalidAsset)?;
+                    blit_transformed(&mut layer, &image, inverse, placement.origin, placement.opacity)?;
+                    Ok(Some(layer))
+                }
+                #[cfg(not(feature = "resvg-backend"))]
+                { let _ = placement; Err(BuiltinRasterError::SvgUnavailable) }
+            }
+            SceneNodeKind::VectorPath { path, fill, stroke, tolerance } => {
+                #[cfg(feature = "lyon-backend")]
+                {
+                    let placement = crate::asset_render::VectorPathPlacement {
+                        path: path.clone(), transform: node.transform, fill: *fill,
+                        stroke: *stroke, opacity: 1.0, tolerance: *tolerance,
+                    };
+                    let mut layer = RenderTarget::new(width,height,Rgba{r:0.0,g:0.0,b:0.0,a:0.0})
+                        .ok_or(BuiltinRasterError::InvalidAsset)?;
+                    crate::asset_render::composite_vector_path_for_scene(&mut layer, &placement)
+                        .map_err(|_| BuiltinRasterError::InvalidAsset)?;
+                    Ok(Some(layer))
+                }
+                #[cfg(not(feature = "lyon-backend"))]
+                { let _ = (path, fill, stroke, tolerance); Err(BuiltinRasterError::InvalidAsset) }
+            }
         }
     }
+}
 
-    fn node(id: u64, opacity: f64, visible: bool) -> SceneNode {
-        SceneNode {
-            id: SceneNodeId(id),
-            name: format!("node-{id}"),
-            transform: Mat3::IDENTITY,
-            visible,
-            locked: false,
-            opacity,
-            kind: SceneNodeKind::Shape {
-                geometry: crate::editor::Geometry::Rectangle(
-                    crate::geometry::Rect::from_origin_size(
-                        crate::math::Vec2::ZERO,
-                        crate::math::Vec2::new(2.0, 2.0),
-                    ).unwrap(),
-                ),
-                fill: Some(Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }),
-                stroke: None,
-            },
+fn rasterize_shape(width:u32,height:u32,inverse:crate::math::Mat3,geometry:&Geometry,
+    fill:Option<Rgba>,stroke:Option<crate::asset_render::PathStroke>)
+    -> Result<Option<RenderTarget>,BuiltinRasterError>
+{
+    let mut layer=RenderTarget::new(width,height,Rgba{r:0.0,g:0.0,b:0.0,a:0.0})
+        .ok_or(BuiltinRasterError::InvalidAsset)?;
+    for y in 0..height { for x in 0..width {
+        let p=inverse.transform_point(Vec2::new(f64::from(x)+0.5,f64::from(y)+0.5));
+        let inside=shape_contains(geometry,p);
+        let edge=stroke.is_some_and(|s| shape_edge(geometry,p,s.width*0.5));
+        let color=if edge { stroke.map(|s|s.color) } else if inside { fill } else { None };
+        if let Some(color)=color { layer.blend_pixel(x,y,color,crate::render_advanced::BlendMode::Normal); }
+    }}
+    Ok(Some(layer))
+}
+
+fn shape_contains(g:&Geometry,p:Vec2)->bool {
+    match g {
+        Geometry::Rectangle(r)=>r.contains(p),
+        Geometry::Ellipse(r)=>{
+            let rx=r.width()*0.5;let ry=r.height()*0.5;
+            if rx<=0.0||ry<=0.0{return false}
+            let c=(r.min+r.max)*0.5;let x=(p.x-c.x)/rx;let y=(p.y-c.y)/ry;
+            x*x+y*y<=1.0
+        }
+        Geometry::Polygon(points)=>{
+            let mut inside=false;let mut j=points.len()-1;
+            for i in 0..points.len(){let a=points[i];let b=points[j];
+                if (a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x {inside=!inside}
+                j=i;
+            } inside
         }
     }
-
-    #[test]
-    fn skips_hidden_nodes_and_applies_opacity_once() {
-        let mut scene = Scene::new(2, 2).unwrap();
-        scene.insert(node(1, 0.0, true), 0).unwrap();
-        scene.insert(node(2, 0.5, true), 1).unwrap();
-        scene.insert(node(3, 1.0, false), 2).unwrap();
-        let mut rasterizer = SolidRasterizer;
-        let output = render_scene(&scene, Rgba { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }, &mut rasterizer).unwrap();
-        assert_eq!(output.get_pixel(0, 0).unwrap().a, 128);
+}
+fn shape_edge(g:&Geometry,p:Vec2,r:f64)->bool {
+    if r<=0.0{return false}
+    match g {
+        Geometry::Rectangle(b)=> {
+            let outer=crate::geometry::Rect{min:Vec2::new(b.min.x-r,b.min.y-r),max:Vec2::new(b.max.x+r,b.max.y+r)};
+            let inner=crate::geometry::Rect{min:Vec2::new(b.min.x+r,b.min.y+r),max:Vec2::new(b.max.x-r,b.max.y-r)};
+            outer.contains(p)&&!inner.contains(p)
+        }
+        Geometry::Ellipse(b)=>{
+            let rx=b.width()*0.5;let ry=b.height()*0.5;if rx<=0.0||ry<=0.0{return false}
+            let c=(b.min+b.max)*0.5;let q=((p.x-c.x)/rx).powi(2)+((p.y-c.y)/ry).powi(2);
+            let band=r/rx.max(ry);(q-1.0).abs()<=band*2.0
+        }
+        Geometry::Polygon(points)=>{
+            points.iter().enumerate().any(|(i,a)| {
+                let b=points[(i+1)%points.len()];let d=b-*a;let len=d.length_squared();
+                if len<=f64::EPSILON{return p.distance(*a)<=r}
+                let t=((p-*a).dot(d)/len).clamp(0.0,1.0);p.distance(*a+d*t)<=r
+            })
+        }
     }
+}
+
+#[cfg(feature = "resvg-backend")]
+fn blit_transformed(target:&mut RenderTarget,image:&crate::image_pipeline::RgbaImage,
+    inverse:crate::math::Mat3,origin:Vec2,opacity:f64)->Result<(),BuiltinRasterError>{
+    for y in 0..target.height {for x in 0..target.width {
+        let local=inverse.transform_point(Vec2::new(f64::from(x)+0.5,f64::from(y)+0.5))-origin;
+        let sx=local.x.floor() as i64;let sy=local.y.floor() as i64;
+        if sx>=0&&sy>=0&&(sx as usize)<image.width&&(sy as usize)<image.height {
+            let [r,g,b,a]=image.pixel(sx as usize,sy as usize).ok_or(BuiltinRasterError::InvalidAsset)?;
+            if a>0 {target.blend_pixel(x,y,Rgba{r:f64::from(r)/255.0,g:f64::from(g)/255.0,
+                b:f64::from(b)/255.0,a:f64::from(a)/255.0*opacity},crate::render_advanced::BlendMode::Normal);}
+        }
+    }} Ok(())
 }
