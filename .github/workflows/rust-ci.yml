@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.89.0
       - run: cargo test --all-targets
-      - run: cargo test --all-targets --features open-source-renderers
+      - run: cargo test --all-targets --features "open-source-renderers,tiny-skia-scene-render,cpu-scene-render"
 
   clippy:
     name: Clippy
@@ -37,4 +37,4 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.89.0
         with:
           components: clippy
-      - run: cargo clippy --all-targets --features open-source-renderers -- -D warnings
+      - run: cargo clippy --all-targets --features "open-source-renderers,tiny-skia-scene-render,cpu-scene-render" -- -D warnings
