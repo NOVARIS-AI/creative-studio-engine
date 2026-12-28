@@ -277,10 +277,17 @@ impl CreativeStudioRuntime {
     #[wasm_bindgen(js_name = setTextFontSize)]
     pub fn set_text_font_size(&mut self, id: u64, font_size: f64) -> Result<(), JsValue> {
         if !font_size.is_finite() || !(1.0..=4096.0).contains(&font_size) {
-            return Err(JsValue::from_str("Font size is outside the supported range."));
+            return Err(JsValue::from_str(
+                "Font size is outside the supported range.",
+            ));
         }
         self.mutate_node(id, |node| {
-            if let SceneNodeKind::Text { font_size: current, line_height, .. } = &mut node.kind {
+            if let SceneNodeKind::Text {
+                font_size: current,
+                line_height,
+                ..
+            } = &mut node.kind
+            {
                 *current = font_size;
                 *line_height = font_size * 1.2;
                 Ok(())
@@ -630,15 +637,7 @@ mod tests {
         runtime.set_text_font_size(text_id, 40.0).unwrap();
         runtime.set_text(text_id, "Updated").unwrap();
         let image_id = runtime
-            .add_image(
-                "Photo",
-                "image/webp",
-                &[1, 2, 3],
-                5.0,
-                6.0,
-                180.0,
-                90.0,
-            )
+            .add_image("Photo", "image/webp", &[1, 2, 3], 5.0, 6.0, 180.0, 90.0)
             .unwrap();
         let image_resource = runtime
             .runtime
