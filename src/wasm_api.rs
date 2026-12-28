@@ -271,7 +271,7 @@ fn json_string(value: &str) -> String {
             '\n' => output.push_str("\\n"),
             '\r' => output.push_str("\\r"),
             '\t' => output.push_str("\\t"),
-            c if c <= '\\u{1f}' => output.push_str(&format!("\\u{:04x}", c as u32)),
+            c if c <= '\u{1f}' => output.push_str(&format!("\\u{:04x}", c as u32)),
             c => output.push(c),
         }
     }
@@ -306,4 +306,5 @@ mod tests {
         let color = parse_color("#aabbcc").unwrap();
         assert!((color.r - 170.0 / 255.0).abs() < 1e-12);
         assert_eq!(json_string("hello \"studio\""), r#""hello \"studio\"""#);
-    }}
+    }
+}
