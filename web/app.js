@@ -12,6 +12,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   let engineSyncFailed = false;
   const engineIds = new Map();
   const engineState = new Map();
+  let lastEngineOrder = [];
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const uid = () => "node-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
   const safeColor = (v) => /^#[0-9a-f]{6}$/i.test(v) ? v : "#8b7cf6";
@@ -55,7 +56,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       }
       const previous=engineState.get(o.id)||{};
       if(["x","y","w","h"].some(k=>o[k]!==previous[k])){
-        engine.setTransform(runtimeId,o.x,o.y,o.type==="image"?o.w/Math.max(1,previous.w||o.w):1,o.type==="image"?o.h/Math.max(1,previous.h||o.h):1);
+        engine.setTransform(runtimeId,o.x,o.y,o.type==="image"?o.w:1,o.type==="image"?o.h:1);
         if(o.type==="rect"||o.type==="ellipse") engine.setGeometry(runtimeId,o.w,o.h);
       }
       if(o.fill!==previous.fill && o.type!=="image") engine.setFill(runtimeId,o.fill);
@@ -64,11 +65,15 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
         engine.setState(runtimeId,o.visible!==false,false,o.opacity);
       engineState.set(o.id,clone(o));
     }
-    state.objects.forEach((o,index)=>{ const id=engineIds.get(o.id); if(id) engine.reorder(id,index); });
+    const order=state.objects.map(o=>engineIds.get(o.id));
+    if(order.some((id,index)=>id!==lastEngineOrder[index]) || order.length!==lastEngineOrder.length){
+      order.forEach((id,index)=>{ if(id) engine.reorder(id,index); });
+      lastEngineOrder=order;
+    }
   }
   async function openEngineArchive(bytes){
     engine=await CreativeStudioEngineBridge.fromArchive(bytes);
-    engineIds.clear(); engineState.clear();
+    engineIds.clear(); engineState.clear(); lastEngineOrder=[];
     const snapshot=engine.snapshot();
     state.objects=snapshot.nodes.map(node=>{
       const id="engine-"+node.id;
@@ -76,8 +81,9 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       const obj={id,type:node.type,name:node.name,x:node.x,y:node.y,w:node.w,h:node.h,fill:node.fill,opacity:node.opacity,text:node.text||"",fontSize:node.fontSize||48,src:"",visible:node.visible!==false};
       if(node.type==="image" && node.resourceId){
         const bytes=engine.resourceBytes(node.resourceId);
+        const mime=engine.resourceMime(node.resourceId);
         let binary=""; bytes.forEach(value=>binary+=String.fromCharCode(value));
-        obj.src="data:image/png;base64,"+btoa(binary);
+        obj.src="data:"+mime+";base64,"+btoa(binary);
       }
       engineState.set(id,clone(obj));
       return obj;
