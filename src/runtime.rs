@@ -68,12 +68,30 @@ pub enum RuntimeResult {
 /// Stable scene actions shared by canvas adapters, automation and AI tool dispatch.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SceneRuntimeAction {
-    Add { node: SceneNode, index: usize },
-    Select { ids: Vec<SceneNodeId> },
-    Transform { id: SceneNodeId, transform: Mat3 },
-    SetState { id: SceneNodeId, visible: bool, locked: bool, opacity: f64 },
-    Reorder { id: SceneNodeId, index: usize },
-    Remove { id: SceneNodeId },
+    Add {
+        node: SceneNode,
+        index: usize,
+    },
+    Select {
+        ids: Vec<SceneNodeId>,
+    },
+    Transform {
+        id: SceneNodeId,
+        transform: Mat3,
+    },
+    SetState {
+        id: SceneNodeId,
+        visible: bool,
+        locked: bool,
+        opacity: f64,
+    },
+    Reorder {
+        id: SceneNodeId,
+        index: usize,
+    },
+    Remove {
+        id: SceneNodeId,
+    },
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum SceneRuntimeResult {
@@ -160,8 +178,8 @@ impl StudioRuntime {
         let spatial = build_spatial_index(&document)?;
         let mut history = DocumentHistory::new();
         history.record(&document)?;
-        let scene = Scene::new(document.width, document.height)
-            .ok_or(RuntimeError::InvalidDocument)?;
+        let scene =
+            Scene::new(document.width, document.height).ok_or(RuntimeError::InvalidDocument)?;
         Ok(Self {
             editor: EditorState::new(document),
             layers: LayerTree::default(),
@@ -199,95 +217,203 @@ impl StudioRuntime {
     }
 
     /// Current selection in the first-class scene, shared by canvas and automation adapters.
-    pub fn scene_selection(&self) -> &[SceneNodeId] { &self.scene_selection }
+    pub fn scene_selection(&self) -> &[SceneNodeId] {
+        &self.scene_selection
+    }
 
     /// Select existing, visible and unlocked scene nodes without mutating document revision.
     pub fn select_scene_nodes(&mut self, ids: Vec<SceneNodeId>) -> Result<(), RuntimeError> {
-        let mut unique=HashSet::new();
+        let mut unique = HashSet::new();
         for id in &ids {
-            let node=self.scene.get(*id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+            let node = self
+                .scene
+                .get(*id)
+                .ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
             if !node.visible || node.locked || !unique.insert(*id) {
                 return Err(RuntimeError::InvalidDocument);
             }
         }
-        self.scene_selection=ids;
+        self.scene_selection = ids;
         Ok(())
     }
 
     /// Set the authoritative transform for a scene node as one revisioned mutation.
-    pub fn set_scene_node_transform(&mut self,id:SceneNodeId,transform:Mat3)->Result<(),RuntimeError>{
-        if crate::editor::inverse_affine(transform).is_none(){return Err(RuntimeError::InvalidDocument)}
-        let next=self.next_revision()?;
-        let node=self.scene.nodes.iter_mut().find(|node|node.id==id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
-        let before=node.transform;node.transform=transform;
-        if !node.validate(){node.transform=before;return Err(RuntimeError::InvalidDocument)}
-        self.revision=next;Ok(())
+    pub fn set_scene_node_transform(
+        &mut self,
+        id: SceneNodeId,
+        transform: Mat3,
+    ) -> Result<(), RuntimeError> {
+        if crate::editor::inverse_affine(transform).is_none() {
+            return Err(RuntimeError::InvalidDocument);
+        }
+        let next = self.next_revision()?;
+        let node = self
+            .scene
+            .nodes
+            .iter_mut()
+            .find(|node| node.id == id)
+            .ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+        let before = node.transform;
+        node.transform = transform;
+        if !node.validate() {
+            node.transform = before;
+            return Err(RuntimeError::InvalidDocument);
+        }
+        self.revision = next;
+        Ok(())
     }
 
     /// Render the runtime-owned mixed scene through the same ordered compositor used by app adapters.
-    pub fn render_mixed_scene<R:SceneNodeRasterizer>(&self,background:Rgba,rasterizer:&mut R)
-        ->Result<RenderTarget,SceneRenderError<R::Error>> {
-        scene_render::render_scene(&self.scene,background,rasterizer)
+    pub fn render_mixed_scene<R: SceneNodeRasterizer>(
+        &self,
+        background: Rgba,
+        rasterizer: &mut R,
+    ) -> Result<RenderTarget, SceneRenderError<R::Error>> {
+        scene_render::render_scene(&self.scene, background, rasterizer)
     }
 
     /// Render and encode the authoritative mixed scene as PNG (CPU host feature required).
-    #[cfg(feature="cpu-scene-render")]
-    pub fn export_mixed_scene_png(&self,background:Rgba,host:crate::scene_render_cpu::CpuSceneHostServices)
-        ->Result<Vec<u8>,String> {
-        let target=self.render_mixed_scene_cpu(background,host).map_err(|error|format!("{error:?}"))?;
-        let mut rgba=Vec::with_capacity(target.pixels().len()*4);
-        for pixel in target.pixels(){rgba.extend_from_slice(&[pixel.r,pixel.g,pixel.b,pixel.a]);}
-        let image=image::RgbaImage::from_raw(target.width,target.height,rgba).ok_or("invalid scene PNG surface")?;
-        let mut cursor=std::io::Cursor::new(Vec::new());
-        image::DynamicImage::ImageRgba8(image).write_to(&mut cursor,image::ImageFormat::Png)
-            .map_err(|error|error.to_string())?;
+    #[cfg(feature = "cpu-scene-render")]
+    pub fn export_mixed_scene_png(
+        &self,
+        background: Rgba,
+        host: crate::scene_render_cpu::CpuSceneHostServices,
+    ) -> Result<Vec<u8>, String> {
+        let target = self
+            .render_mixed_scene_cpu(background, host)
+            .map_err(|error| format!("{error:?}"))?;
+        let mut rgba = Vec::with_capacity(target.pixels().len() * 4);
+        for pixel in target.pixels() {
+            rgba.extend_from_slice(&[pixel.r, pixel.g, pixel.b, pixel.a]);
+        }
+        let image = image::RgbaImage::from_raw(target.width, target.height, rgba)
+            .ok_or("invalid scene PNG surface")?;
+        let mut cursor = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image)
+            .write_to(&mut cursor, image::ImageFormat::Png)
+            .map_err(|error| error.to_string())?;
         Ok(cursor.into_inner())
     }
 
     /// Built-in optional CPU image/font renderer for hosts that register their own font bytes.
-    #[cfg(feature="cpu-scene-render")]
-    pub fn render_mixed_scene_cpu(&self,background:Rgba,host:crate::scene_render_cpu::CpuSceneHostServices)
-        ->Result<RenderTarget,SceneRenderError<crate::scene_render::HostedRasterError<crate::scene_render_cpu::CpuHostError>>> {
-        let mut rasterizer=crate::scene_render::HostedSceneRasterizer::new(&self.resources,host);
-        scene_render::render_scene(&self.scene,background,&mut rasterizer)
+    #[cfg(feature = "cpu-scene-render")]
+    pub fn render_mixed_scene_cpu(
+        &self,
+        background: Rgba,
+        host: crate::scene_render_cpu::CpuSceneHostServices,
+    ) -> Result<
+        RenderTarget,
+        SceneRenderError<
+            crate::scene_render::HostedRasterError<crate::scene_render_cpu::CpuHostError>,
+        >,
+    > {
+        let mut rasterizer = crate::scene_render::HostedSceneRasterizer::new(&self.resources, host);
+        scene_render::render_scene(&self.scene, background, &mut rasterizer)
     }
 
     /// Revision-checked scene action entry point for AI/automation and interactive canvas clients.
-    pub fn execute_scene_action(&mut self,expected_revision:u64,action:SceneRuntimeAction)
-        ->Result<SceneRuntimeResult,RuntimeError>{
-        if expected_revision!=self.revision{return Err(RuntimeError::StaleEngineContext{expected:self.revision,actual:expected_revision})}
-        match action{
-            SceneRuntimeAction::Add{node,index}=>{self.add_scene_node(node,index)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
-            SceneRuntimeAction::Select{ids}=>{self.select_scene_nodes(ids)?;Ok(SceneRuntimeResult::Selected{ids:self.scene_selection.clone()})}
-            SceneRuntimeAction::Transform{id,transform}=>{self.set_scene_node_transform(id,transform)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
-            SceneRuntimeAction::SetState{id,visible,locked,opacity}=>{
-                if !opacity.is_finite()||!(0.0..=1.0).contains(&opacity){return Err(RuntimeError::InvalidDocument)}
-                let next=self.next_revision()?;
-                let node=self.scene.nodes.iter_mut().find(|node|node.id==id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
-                let before=(node.visible,node.locked,node.opacity);
-                node.visible=visible;node.locked=locked;node.opacity=opacity;
-                if !node.validate(){(node.visible,node.locked,node.opacity)=before;return Err(RuntimeError::InvalidDocument)}
-                if !visible||locked{self.scene_selection.retain(|selected|*selected!=id)}
-                self.revision=next;Ok(SceneRuntimeResult::Applied{revision:self.revision})
+    pub fn execute_scene_action(
+        &mut self,
+        expected_revision: u64,
+        action: SceneRuntimeAction,
+    ) -> Result<SceneRuntimeResult, RuntimeError> {
+        if expected_revision != self.revision {
+            return Err(RuntimeError::StaleEngineContext {
+                expected: self.revision,
+                actual: expected_revision,
+            });
+        }
+        match action {
+            SceneRuntimeAction::Add { node, index } => {
+                self.add_scene_node(node, index)?;
+                Ok(SceneRuntimeResult::Applied {
+                    revision: self.revision,
+                })
             }
-            SceneRuntimeAction::Reorder{id,index}=>{self.reorder_scene_node(id,index)?;Ok(SceneRuntimeResult::Applied{revision:self.revision})}
-            SceneRuntimeAction::Remove{id}=>{self.remove_scene_node(id)?;Ok(SceneRuntimeResult::Removed{id})}
+            SceneRuntimeAction::Select { ids } => {
+                self.select_scene_nodes(ids)?;
+                Ok(SceneRuntimeResult::Selected {
+                    ids: self.scene_selection.clone(),
+                })
+            }
+            SceneRuntimeAction::Transform { id, transform } => {
+                self.set_scene_node_transform(id, transform)?;
+                Ok(SceneRuntimeResult::Applied {
+                    revision: self.revision,
+                })
+            }
+            SceneRuntimeAction::SetState {
+                id,
+                visible,
+                locked,
+                opacity,
+            } => {
+                if !opacity.is_finite() || !(0.0..=1.0).contains(&opacity) {
+                    return Err(RuntimeError::InvalidDocument);
+                }
+                let next = self.next_revision()?;
+                let node = self
+                    .scene
+                    .nodes
+                    .iter_mut()
+                    .find(|node| node.id == id)
+                    .ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+                let before = (node.visible, node.locked, node.opacity);
+                node.visible = visible;
+                node.locked = locked;
+                node.opacity = opacity;
+                if !node.validate() {
+                    (node.visible, node.locked, node.opacity) = before;
+                    return Err(RuntimeError::InvalidDocument);
+                }
+                if !visible || locked {
+                    self.scene_selection.retain(|selected| *selected != id)
+                }
+                self.revision = next;
+                Ok(SceneRuntimeResult::Applied {
+                    revision: self.revision,
+                })
+            }
+            SceneRuntimeAction::Reorder { id, index } => {
+                self.reorder_scene_node(id, index)?;
+                Ok(SceneRuntimeResult::Applied {
+                    revision: self.revision,
+                })
+            }
+            SceneRuntimeAction::Remove { id } => {
+                self.remove_scene_node(id)?;
+                Ok(SceneRuntimeResult::Removed { id })
+            }
         }
     }
 
     /// Insert a scene node atomically and advance the runtime revision.
     pub fn add_scene_node(&mut self, node: SceneNode, index: usize) -> Result<(), RuntimeError> {
-        if let crate::scene::SceneNodeKind::Image { resource_id } | crate::scene::SceneNodeKind::Svg { resource_id, .. } = &node.kind {
-            let resource = self.resources.get(*resource_id).ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
+        if let crate::scene::SceneNodeKind::Image { resource_id }
+        | crate::scene::SceneNodeKind::Svg { resource_id, .. } = &node.kind
+        {
+            let resource = self
+                .resources
+                .get(*resource_id)
+                .ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
             let valid_kind = match &node.kind {
-                crate::scene::SceneNodeKind::Image { .. } => resource.kind == ResourceKind::RasterImage,
-                crate::scene::SceneNodeKind::Svg { .. } => resource.kind == ResourceKind::VectorImage && resource.mime_type.eq_ignore_ascii_case("image/svg+xml"),
+                crate::scene::SceneNodeKind::Image { .. } => {
+                    resource.kind == ResourceKind::RasterImage
+                }
+                crate::scene::SceneNodeKind::Svg { .. } => {
+                    resource.kind == ResourceKind::VectorImage
+                        && resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
+                }
                 _ => false,
             };
-            if !valid_kind { return Err(RuntimeError::InvalidDocument); }
+            if !valid_kind {
+                return Err(RuntimeError::InvalidDocument);
+            }
         }
         let next_revision = self.next_revision()?;
-        self.scene.insert(node, index).map_err(RuntimeError::Scene)?;
+        self.scene
+            .insert(node, index)
+            .map_err(RuntimeError::Scene)?;
         self.revision = next_revision;
         Ok(())
     }
@@ -303,14 +429,18 @@ impl StudioRuntime {
         for node in &scene.nodes {
             match &node.kind {
                 crate::scene::SceneNodeKind::Image { resource_id } => {
-                    let resource = self.resources.get(*resource_id)
+                    let resource = self
+                        .resources
+                        .get(*resource_id)
                         .ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
                     if resource.kind != ResourceKind::RasterImage {
                         return Err(RuntimeError::InvalidDocument);
                     }
                 }
                 crate::scene::SceneNodeKind::Svg { resource_id, .. } => {
-                    let resource = self.resources.get(*resource_id)
+                    let resource = self
+                        .resources
+                        .get(*resource_id)
                         .ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;
                     if resource.kind != ResourceKind::VectorImage
                         || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
@@ -323,7 +453,8 @@ impl StudioRuntime {
         }
         let next_revision = self.next_revision()?;
         self.scene = scene;
-        self.scene_selection.retain(|id| self.scene.get(*id).is_some());
+        self.scene_selection
+            .retain(|id| self.scene.get(*id).is_some());
         self.revision = next_revision;
         Ok(())
     }
@@ -336,7 +467,11 @@ impl StudioRuntime {
         Ok(node)
     }
 
-    pub fn reorder_scene_node(&mut self, id: SceneNodeId, index: usize) -> Result<(), RuntimeError> {
+    pub fn reorder_scene_node(
+        &mut self,
+        id: SceneNodeId,
+        index: usize,
+    ) -> Result<(), RuntimeError> {
         let next_revision = self.next_revision()?;
         self.scene.reorder(id, index).map_err(RuntimeError::Scene)?;
         self.revision = next_revision;
@@ -448,9 +583,9 @@ impl StudioRuntime {
             | crate::scene::SceneNodeKind::Svg { resource_id, .. } => *resource_id == id,
             _ => false,
         });
-        let archived_uses_resource = self.assets.iter().any(|asset| {
-            matches!(asset, ArchivedAsset::Svg { resource_id, .. } if *resource_id == id)
-        });
+        let archived_uses_resource = self.assets.iter().any(
+            |asset| matches!(asset, ArchivedAsset::Svg { resource_id, .. } if *resource_id == id),
+        );
         if scene_uses_resource || archived_uses_resource {
             return Err(RuntimeError::InvalidDocument);
         }
@@ -851,8 +986,6 @@ impl StudioRuntime {
         self.revision = next_revision;
         Ok(())
     }
-
-
 }
 
 fn build_spatial_index(document: &Document) -> Result<SpatialIndex, RuntimeError> {
@@ -899,7 +1032,12 @@ mod tests {
                 geometry: Geometry::Rectangle(
                     Rect::from_origin_size(Vec2::ZERO, Vec2::new(8.0, 8.0)).unwrap(),
                 ),
-                fill: Some(Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }),
+                fill: Some(Rgba {
+                    r: 1.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 1.0,
+                }),
                 stroke: None,
             },
         };
@@ -908,7 +1046,10 @@ mod tests {
         assert_eq!(rt.scene().nodes[0].id, SceneNodeId(40));
         rt.reorder_scene_node(SceneNodeId(40), 0).unwrap();
         assert_eq!(rt.revision(), 2);
-        assert_eq!(rt.remove_scene_node(SceneNodeId(40)).unwrap().id, SceneNodeId(40));
+        assert_eq!(
+            rt.remove_scene_node(SceneNodeId(40)).unwrap().id,
+            SceneNodeId(40)
+        );
         assert!(rt.scene().nodes.is_empty());
     }
 
@@ -916,7 +1057,9 @@ mod tests {
     fn scene_resource_references_are_checked_and_protected() {
         use crate::scene::{SceneNode, SceneNodeId, SceneNodeKind};
         let mut rt = runtime();
-        let id = rt.insert_resource(ResourceKind::RasterImage, "image/png", vec![1, 2, 3]).unwrap();
+        let id = rt
+            .insert_resource(ResourceKind::RasterImage, "image/png", vec![1, 2, 3])
+            .unwrap();
         let node = SceneNode {
             id: SceneNodeId(7),
             name: "image".into(),
@@ -936,7 +1079,10 @@ mod tests {
     fn replacing_scene_is_atomic_and_requires_document_dimensions() {
         let mut rt = runtime();
         let mut invalid = Scene::new(128, 64).unwrap();
-        assert_eq!(rt.replace_scene(invalid.clone()), Err(RuntimeError::InvalidDocument));
+        assert_eq!(
+            rt.replace_scene(invalid.clone()),
+            Err(RuntimeError::InvalidDocument)
+        );
         assert!(rt.scene().nodes.is_empty());
         invalid.width = 64;
         rt.replace_scene(invalid).unwrap();
@@ -1099,8 +1245,24 @@ mod tests {
             .unwrap();
         let layer = rt.create_layer("Artwork", None).unwrap();
         rt.assign_object_to_layer(id, layer).unwrap();
-        let raster_id = rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4]).unwrap();
-        rt.add_scene_node(SceneNode { id: SceneNodeId(41), name: "saved raster".into(), transform: Mat3::translation(5.0, 6.0), visible: true, locked: false, opacity: 0.85, kind: crate::scene::SceneNodeKind::Image { resource_id: raster_id } }, 0).unwrap();
+        let raster_id = rt
+            .insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4])
+            .unwrap();
+        rt.add_scene_node(
+            SceneNode {
+                id: SceneNodeId(41),
+                name: "saved raster".into(),
+                transform: Mat3::translation(5.0, 6.0),
+                visible: true,
+                locked: false,
+                opacity: 0.85,
+                kind: crate::scene::SceneNodeKind::Image {
+                    resource_id: raster_id,
+                },
+            },
+            0,
+        )
+        .unwrap();
         let svg_id = rt
             .insert_resource(
                 ResourceKind::VectorImage,
@@ -1160,71 +1322,188 @@ mod tests {
     }
     #[test]
     fn scene_canvas_selection_transform_and_render_share_runtime_state() {
-        let mut rt=runtime();
-        let id=SceneNodeId(77);
-        rt.add_scene_node(SceneNode{id,name:"canvas shape".into(),transform:Mat3::IDENTITY,
-            visible:true,locked:false,opacity:1.0,
-            kind:crate::scene::SceneNodeKind::Shape{
-                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(4.0,4.0)).unwrap()),
-                fill:Some(Rgba{r:0.0,g:1.0,b:0.0,a:1.0}),stroke:None}},0).unwrap();
+        let mut rt = runtime();
+        let id = SceneNodeId(77);
+        rt.add_scene_node(
+            SceneNode {
+                id,
+                name: "canvas shape".into(),
+                transform: Mat3::IDENTITY,
+                visible: true,
+                locked: false,
+                opacity: 1.0,
+                kind: crate::scene::SceneNodeKind::Shape {
+                    geometry: Geometry::Rectangle(
+                        Rect::from_origin_size(Vec2::ZERO, Vec2::new(4.0, 4.0)).unwrap(),
+                    ),
+                    fill: Some(Rgba {
+                        r: 0.0,
+                        g: 1.0,
+                        b: 0.0,
+                        a: 1.0,
+                    }),
+                    stroke: None,
+                },
+            },
+            0,
+        )
+        .unwrap();
         rt.select_scene_nodes(vec![id]).unwrap();
-        assert_eq!(rt.scene_selection(),&[id]);
-        rt.set_scene_node_transform(id,Mat3::translation(6.0,3.0)).unwrap();
-        assert_eq!(rt.revision(),2);
-        let mut rasterizer=crate::scene_render::BuiltinSceneRasterizer::new(rt.resources());
-        let rendered=rt.render_mixed_scene(Rgba{r:0.0,g:0.0,b:0.0,a:0.0},&mut rasterizer).unwrap();
-        assert_eq!(rendered.get_pixel(6,3).unwrap().g,255);
-        assert_eq!(rendered.get_pixel(0,0).unwrap(),crate::render::Pixel::TRANSPARENT);
+        assert_eq!(rt.scene_selection(), &[id]);
+        rt.set_scene_node_transform(id, Mat3::translation(6.0, 3.0))
+            .unwrap();
+        assert_eq!(rt.revision(), 2);
+        let mut rasterizer = crate::scene_render::BuiltinSceneRasterizer::new(rt.resources());
+        let rendered = rt
+            .render_mixed_scene(
+                Rgba {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.0,
+                },
+                &mut rasterizer,
+            )
+            .unwrap();
+        assert_eq!(rendered.get_pixel(6, 3).unwrap().g, 255);
+        assert_eq!(
+            rendered.get_pixel(0, 0).unwrap(),
+            crate::render::Pixel::TRANSPARENT
+        );
         rt.remove_scene_node(id).unwrap();
         assert!(rt.scene_selection().is_empty());
     }
 
     #[test]
     fn scene_selection_rejects_hidden_locked_and_duplicate_nodes() {
-        let mut rt=runtime();
-        let id=SceneNodeId(78);
-        rt.add_scene_node(SceneNode{id,name:"locked".into(),transform:Mat3::IDENTITY,
-            visible:true,locked:true,opacity:1.0,
-            kind:crate::scene::SceneNodeKind::Shape{
-                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(2.0,2.0)).unwrap()),
-                fill:Some(Rgba{r:1.0,g:1.0,b:1.0,a:1.0}),stroke:None}},0).unwrap();
-        assert_eq!(rt.select_scene_nodes(vec![id]),Err(RuntimeError::InvalidDocument));
+        let mut rt = runtime();
+        let id = SceneNodeId(78);
+        rt.add_scene_node(
+            SceneNode {
+                id,
+                name: "locked".into(),
+                transform: Mat3::IDENTITY,
+                visible: true,
+                locked: true,
+                opacity: 1.0,
+                kind: crate::scene::SceneNodeKind::Shape {
+                    geometry: Geometry::Rectangle(
+                        Rect::from_origin_size(Vec2::ZERO, Vec2::new(2.0, 2.0)).unwrap(),
+                    ),
+                    fill: Some(Rgba {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                        a: 1.0,
+                    }),
+                    stroke: None,
+                },
+            },
+            0,
+        )
+        .unwrap();
+        assert_eq!(
+            rt.select_scene_nodes(vec![id]),
+            Err(RuntimeError::InvalidDocument)
+        );
         assert!(rt.scene_selection().is_empty());
     }
 
     #[test]
     fn revision_checked_scene_gateway_rejects_stale_automation_and_updates_state() {
-        let mut rt=runtime();
-        let id=SceneNodeId(90);
-        let node=SceneNode{id,name:"automation node".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,
-            kind:crate::scene::SceneNodeKind::Shape{
-                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(3.0,3.0)).unwrap()),
-                fill:Some(Rgba{r:1.0,g:0.0,b:0.0,a:1.0}),stroke:None}};
-        let added=rt.execute_scene_action(0,SceneRuntimeAction::Add{node,index:0}).unwrap();
-        assert_eq!(added,SceneRuntimeResult::Applied{revision:1});
-        assert_eq!(rt.execute_scene_action(0,SceneRuntimeAction::Select{ids:vec![id]}),
-            Err(RuntimeError::StaleEngineContext{expected:1,actual:0}));
-        assert_eq!(rt.execute_scene_action(1,SceneRuntimeAction::Select{ids:vec![id]}).unwrap(),
-            SceneRuntimeResult::Selected{ids:vec![id]});
-        rt.execute_scene_action(1,SceneRuntimeAction::SetState{id,visible:false,locked:false,opacity:0.5}).unwrap();
+        let mut rt = runtime();
+        let id = SceneNodeId(90);
+        let node = SceneNode {
+            id,
+            name: "automation node".into(),
+            transform: Mat3::IDENTITY,
+            visible: true,
+            locked: false,
+            opacity: 1.0,
+            kind: crate::scene::SceneNodeKind::Shape {
+                geometry: Geometry::Rectangle(
+                    Rect::from_origin_size(Vec2::ZERO, Vec2::new(3.0, 3.0)).unwrap(),
+                ),
+                fill: Some(Rgba {
+                    r: 1.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 1.0,
+                }),
+                stroke: None,
+            },
+        };
+        let added = rt
+            .execute_scene_action(0, SceneRuntimeAction::Add { node, index: 0 })
+            .unwrap();
+        assert_eq!(added, SceneRuntimeResult::Applied { revision: 1 });
+        assert_eq!(
+            rt.execute_scene_action(0, SceneRuntimeAction::Select { ids: vec![id] }),
+            Err(RuntimeError::StaleEngineContext {
+                expected: 1,
+                actual: 0
+            })
+        );
+        assert_eq!(
+            rt.execute_scene_action(1, SceneRuntimeAction::Select { ids: vec![id] })
+                .unwrap(),
+            SceneRuntimeResult::Selected { ids: vec![id] }
+        );
+        rt.execute_scene_action(
+            1,
+            SceneRuntimeAction::SetState {
+                id,
+                visible: false,
+                locked: false,
+                opacity: 0.5,
+            },
+        )
+        .unwrap();
         assert!(rt.scene_selection().is_empty());
-        assert_eq!(rt.revision(),2);
+        assert_eq!(rt.revision(), 2);
     }
 
-    #[cfg(feature="cpu-scene-render")]
+    #[cfg(feature = "cpu-scene-render")]
     #[test]
     fn mixed_scene_png_export_round_trips_rendered_pixels() {
-        let mut rt=runtime();
-        rt.add_scene_node(SceneNode{id:SceneNodeId(91),name:"export shape".into(),transform:Mat3::IDENTITY,
-            visible:true,locked:false,opacity:1.0,
-            kind:crate::scene::SceneNodeKind::Shape{
-                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(5.0,5.0)).unwrap()),
-                fill:Some(Rgba{r:0.0,g:0.0,b:1.0,a:1.0}),stroke:None}},0).unwrap();
-        let bytes=rt.export_mixed_scene_png(Rgba{r:0.0,g:0.0,b:0.0,a:0.0},
-            crate::scene_render_cpu::CpuSceneHostServices::new()).unwrap();
-        let decoded=image::load_from_memory(&bytes).unwrap().to_rgba8();
-        assert_eq!(decoded.get_pixel(2,2).0,[0,0,255,255]);
-        assert_eq!(decoded.dimensions(),(64,64));
+        let mut rt = runtime();
+        rt.add_scene_node(
+            SceneNode {
+                id: SceneNodeId(91),
+                name: "export shape".into(),
+                transform: Mat3::IDENTITY,
+                visible: true,
+                locked: false,
+                opacity: 1.0,
+                kind: crate::scene::SceneNodeKind::Shape {
+                    geometry: Geometry::Rectangle(
+                        Rect::from_origin_size(Vec2::ZERO, Vec2::new(5.0, 5.0)).unwrap(),
+                    ),
+                    fill: Some(Rgba {
+                        r: 0.0,
+                        g: 0.0,
+                        b: 1.0,
+                        a: 1.0,
+                    }),
+                    stroke: None,
+                },
+            },
+            0,
+        )
+        .unwrap();
+        let bytes = rt
+            .export_mixed_scene_png(
+                Rgba {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 0.0,
+                },
+                crate::scene_render_cpu::CpuSceneHostServices::new(),
+            )
+            .unwrap();
+        let decoded = image::load_from_memory(&bytes).unwrap().to_rgba8();
+        assert_eq!(decoded.get_pixel(2, 2).0, [0, 0, 255, 255]);
+        assert_eq!(decoded.dimensions(), (64, 64));
     }
-
 }

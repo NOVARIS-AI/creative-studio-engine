@@ -78,7 +78,9 @@ impl SceneNode {
                 ..
             } => {
                 content.len() <= 1_048_576
-                    && font_family.as_ref().is_none_or(|family| family.len() <= 1024)
+                    && font_family
+                        .as_ref()
+                        .is_none_or(|family| family.len() <= 1024)
                     && font_size.is_finite()
                     && (0.0..=4096.0).contains(font_size)
                     && line_height.is_finite()
@@ -138,9 +140,11 @@ impl Scene {
         self.width > 0
             && self.height > 0
             && self.nodes.iter().all(SceneNode::validate)
-            && self.nodes.iter().enumerate().all(|(index, node)| {
-                self.nodes[..index].iter().all(|prior| prior.id != node.id)
-            })
+            && self
+                .nodes
+                .iter()
+                .enumerate()
+                .all(|(index, node)| self.nodes[..index].iter().all(|prior| prior.id != node.id))
     }
 
     pub fn get(&self, id: SceneNodeId) -> Option<&SceneNode> {
@@ -162,13 +166,19 @@ impl Scene {
     }
 
     pub fn remove(&mut self, id: SceneNodeId) -> Result<SceneNode, SceneError> {
-        let index = self.nodes.iter().position(|node| node.id == id)
+        let index = self
+            .nodes
+            .iter()
+            .position(|node| node.id == id)
             .ok_or(SceneError::MissingNode)?;
         Ok(self.nodes.remove(index))
     }
 
     pub fn reorder(&mut self, id: SceneNodeId, index: usize) -> Result<(), SceneError> {
-        let old = self.nodes.iter().position(|node| node.id == id)
+        let old = self
+            .nodes
+            .iter()
+            .position(|node| node.id == id)
             .ok_or(SceneError::MissingNode)?;
         if index >= self.nodes.len() {
             return Err(SceneError::InvalidIndex);
@@ -194,8 +204,10 @@ fn valid_color(color: Rgba) -> bool {
 }
 
 fn valid_stroke(stroke: PathStroke) -> bool {
-    valid_color(stroke.color) && stroke.width.is_finite()
-        && stroke.width > 0.0 && stroke.width <= 100_000.0
+    valid_color(stroke.color)
+        && stroke.width.is_finite()
+        && stroke.width > 0.0
+        && stroke.width <= 100_000.0
 }
 
 #[cfg(test)]
@@ -215,7 +227,12 @@ mod tests {
                 geometry: Geometry::Rectangle(
                     Rect::from_origin_size(Vec2::ZERO, Vec2::new(20.0, 10.0)).unwrap(),
                 ),
-                fill: Some(Rgba { r: 0.2, g: 0.4, b: 0.8, a: 1.0 }),
+                fill: Some(Rgba {
+                    r: 0.2,
+                    g: 0.4,
+                    b: 0.8,
+                    a: 1.0,
+                }),
                 stroke: None,
             },
         }
@@ -236,7 +253,12 @@ mod tests {
                 font_size: 24.0,
                 line_height: 30.0,
                 align: TextAlign::Left,
-                color: Rgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 },
+                color: Rgba {
+                    r: 0.0,
+                    g: 0.0,
+                    b: 0.0,
+                    a: 1.0,
+                },
             },
         };
         assert!(node.validate());
@@ -250,7 +272,10 @@ mod tests {
         scene.insert(shape(1), 0).unwrap();
         scene.insert(shape(2), 1).unwrap();
         scene.reorder(SceneNodeId(1), 1).unwrap();
-        assert_eq!(scene.nodes.iter().map(|node| node.id.0).collect::<Vec<_>>(), vec![2, 1]);
+        assert_eq!(
+            scene.nodes.iter().map(|node| node.id.0).collect::<Vec<_>>(),
+            vec![2, 1]
+        );
         assert!(scene.validate());
     }
 

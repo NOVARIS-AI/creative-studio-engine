@@ -5,14 +5,14 @@
 use std::collections::BTreeMap;
 
 use crate::{
-    scene::{Scene, SceneNode, SceneNodeId, SceneNodeKind},
-    text_layout::TextAlign,
     asset_render::{ArchivedAsset, PathStroke, SvgPlacement, VectorPathPlacement},
     colour::Rgba,
     document_tree::{LayerId, LayerNode, LayerTree},
     editor::{Document, EditCommand, Geometry, GraphicObject, ObjectId},
     math::{Mat3, Vec2},
     resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
+    scene::{Scene, SceneNode, SceneNodeId, SceneNodeKind},
+    text_layout::TextAlign,
     vector_path::{PathCommand, VectorPath},
 };
 
@@ -224,7 +224,11 @@ pub fn decode_project(bytes: &[u8]) -> Result<ProjectArchive, ArchiveError> {
             assets.push(decode_asset(&mut r)?);
         }
     }
-    let scene = if version >= 3 { decode_scene(&mut r)? } else { Scene::new(width, height).ok_or(ArchiveError::InvalidDocument)? };
+    let scene = if version >= 3 {
+        decode_scene(&mut r)?
+    } else {
+        Scene::new(width, height).ok_or(ArchiveError::InvalidDocument)?
+    };
     if r.offset != bytes.len() {
         return Err(ArchiveError::TrailingData);
     }
@@ -255,16 +259,39 @@ fn validate_project(project: &ProjectArchive) -> Result<(), ArchiveError> {
         }
     }
     ResourceStore::from_resources(project.resource_budget_bytes, project.resources.clone())?;
-    if project.scene.width != project.document.width || project.scene.height != project.document.height || !project.scene.validate() { return Err(ArchiveError::InvalidDocument); }
+    if project.scene.width != project.document.width
+        || project.scene.height != project.document.height
+        || !project.scene.validate()
+    {
+        return Err(ArchiveError::InvalidDocument);
+    }
     for node in &project.scene.nodes {
         match &node.kind {
             SceneNodeKind::Image { resource_id } => {
-                let resource = project.resources.iter().find(|item| item.id == *resource_id).ok_or(ArchiveError::InvalidResource(ResourceError::MissingResource))?;
-                if resource.kind != ResourceKind::RasterImage { return Err(ArchiveError::InvalidData); }
+                let resource = project
+                    .resources
+                    .iter()
+                    .find(|item| item.id == *resource_id)
+                    .ok_or(ArchiveError::InvalidResource(
+                        ResourceError::MissingResource,
+                    ))?;
+                if resource.kind != ResourceKind::RasterImage {
+                    return Err(ArchiveError::InvalidData);
+                }
             }
             SceneNodeKind::Svg { resource_id, .. } => {
-                let resource = project.resources.iter().find(|item| item.id == *resource_id).ok_or(ArchiveError::InvalidResource(ResourceError::MissingResource))?;
-                if resource.kind != ResourceKind::VectorImage || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml") { return Err(ArchiveError::InvalidData); }
+                let resource = project
+                    .resources
+                    .iter()
+                    .find(|item| item.id == *resource_id)
+                    .ok_or(ArchiveError::InvalidResource(
+                        ResourceError::MissingResource,
+                    ))?;
+                if resource.kind != ResourceKind::VectorImage
+                    || !resource.mime_type.eq_ignore_ascii_case("image/svg+xml")
+                {
+                    return Err(ArchiveError::InvalidData);
+                }
             }
             _ => {}
         }
@@ -299,100 +326,278 @@ fn validate_project(project: &ProjectArchive) -> Result<(), ArchiveError> {
     Ok(())
 }
 
-
 fn encode_scene(w: &mut Writer, scene: &Scene) -> Result<(), ArchiveError> {
-    if !scene.validate() { return Err(ArchiveError::InvalidDocument); }
-    w.u32(scene.width); w.u32(scene.height);
+    if !scene.validate() {
+        return Err(ArchiveError::InvalidDocument);
+    }
+    w.u32(scene.width);
+    w.u32(scene.height);
     w.count(scene.nodes.len(), MAX_SCENE_NODES)?;
     for node in &scene.nodes {
-        w.u64(node.id.0); w.string(&node.name)?;
-        for row in node.transform.m { for value in row { w.f64(value); } }
-        w.bool(node.visible); w.bool(node.locked); w.f64(node.opacity);
+        w.u64(node.id.0);
+        w.string(&node.name)?;
+        for row in node.transform.m {
+            for value in row {
+                w.f64(value);
+            }
+        }
+        w.bool(node.visible);
+        w.bool(node.locked);
+        w.f64(node.opacity);
         match &node.kind {
-            SceneNodeKind::Image { resource_id } => { w.u8(0); w.u64(resource_id.0); }
-            SceneNodeKind::Text { content, font_family, font_size, line_height, align, color } => {
-                w.u8(1); w.string(content)?;
-                w.bool(font_family.is_some()); if let Some(family)=font_family { w.string(family)?; }
-                w.f64(*font_size); w.f64(*line_height);
-                w.u8(match align { TextAlign::Left=>0, TextAlign::Center=>1, TextAlign::Right=>2, TextAlign::Justify=>3 });
-                encode_color(w,*color);
+            SceneNodeKind::Image { resource_id } => {
+                w.u8(0);
+                w.u64(resource_id.0);
             }
-            SceneNodeKind::Shape { geometry, fill, stroke } => {
-                w.u8(2); encode_geometry(w,geometry)?;
-                encode_optional_color(w,*fill); encode_stroke(w,*stroke);
+            SceneNodeKind::Text {
+                content,
+                font_family,
+                font_size,
+                line_height,
+                align,
+                color,
+            } => {
+                w.u8(1);
+                w.string(content)?;
+                w.bool(font_family.is_some());
+                if let Some(family) = font_family {
+                    w.string(family)?;
+                }
+                w.f64(*font_size);
+                w.f64(*line_height);
+                w.u8(match align {
+                    TextAlign::Left => 0,
+                    TextAlign::Center => 1,
+                    TextAlign::Right => 2,
+                    TextAlign::Justify => 3,
+                });
+                encode_color(w, *color);
             }
-            SceneNodeKind::Svg { resource_id, placement } => {
-                w.u8(3); w.u64(resource_id.0); w.vec2(placement.origin); w.vec2(placement.size); w.f64(placement.opacity);
+            SceneNodeKind::Shape {
+                geometry,
+                fill,
+                stroke,
+            } => {
+                w.u8(2);
+                encode_geometry(w, geometry)?;
+                encode_optional_color(w, *fill);
+                encode_stroke(w, *stroke);
             }
-            SceneNodeKind::VectorPath { path, fill, stroke, tolerance } => {
-                w.u8(4); encode_path(w,path)?; encode_optional_color(w,*fill); encode_stroke(w,*stroke); w.f32(*tolerance);
+            SceneNodeKind::Svg {
+                resource_id,
+                placement,
+            } => {
+                w.u8(3);
+                w.u64(resource_id.0);
+                w.vec2(placement.origin);
+                w.vec2(placement.size);
+                w.f64(placement.opacity);
+            }
+            SceneNodeKind::VectorPath {
+                path,
+                fill,
+                stroke,
+                tolerance,
+            } => {
+                w.u8(4);
+                encode_path(w, path)?;
+                encode_optional_color(w, *fill);
+                encode_stroke(w, *stroke);
+                w.f32(*tolerance);
             }
         }
     }
     Ok(())
 }
 fn decode_scene(r: &mut Reader<'_>) -> Result<Scene, ArchiveError> {
-    let width=r.u32()?; let height=r.u32()?;
-    let count=r.count(MAX_SCENE_NODES)?;
-    let mut scene=Scene::new(width,height).ok_or(ArchiveError::InvalidDocument)?;
+    let width = r.u32()?;
+    let height = r.u32()?;
+    let count = r.count(MAX_SCENE_NODES)?;
+    let mut scene = Scene::new(width, height).ok_or(ArchiveError::InvalidDocument)?;
     for _ in 0..count {
-        let id=SceneNodeId(r.u64()?); let name=r.string()?;
-        let mut matrix=[[0.0;3];3]; for row in &mut matrix { for value in row { *value=r.f64()?; } }
-        let transform=Mat3::new(matrix); let visible=r.bool()?; let locked=r.bool()?; let opacity=r.f64()?;
-        let kind=match r.u8()? {
-            0=>SceneNodeKind::Image{resource_id:ResourceId(r.u64()?)},
-            1=>{
-                let content=r.string()?;
-                let font_family=if r.bool()? {Some(r.string()?)} else {None};
-                let font_size=r.f64()?; let line_height=r.f64()?;
-                let align=match r.u8()? {0=>TextAlign::Left,1=>TextAlign::Center,2=>TextAlign::Right,3=>TextAlign::Justify,_=>return Err(ArchiveError::InvalidData)};
-                SceneNodeKind::Text{content,font_family,font_size,line_height,align,color:decode_color(r)?}
+        let id = SceneNodeId(r.u64()?);
+        let name = r.string()?;
+        let mut matrix = [[0.0; 3]; 3];
+        for row in &mut matrix {
+            for value in row {
+                *value = r.f64()?;
             }
-            2=>SceneNodeKind::Shape{geometry:decode_geometry(r)?,fill:decode_optional_color(r)?,stroke:decode_stroke(r)?},
-            3=>SceneNodeKind::Svg{resource_id:ResourceId(r.u64()?),placement:SvgPlacement{origin:r.vec2()?,size:r.vec2()?,opacity:r.f64()?}},
-            4=>SceneNodeKind::VectorPath{path:decode_path(r)?,fill:decode_optional_color(r)?,stroke:decode_stroke(r)?,tolerance:r.f32()?},
-            _=>return Err(ArchiveError::InvalidData),
+        }
+        let transform = Mat3::new(matrix);
+        let visible = r.bool()?;
+        let locked = r.bool()?;
+        let opacity = r.f64()?;
+        let kind = match r.u8()? {
+            0 => SceneNodeKind::Image {
+                resource_id: ResourceId(r.u64()?),
+            },
+            1 => {
+                let content = r.string()?;
+                let font_family = if r.bool()? { Some(r.string()?) } else { None };
+                let font_size = r.f64()?;
+                let line_height = r.f64()?;
+                let align = match r.u8()? {
+                    0 => TextAlign::Left,
+                    1 => TextAlign::Center,
+                    2 => TextAlign::Right,
+                    3 => TextAlign::Justify,
+                    _ => return Err(ArchiveError::InvalidData),
+                };
+                SceneNodeKind::Text {
+                    content,
+                    font_family,
+                    font_size,
+                    line_height,
+                    align,
+                    color: decode_color(r)?,
+                }
+            }
+            2 => SceneNodeKind::Shape {
+                geometry: decode_geometry(r)?,
+                fill: decode_optional_color(r)?,
+                stroke: decode_stroke(r)?,
+            },
+            3 => SceneNodeKind::Svg {
+                resource_id: ResourceId(r.u64()?),
+                placement: SvgPlacement {
+                    origin: r.vec2()?,
+                    size: r.vec2()?,
+                    opacity: r.f64()?,
+                },
+            },
+            4 => SceneNodeKind::VectorPath {
+                path: decode_path(r)?,
+                fill: decode_optional_color(r)?,
+                stroke: decode_stroke(r)?,
+                tolerance: r.f32()?,
+            },
+            _ => return Err(ArchiveError::InvalidData),
         };
-        let node=SceneNode{id,name,transform,visible,locked,opacity,kind};
-        if !node.validate() { return Err(ArchiveError::InvalidDocument); }
+        let node = SceneNode {
+            id,
+            name,
+            transform,
+            visible,
+            locked,
+            opacity,
+            kind,
+        };
+        if !node.validate() {
+            return Err(ArchiveError::InvalidDocument);
+        }
         let index = scene.nodes.len();
-        scene.insert(node, index).map_err(|_|ArchiveError::InvalidDocument)?;
+        scene
+            .insert(node, index)
+            .map_err(|_| ArchiveError::InvalidDocument)?;
     }
     Ok(scene)
 }
-fn encode_geometry(w:&mut Writer,g:&Geometry)->Result<(),ArchiveError>{
+fn encode_geometry(w: &mut Writer, g: &Geometry) -> Result<(), ArchiveError> {
     match g {
-        Geometry::Rectangle(rect)=>{w.u8(0);encode_rect(w,*rect);}
-        Geometry::Ellipse(rect)=>{w.u8(1);encode_rect(w,*rect);}
-        Geometry::Polygon(points)=>{w.u8(2);w.count(points.len(),MAX_POINTS)?;for p in points{w.vec2(*p);}}
-    } Ok(())
+        Geometry::Rectangle(rect) => {
+            w.u8(0);
+            encode_rect(w, *rect);
+        }
+        Geometry::Ellipse(rect) => {
+            w.u8(1);
+            encode_rect(w, *rect);
+        }
+        Geometry::Polygon(points) => {
+            w.u8(2);
+            w.count(points.len(), MAX_POINTS)?;
+            for p in points {
+                w.vec2(*p);
+            }
+        }
+    }
+    Ok(())
 }
-fn decode_geometry(r:&mut Reader<'_>)->Result<Geometry,ArchiveError>{
-    match r.u8()? {0=>Ok(Geometry::Rectangle(decode_rect(r)?)),1=>Ok(Geometry::Ellipse(decode_rect(r)?)),2=>{
-        let n=r.count(MAX_POINTS)?;if n<3{return Err(ArchiveError::InvalidDocument);}
-        let mut points=Vec::with_capacity(n);for _ in 0..n{points.push(r.vec2()?);}Ok(Geometry::Polygon(points))
-    },_=>Err(ArchiveError::InvalidData)}
+fn decode_geometry(r: &mut Reader<'_>) -> Result<Geometry, ArchiveError> {
+    match r.u8()? {
+        0 => Ok(Geometry::Rectangle(decode_rect(r)?)),
+        1 => Ok(Geometry::Ellipse(decode_rect(r)?)),
+        2 => {
+            let n = r.count(MAX_POINTS)?;
+            if n < 3 {
+                return Err(ArchiveError::InvalidDocument);
+            }
+            let mut points = Vec::with_capacity(n);
+            for _ in 0..n {
+                points.push(r.vec2()?);
+            }
+            Ok(Geometry::Polygon(points))
+        }
+        _ => Err(ArchiveError::InvalidData),
+    }
 }
-fn encode_stroke(w:&mut Writer,s:Option<PathStroke>){w.bool(s.is_some());if let Some(v)=s{encode_color(w,v.color);w.f64(v.width);}}
-fn decode_stroke(r:&mut Reader<'_>)->Result<Option<PathStroke>,ArchiveError>{if r.bool()?{Ok(Some(PathStroke{color:decode_color(r)?,width:r.f64()?}))}else{Ok(None)}}
-fn encode_path(w:&mut Writer,path:&VectorPath)->Result<(),ArchiveError>{
-    if path.validate().is_err(){return Err(ArchiveError::InvalidData);}
-    w.count(path.commands.len(),MAX_PATH_COMMANDS)?;
-    for c in &path.commands {match *c{
-        PathCommand::MoveTo(p)=>{w.u8(0);w.vec2(p);}
-        PathCommand::LineTo(p)=>{w.u8(1);w.vec2(p);}
-        PathCommand::CubicTo{control1,control2,to}=>{w.u8(2);w.vec2(control1);w.vec2(control2);w.vec2(to);}
-        PathCommand::Close=>w.u8(3),
-    }} Ok(())
+fn encode_stroke(w: &mut Writer, s: Option<PathStroke>) {
+    w.bool(s.is_some());
+    if let Some(v) = s {
+        encode_color(w, v.color);
+        w.f64(v.width);
+    }
 }
-fn decode_path(r:&mut Reader<'_>)->Result<VectorPath,ArchiveError>{
-    let n=r.count(MAX_PATH_COMMANDS)?;let mut commands=Vec::with_capacity(n);
-    for _ in 0..n {commands.push(match r.u8()?{
-        0=>PathCommand::MoveTo(r.vec2()?),1=>PathCommand::LineTo(r.vec2()?),
-        2=>PathCommand::CubicTo{control1:r.vec2()?,control2:r.vec2()?,to:r.vec2()?},
-        3=>PathCommand::Close,_=>return Err(ArchiveError::InvalidData),
-    });}
-    let path=VectorPath{commands};if path.validate().is_err(){return Err(ArchiveError::InvalidData);}Ok(path)
+fn decode_stroke(r: &mut Reader<'_>) -> Result<Option<PathStroke>, ArchiveError> {
+    if r.bool()? {
+        Ok(Some(PathStroke {
+            color: decode_color(r)?,
+            width: r.f64()?,
+        }))
+    } else {
+        Ok(None)
+    }
+}
+fn encode_path(w: &mut Writer, path: &VectorPath) -> Result<(), ArchiveError> {
+    if path.validate().is_err() {
+        return Err(ArchiveError::InvalidData);
+    }
+    w.count(path.commands.len(), MAX_PATH_COMMANDS)?;
+    for c in &path.commands {
+        match *c {
+            PathCommand::MoveTo(p) => {
+                w.u8(0);
+                w.vec2(p);
+            }
+            PathCommand::LineTo(p) => {
+                w.u8(1);
+                w.vec2(p);
+            }
+            PathCommand::CubicTo {
+                control1,
+                control2,
+                to,
+            } => {
+                w.u8(2);
+                w.vec2(control1);
+                w.vec2(control2);
+                w.vec2(to);
+            }
+            PathCommand::Close => w.u8(3),
+        }
+    }
+    Ok(())
+}
+fn decode_path(r: &mut Reader<'_>) -> Result<VectorPath, ArchiveError> {
+    let n = r.count(MAX_PATH_COMMANDS)?;
+    let mut commands = Vec::with_capacity(n);
+    for _ in 0..n {
+        commands.push(match r.u8()? {
+            0 => PathCommand::MoveTo(r.vec2()?),
+            1 => PathCommand::LineTo(r.vec2()?),
+            2 => PathCommand::CubicTo {
+                control1: r.vec2()?,
+                control2: r.vec2()?,
+                to: r.vec2()?,
+            },
+            3 => PathCommand::Close,
+            _ => return Err(ArchiveError::InvalidData),
+        });
+    }
+    let path = VectorPath { commands };
+    if path.validate().is_err() {
+        return Err(ArchiveError::InvalidData);
+    }
+    Ok(path)
 }
 
 fn encode_asset(w: &mut Writer, asset: &ArchivedAsset) -> Result<(), ArchiveError> {
@@ -906,41 +1111,177 @@ mod tests {
         assert_eq!(restored.document.width, 320);
     }
 
-
     #[test]
     fn version_three_round_trip_preserves_every_first_class_scene_node() {
-        let mut project=fixture();
-        project.resources.push(Resource{id:ResourceId(2),kind:ResourceKind::VectorImage,mime_type:"image/svg+xml".into(),bytes:br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#.to_vec(),revision:1});
-        let mut scene=Scene::new(320,200).unwrap();
-        let color=Rgba{r:0.2,g:0.4,b:0.8,a:1.0};
-        scene.insert(SceneNode{id:SceneNodeId(1),name:"raster".into(),transform:Mat3::translation(2.0,3.0),visible:true,locked:false,opacity:0.9,kind:SceneNodeKind::Image{resource_id:ResourceId(1)}},0).unwrap();
-        scene.insert(SceneNode{id:SceneNodeId(2),name:"caption".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Text{content:"hello".into(),font_family:Some("sans".into()),font_size:18.0,line_height:22.0,align:TextAlign::Center,color}},1).unwrap();
-        scene.insert(SceneNode{id:SceneNodeId(3),name:"box".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Shape{geometry:Geometry::Rectangle(crate::geometry::Rect::from_origin_size(Vec2::ZERO,Vec2::new(10.0,8.0)).unwrap()),fill:Some(color),stroke:None}},2).unwrap();
-        scene.insert(SceneNode{id:SceneNodeId(4),name:"svg".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Svg{resource_id:ResourceId(2),placement:SvgPlacement{origin:Vec2::new(2.0,2.0),size:Vec2::new(20.0,20.0),opacity:0.8}}},3).unwrap();
-        scene.insert(SceneNode{id:SceneNodeId(5),name:"path".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:0.7,kind:SceneNodeKind::VectorPath{path:VectorPath{commands:vec![PathCommand::MoveTo(Vec2::ZERO),PathCommand::LineTo(Vec2::new(10.0,0.0)),PathCommand::LineTo(Vec2::new(10.0,10.0)),PathCommand::Close]},fill:Some(color),stroke:None,tolerance:0.2}},4).unwrap();
-        project.scene=scene;
-        let bytes=encode_project(&project).unwrap();
-        assert_eq!(decode_project(&bytes).unwrap(),project);
+        let mut project = fixture();
+        project.resources.push(Resource {
+            id: ResourceId(2),
+            kind: ResourceKind::VectorImage,
+            mime_type: "image/svg+xml".into(),
+            bytes: br#"<svg xmlns="http://www.w3.org/2000/svg"/>"#.to_vec(),
+            revision: 1,
+        });
+        let mut scene = Scene::new(320, 200).unwrap();
+        let color = Rgba {
+            r: 0.2,
+            g: 0.4,
+            b: 0.8,
+            a: 1.0,
+        };
+        scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(1),
+                    name: "raster".into(),
+                    transform: Mat3::translation(2.0, 3.0),
+                    visible: true,
+                    locked: false,
+                    opacity: 0.9,
+                    kind: SceneNodeKind::Image {
+                        resource_id: ResourceId(1),
+                    },
+                },
+                0,
+            )
+            .unwrap();
+        scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(2),
+                    name: "caption".into(),
+                    transform: Mat3::IDENTITY,
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                    kind: SceneNodeKind::Text {
+                        content: "hello".into(),
+                        font_family: Some("sans".into()),
+                        font_size: 18.0,
+                        line_height: 22.0,
+                        align: TextAlign::Center,
+                        color,
+                    },
+                },
+                1,
+            )
+            .unwrap();
+        scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(3),
+                    name: "box".into(),
+                    transform: Mat3::IDENTITY,
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                    kind: SceneNodeKind::Shape {
+                        geometry: Geometry::Rectangle(
+                            crate::geometry::Rect::from_origin_size(
+                                Vec2::ZERO,
+                                Vec2::new(10.0, 8.0),
+                            )
+                            .unwrap(),
+                        ),
+                        fill: Some(color),
+                        stroke: None,
+                    },
+                },
+                2,
+            )
+            .unwrap();
+        scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(4),
+                    name: "svg".into(),
+                    transform: Mat3::IDENTITY,
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                    kind: SceneNodeKind::Svg {
+                        resource_id: ResourceId(2),
+                        placement: SvgPlacement {
+                            origin: Vec2::new(2.0, 2.0),
+                            size: Vec2::new(20.0, 20.0),
+                            opacity: 0.8,
+                        },
+                    },
+                },
+                3,
+            )
+            .unwrap();
+        scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(5),
+                    name: "path".into(),
+                    transform: Mat3::IDENTITY,
+                    visible: true,
+                    locked: false,
+                    opacity: 0.7,
+                    kind: SceneNodeKind::VectorPath {
+                        path: VectorPath {
+                            commands: vec![
+                                PathCommand::MoveTo(Vec2::ZERO),
+                                PathCommand::LineTo(Vec2::new(10.0, 0.0)),
+                                PathCommand::LineTo(Vec2::new(10.0, 10.0)),
+                                PathCommand::Close,
+                            ],
+                        },
+                        fill: Some(color),
+                        stroke: None,
+                        tolerance: 0.2,
+                    },
+                },
+                4,
+            )
+            .unwrap();
+        project.scene = scene;
+        let bytes = encode_project(&project).unwrap();
+        assert_eq!(decode_project(&bytes).unwrap(), project);
     }
 
     #[test]
     fn version_two_archive_migrates_with_empty_scene() {
-        let mut bytes=encode_project(&fixture()).unwrap();
-        bytes.truncate(bytes.len()-12);
+        let mut bytes = encode_project(&fixture()).unwrap();
+        bytes.truncate(bytes.len() - 12);
         bytes[8..10].copy_from_slice(&2_u16.to_le_bytes());
-        let restored=decode_project(&bytes).unwrap();
+        let restored = decode_project(&bytes).unwrap();
         assert!(restored.scene.nodes.is_empty());
-        assert_eq!((restored.scene.width,restored.scene.height),(320,200));
+        assert_eq!((restored.scene.width, restored.scene.height), (320, 200));
     }
 
     #[test]
     fn rejects_scene_resource_type_mismatch_and_missing_resource() {
-        let mut project=fixture();
-        project.scene.insert(SceneNode{id:SceneNodeId(8),name:"bad image".into(),transform:Mat3::IDENTITY,visible:true,locked:false,opacity:1.0,kind:SceneNodeKind::Image{resource_id:ResourceId(999)}},0).unwrap();
-        assert_eq!(encode_project(&project),Err(ArchiveError::InvalidResource(ResourceError::MissingResource)));
-        if let SceneNodeKind::Image{resource_id}= &mut project.scene.nodes[0].kind {*resource_id=ResourceId(1);}
-        project.resources[0].kind=ResourceKind::Other;
-        assert_eq!(encode_project(&project),Err(ArchiveError::InvalidData));
+        let mut project = fixture();
+        project
+            .scene
+            .insert(
+                SceneNode {
+                    id: SceneNodeId(8),
+                    name: "bad image".into(),
+                    transform: Mat3::IDENTITY,
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                    kind: SceneNodeKind::Image {
+                        resource_id: ResourceId(999),
+                    },
+                },
+                0,
+            )
+            .unwrap();
+        assert_eq!(
+            encode_project(&project),
+            Err(ArchiveError::InvalidResource(
+                ResourceError::MissingResource
+            ))
+        );
+        if let SceneNodeKind::Image { resource_id } = &mut project.scene.nodes[0].kind {
+            *resource_id = ResourceId(1);
+        }
+        project.resources[0].kind = ResourceKind::Other;
+        assert_eq!(encode_project(&project), Err(ArchiveError::InvalidData));
     }
 
     #[test]
