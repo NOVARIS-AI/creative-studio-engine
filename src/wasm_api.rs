@@ -247,9 +247,17 @@ impl CreativeStudioRuntime {
         let color = parse_color(fill)?;
         self.mutate_node(id, |node| {
             match &mut node.kind {
-                SceneNodeKind::Shape { fill, .. } | SceneNodeKind::VectorPath { fill, .. } => *fill = Some(color),
-                SceneNodeKind::Text { color: text_color, .. } => *text_color = color,
-                _ => return Err(JsValue::from_str("This node does not support a fill colour.")),
+                SceneNodeKind::Shape { fill, .. } | SceneNodeKind::VectorPath { fill, .. } => {
+                    *fill = Some(color)
+                }
+                SceneNodeKind::Text {
+                    color: text_color, ..
+                } => *text_color = color,
+                _ => {
+                    return Err(JsValue::from_str(
+                        "This node does not support a fill colour.",
+                    ))
+                }
             }
             Ok(())
         })
@@ -261,7 +269,10 @@ impl CreativeStudioRuntime {
             return Err(JsValue::from_str("Text content is too long."));
         }
         self.mutate_node(id, |node| {
-            if let SceneNodeKind::Text { content: current, .. } = &mut node.kind {
+            if let SceneNodeKind::Text {
+                content: current, ..
+            } = &mut node.kind
+            {
                 *current = content.to_owned();
                 Ok(())
             } else {
@@ -276,9 +287,19 @@ impl CreativeStudioRuntime {
             .ok_or_else(|| JsValue::from_str("Object dimensions are invalid."))?;
         self.mutate_node(id, |node| {
             match &mut node.kind {
-                SceneNodeKind::Shape { geometry: Geometry::Rectangle(current), .. } => *current = rect,
-                SceneNodeKind::Shape { geometry: Geometry::Ellipse(current), .. } => *current = rect,
-                _ => return Err(JsValue::from_str("Only rectangle and ellipse geometry can be resized here.")),
+                SceneNodeKind::Shape {
+                    geometry: Geometry::Rectangle(current),
+                    ..
+                } => *current = rect,
+                SceneNodeKind::Shape {
+                    geometry: Geometry::Ellipse(current),
+                    ..
+                } => *current = rect,
+                _ => {
+                    return Err(JsValue::from_str(
+                        "Only rectangle and ellipse geometry can be resized here.",
+                    ))
+                }
             }
             Ok(())
         })
@@ -331,13 +352,19 @@ impl CreativeStudioRuntime {
         update: impl FnOnce(&mut SceneNode) -> Result<(), JsValue>,
     ) -> Result<(), JsValue> {
         let mut scene = self.runtime.scene().clone();
-        let node = scene.nodes.iter_mut().find(|node| node.id == SceneNodeId(id))
+        let node = scene
+            .nodes
+            .iter_mut()
+            .find(|node| node.id == SceneNodeId(id))
             .ok_or_else(|| JsValue::from_str("Scene node does not exist."))?;
         update(node)?;
         if !node.validate() {
-            return Err(JsValue::from_str("The requested change violates scene validation."));
+            return Err(JsValue::from_str(
+                "The requested change violates scene validation.",
+            ));
         }
-        self.runtime.replace_scene(scene)
+        self.runtime
+            .replace_scene(scene)
             .map_err(|error| js_error("Scene update was rejected", error))
     }
 
