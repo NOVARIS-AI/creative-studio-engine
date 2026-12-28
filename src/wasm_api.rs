@@ -30,17 +30,29 @@ impl CreativeStudioRuntime {
             .ok_or_else(|| JsValue::from_str("Canvas dimensions must be positive."))?;
         let runtime = StudioRuntime::new(document)
             .map_err(|error| js_error("Could not create project", error))?;
-        Ok(Self { runtime, next_node_id: 1 })
+        Ok(Self {
+            runtime,
+            next_node_id: 1,
+        })
     }
 
     #[wasm_bindgen(js_name = fromArchive)]
     pub fn from_archive(bytes: &[u8]) -> Result<CreativeStudioRuntime, JsValue> {
         let runtime = StudioRuntime::load_project(bytes)
             .map_err(|error| js_error("Could not open project archive", error))?;
-        let next_node_id = runtime.scene().nodes.iter().map(|node| node.id.0)
-            .max().unwrap_or(0).checked_add(1)
+        let next_node_id = runtime
+            .scene()
+            .nodes
+            .iter()
+            .map(|node| node.id.0)
+            .max()
+            .unwrap_or(0)
+            .checked_add(1)
             .ok_or_else(|| JsValue::from_str("Scene node ID space is exhausted."))?;
-        Ok(Self { runtime, next_node_id })
+        Ok(Self {
+            runtime,
+            next_node_id,
+        })
     }
 
     pub fn revision(&self) -> u64 {
@@ -49,7 +61,14 @@ impl CreativeStudioRuntime {
 
     #[wasm_bindgen(js_name = sceneSnapshot)]
     pub fn scene_snapshot(&self) -> String {
-        let nodes = self.runtime.scene().nodes.iter().map(node_json).collect::<Vec<_>>().join(",");
+        let nodes = self
+            .runtime
+            .scene()
+            .nodes
+            .iter()
+            .map(node_json)
+            .collect::<Vec<_>>()
+            .join(",");
         format!(
             "{{\"width\":{},\"height\":{},\"revision\":{},\"nodes\":[{}]}}",
             self.runtime.scene().width,
@@ -61,61 +80,114 @@ impl CreativeStudioRuntime {
 
     #[wasm_bindgen(js_name = addRectangle)]
     pub fn add_rectangle(
-        &mut self, name: &str, x: f64, y: f64, width: f64, height: f64, fill: &str,
+        &mut self,
+        name: &str,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        fill: &str,
     ) -> Result<u64, JsValue> {
         let geometry = Geometry::Rectangle(
             Rect::from_origin_size(Vec2::ZERO, Vec2::new(width, height))
-                .ok_or_else(|| JsValue::from_str("Rectangle dimensions are invalid."))?
+                .ok_or_else(|| JsValue::from_str("Rectangle dimensions are invalid."))?,
         );
-        self.add_node(name, Mat3::translation(x, y), SceneNodeKind::Shape {
-            geometry, fill: Some(parse_color(fill)?), stroke: None,
-        })
+        self.add_node(
+            name,
+            Mat3::translation(x, y),
+            SceneNodeKind::Shape {
+                geometry,
+                fill: Some(parse_color(fill)?),
+                stroke: None,
+            },
+        )
     }
 
     #[wasm_bindgen(js_name = addEllipse)]
     pub fn add_ellipse(
-        &mut self, name: &str, x: f64, y: f64, width: f64, height: f64, fill: &str,
+        &mut self,
+        name: &str,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+        fill: &str,
     ) -> Result<u64, JsValue> {
         let geometry = Geometry::Ellipse(
             Rect::from_origin_size(Vec2::ZERO, Vec2::new(width, height))
-                .ok_or_else(|| JsValue::from_str("Ellipse dimensions are invalid."))?
+                .ok_or_else(|| JsValue::from_str("Ellipse dimensions are invalid."))?,
         );
-        self.add_node(name, Mat3::translation(x, y), SceneNodeKind::Shape {
-            geometry, fill: Some(parse_color(fill)?), stroke: None,
-        })
+        self.add_node(
+            name,
+            Mat3::translation(x, y),
+            SceneNodeKind::Shape {
+                geometry,
+                fill: Some(parse_color(fill)?),
+                stroke: None,
+            },
+        )
     }
 
     #[wasm_bindgen(js_name = addText)]
     pub fn add_text(
-        &mut self, name: &str, content: &str, x: f64, y: f64, font_size: f64, color: &str,
+        &mut self,
+        name: &str,
+        content: &str,
+        x: f64,
+        y: f64,
+        font_size: f64,
+        color: &str,
     ) -> Result<u64, JsValue> {
-        if content.len() > 1_048_576 || !font_size.is_finite() || !(1.0..=4096.0).contains(&font_size) {
-            return Err(JsValue::from_str("Text content or font size is outside the supported bounds."));
+        if content.len() > 1_048_576
+            || !font_size.is_finite()
+            || !(1.0..=4096.0).contains(&font_size)
+        {
+            return Err(JsValue::from_str(
+                "Text content or font size is outside the supported bounds.",
+            ));
         }
-        self.add_node(name, Mat3::translation(x, y), SceneNodeKind::Text {
-            content: content.to_owned(),
-            font_family: Some("sans-serif".to_owned()),
-            font_size,
-            line_height: font_size * 1.2,
-            align: TextAlign::Left,
-            color: parse_color(color)?,
-        })
+        self.add_node(
+            name,
+            Mat3::translation(x, y),
+            SceneNodeKind::Text {
+                content: content.to_owned(),
+                font_family: Some("sans-serif".to_owned()),
+                font_size,
+                line_height: font_size * 1.2,
+                align: TextAlign::Left,
+                color: parse_color(color)?,
+            },
+        )
     }
 
     #[wasm_bindgen(js_name = addImage)]
     pub fn add_image(
-        &mut self, name: &str, mime_type: &str, bytes: &[u8],
-        x: f64, y: f64, scale_x: f64, scale_y: f64,
+        &mut self,
+        name: &str,
+        mime_type: &str,
+        bytes: &[u8],
+        x: f64,
+        y: f64,
+        scale_x: f64,
+        scale_y: f64,
     ) -> Result<u64, JsValue> {
         let mime = mime_type.to_ascii_lowercase();
         if !matches!(mime.as_str(), "image/png" | "image/jpeg" | "image/webp")
-            || bytes.is_empty() || bytes.len() > 12 * 1024 * 1024
-            || ![x, y, scale_x, scale_y].iter().all(|value| value.is_finite())
-            || scale_x <= 0.0 || scale_y <= 0.0
+            || bytes.is_empty()
+            || bytes.len() > 12 * 1024 * 1024
+            || ![x, y, scale_x, scale_y]
+                .iter()
+                .all(|value| value.is_finite())
+            || scale_x <= 0.0
+            || scale_y <= 0.0
         {
-            return Err(JsValue::from_str("Image type, size or placement is invalid."));
+            return Err(JsValue::from_str(
+                "Image type, size or placement is invalid.",
+            ));
         }
-        let resource_id = self.runtime.insert_resource(ResourceKind::RasterImage, mime, bytes.to_vec())
+        let resource_id = self
+            .runtime
+            .insert_resource(ResourceKind::RasterImage, mime, bytes.to_vec())
             .map_err(|error| js_error("Could not store image", error))?;
         let transform = Mat3::translation(x, y) * Mat3::scale(scale_x, scale_y);
         match self.add_node(name, transform, SceneNodeKind::Image { resource_id }) {
@@ -129,28 +201,51 @@ impl CreativeStudioRuntime {
 
     #[wasm_bindgen(js_name = setNodeTransform)]
     pub fn set_node_transform(
-        &mut self, id: u64, x: f64, y: f64, scale_x: f64, scale_y: f64, rotation_radians: f64,
+        &mut self,
+        id: u64,
+        x: f64,
+        y: f64,
+        scale_x: f64,
+        scale_y: f64,
+        rotation_radians: f64,
     ) -> Result<(), JsValue> {
-        if ![x, y, scale_x, scale_y, rotation_radians].iter().all(|value| value.is_finite())
-            || scale_x.abs() < 1e-6 || scale_y.abs() < 1e-6
+        if ![x, y, scale_x, scale_y, rotation_radians]
+            .iter()
+            .all(|value| value.is_finite())
+            || scale_x.abs() < 1e-6
+            || scale_y.abs() < 1e-6
         {
             return Err(JsValue::from_str("Transform values are invalid."));
         }
         let transform = Mat3::translation(x, y)
             * Mat3::rotation(rotation_radians)
             * Mat3::scale(scale_x, scale_y);
-        self.apply(SceneRuntimeAction::Transform { id: SceneNodeId(id), transform })
+        self.apply(SceneRuntimeAction::Transform {
+            id: SceneNodeId(id),
+            transform,
+        })
     }
 
     #[wasm_bindgen(js_name = setNodeState)]
     pub fn set_node_state(
-        &mut self, id: u64, visible: bool, locked: bool, opacity: f64,
+        &mut self,
+        id: u64,
+        visible: bool,
+        locked: bool,
+        opacity: f64,
     ) -> Result<(), JsValue> {
-        self.apply(SceneRuntimeAction::SetState { id: SceneNodeId(id), visible, locked, opacity })
+        self.apply(SceneRuntimeAction::SetState {
+            id: SceneNodeId(id),
+            visible,
+            locked,
+            opacity,
+        })
     }
 
     pub fn select(&mut self, id: u64) -> Result<(), JsValue> {
-        self.apply(SceneRuntimeAction::Select { ids: vec![SceneNodeId(id)] })
+        self.apply(SceneRuntimeAction::Select {
+            ids: vec![SceneNodeId(id)],
+        })
     }
 
     pub fn clear_selection(&mut self) -> Result<(), JsValue> {
@@ -158,33 +253,49 @@ impl CreativeStudioRuntime {
     }
 
     pub fn reorder(&mut self, id: u64, index: usize) -> Result<(), JsValue> {
-        self.apply(SceneRuntimeAction::Reorder { id: SceneNodeId(id), index })
+        self.apply(SceneRuntimeAction::Reorder {
+            id: SceneNodeId(id),
+            index,
+        })
     }
 
     pub fn remove(&mut self, id: u64) -> Result<(), JsValue> {
-        self.apply(SceneRuntimeAction::Remove { id: SceneNodeId(id) })
+        self.apply(SceneRuntimeAction::Remove {
+            id: SceneNodeId(id),
+        })
     }
 
     #[wasm_bindgen(js_name = resourceBytes)]
     pub fn resource_bytes(&self, id: u64) -> Result<Vec<u8>, JsValue> {
-        self.runtime.resources().get(ResourceId(id)).map(|resource| resource.bytes.clone())
+        self.runtime
+            .resources()
+            .get(ResourceId(id))
+            .map(|resource| resource.bytes.clone())
             .ok_or_else(|| JsValue::from_str("Resource does not exist."))
     }
 
     #[wasm_bindgen(js_name = saveProject)]
     pub fn save_project(&self) -> Result<Vec<u8>, JsValue> {
-        self.runtime.save_project().map_err(|error| js_error("Could not save project", error))
+        self.runtime
+            .save_project()
+            .map_err(|error| js_error("Could not save project", error))
     }
-
 }
 
 impl CreativeStudioRuntime {
-    fn add_node(&mut self, name: &str, transform: Mat3, kind: SceneNodeKind) -> Result<u64, JsValue> {
+    fn add_node(
+        &mut self,
+        name: &str,
+        transform: Mat3,
+        kind: SceneNodeKind,
+    ) -> Result<u64, JsValue> {
         if name.len() > 4096 {
             return Err(JsValue::from_str("Layer name is too long."));
         }
         let id = self.next_node_id;
-        let next = id.checked_add(1).ok_or_else(|| JsValue::from_str("Scene node ID space is exhausted."))?;
+        let next = id
+            .checked_add(1)
+            .ok_or_else(|| JsValue::from_str("Scene node ID space is exhausted."))?;
         let node = SceneNode {
             id: SceneNodeId(id),
             name: name.to_owned(),
@@ -194,14 +305,18 @@ impl CreativeStudioRuntime {
             opacity: 1.0,
             kind,
         };
-        self.apply(SceneRuntimeAction::Add { node, index: self.runtime.scene().nodes.len() })?;
+        self.apply(SceneRuntimeAction::Add {
+            node,
+            index: self.runtime.scene().nodes.len(),
+        })?;
         self.next_node_id = next;
         Ok(id)
     }
 
     fn apply(&mut self, action: SceneRuntimeAction) -> Result<(), JsValue> {
         let revision = self.runtime.revision();
-        self.runtime.execute_scene_action(revision, action)
+        self.runtime
+            .execute_scene_action(revision, action)
             .map(|_| ())
             .map_err(|error| js_error("Scene operation was rejected", error))
     }
@@ -210,45 +325,120 @@ impl CreativeStudioRuntime {
 fn parse_color(value: &str) -> Result<Rgba, JsValue> {
     let raw = value.strip_prefix('#').unwrap_or(value);
     if raw.len() != 6 || !raw.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(JsValue::from_str("Colour must be a six-digit hexadecimal value."));
+        return Err(JsValue::from_str(
+            "Colour must be a six-digit hexadecimal value.",
+        ));
     }
-    let channel = |start| u8::from_str_radix(&raw[start..start + 2], 16).map(|v| f64::from(v) / 255.0);
-    Ok(Rgba { r: channel(0).map_err(|_| JsValue::from_str("Invalid red channel."))?,
+    let channel =
+        |start| u8::from_str_radix(&raw[start..start + 2], 16).map(|v| f64::from(v) / 255.0);
+    Ok(Rgba {
+        r: channel(0).map_err(|_| JsValue::from_str("Invalid red channel."))?,
         g: channel(2).map_err(|_| JsValue::from_str("Invalid green channel."))?,
-        b: channel(4).map_err(|_| JsValue::from_str("Invalid blue channel."))?, a: 1.0 })
+        b: channel(4).map_err(|_| JsValue::from_str("Invalid blue channel."))?,
+        a: 1.0,
+    })
 }
 
 fn node_json(node: &SceneNode) -> String {
     let (kind, x, y, width, height, color, content, font_size, resource_id) = match &node.kind {
         SceneNodeKind::Shape { geometry, fill, .. } => {
             let (w, h) = match geometry {
-                Geometry::Rectangle(rect) | Geometry::Ellipse(rect) => (rect.width(), rect.height()),
+                Geometry::Rectangle(rect) | Geometry::Ellipse(rect) => {
+                    (rect.width(), rect.height())
+                }
                 Geometry::Polygon(points) => {
-                    let min_x = points.iter().map(|point| point.x).fold(f64::INFINITY, f64::min);
-                    let min_y = points.iter().map(|point| point.y).fold(f64::INFINITY, f64::min);
-                    let max_x = points.iter().map(|point| point.x).fold(f64::NEG_INFINITY, f64::max);
-                    let max_y = points.iter().map(|point| point.y).fold(f64::NEG_INFINITY, f64::max);
+                    let min_x = points
+                        .iter()
+                        .map(|point| point.x)
+                        .fold(f64::INFINITY, f64::min);
+                    let min_y = points
+                        .iter()
+                        .map(|point| point.y)
+                        .fold(f64::INFINITY, f64::min);
+                    let max_x = points
+                        .iter()
+                        .map(|point| point.x)
+                        .fold(f64::NEG_INFINITY, f64::max);
+                    let max_y = points
+                        .iter()
+                        .map(|point| point.y)
+                        .fold(f64::NEG_INFINITY, f64::max);
                     (max_x - min_x, max_y - min_y)
                 }
             };
-            let kind = if matches!(geometry, Geometry::Ellipse(_)) { "ellipse" } else { "rect" };
-            (kind, node.transform.m[0][2], node.transform.m[1][2], w, h,
-                fill.map(color_hex).unwrap_or_else(|| "#000000".to_owned()), String::new(), 0.0, None)
+            let kind = if matches!(geometry, Geometry::Ellipse(_)) {
+                "ellipse"
+            } else {
+                "rect"
+            };
+            (
+                kind,
+                node.transform.m[0][2],
+                node.transform.m[1][2],
+                w,
+                h,
+                fill.map(color_hex).unwrap_or_else(|| "#000000".to_owned()),
+                String::new(),
+                0.0,
+                None,
+            )
         }
-        SceneNodeKind::Text { content, font_size, color, .. } =>
-            ("text", node.transform.m[0][2], node.transform.m[1][2], 300.0, *font_size * 1.4,
-                color_hex(*color), content.clone(), *font_size, None),
-        SceneNodeKind::Image { resource_id } =>
-            ("image", node.transform.m[0][2], node.transform.m[1][2], 1.0, 1.0,
-                "#ffffff".to_owned(), String::new(), 0.0, Some(resource_id.0)),
-        SceneNodeKind::Svg { resource_id, placement } =>
-            ("svg", node.transform.m[0][2], node.transform.m[1][2], placement.size.x, placement.size.y,
-                "#ffffff".to_owned(), String::new(), 0.0, Some(resource_id.0)),
-        SceneNodeKind::VectorPath { .. } =>
-            ("path", node.transform.m[0][2], node.transform.m[1][2], 1.0, 1.0,
-                "#000000".to_owned(), String::new(), 0.0, None),
+        SceneNodeKind::Text {
+            content,
+            font_size,
+            color,
+            ..
+        } => (
+            "text",
+            node.transform.m[0][2],
+            node.transform.m[1][2],
+            300.0,
+            *font_size * 1.4,
+            color_hex(*color),
+            content.clone(),
+            *font_size,
+            None,
+        ),
+        SceneNodeKind::Image { resource_id } => (
+            "image",
+            node.transform.m[0][2],
+            node.transform.m[1][2],
+            1.0,
+            1.0,
+            "#ffffff".to_owned(),
+            String::new(),
+            0.0,
+            Some(resource_id.0),
+        ),
+        SceneNodeKind::Svg {
+            resource_id,
+            placement,
+        } => (
+            "svg",
+            node.transform.m[0][2],
+            node.transform.m[1][2],
+            placement.size.x,
+            placement.size.y,
+            "#ffffff".to_owned(),
+            String::new(),
+            0.0,
+            Some(resource_id.0),
+        ),
+        SceneNodeKind::VectorPath { .. } => (
+            "path",
+            node.transform.m[0][2],
+            node.transform.m[1][2],
+            1.0,
+            1.0,
+            "#000000".to_owned(),
+            String::new(),
+            0.0,
+            None,
+        ),
     };
-    let resource = resource_id.map(|id| id.to_string()).unwrap_or_else(|| "null".to_owned());
+    let resource = resource_id
+        .map(|id| id.to_string())
+        .unwrap_or_else(|| "null".to_owned());
     format!(
         "{{\"id\":{},\"type\":{},\"name\":{},\"x\":{},\"y\":{},\"w\":{},\"h\":{},\"fill\":{},\"opacity\":{},\"visible\":{},\"locked\":{},\"text\":{},\"fontSize\":{},\"resourceId\":{}}}",
         node.id.0, json_string(kind), json_string(&node.name), x, y, width, height,
@@ -258,7 +448,12 @@ fn node_json(node: &SceneNode) -> String {
 
 fn color_hex(color: Rgba) -> String {
     let channel = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
-    format!("#{:02x}{:02x}{:02x}", channel(color.r), channel(color.g), channel(color.b))
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        channel(color.r),
+        channel(color.g),
+        channel(color.b)
+    )
 }
 
 fn json_string(value: &str) -> String {
@@ -290,7 +485,9 @@ mod tests {
     #[test]
     fn wasm_facade_creates_revisioned_scene_and_round_trips_archive() {
         let mut runtime = CreativeStudioRuntime::new(1200, 800).unwrap();
-        let id = runtime.add_rectangle("Card", 10.0, 20.0, 200.0, 120.0, "#aabbcc").unwrap();
+        let id = runtime
+            .add_rectangle("Card", 10.0, 20.0, 200.0, 120.0, "#aabbcc")
+            .unwrap();
         assert_eq!(runtime.revision(), 1);
         let snapshot = runtime.scene_snapshot();
         assert!(snapshot.contains(r#""id":1"#));

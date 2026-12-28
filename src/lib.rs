@@ -63,10 +63,10 @@ pub mod tool_contracts;
 pub mod tool_execution;
 pub mod tool_registry;
 pub mod tool_roadmap;
-#[cfg(feature = "wasm-api")]
-pub mod wasm_api;
 pub mod typography_math;
 pub mod vector_path;
+#[cfg(feature = "wasm-api")]
+pub mod wasm_api;
 #[cfg(feature = "wgpu-backend")]
 pub mod wgpu_backend;
 pub use geometry::{CubicBezier, Rect};
