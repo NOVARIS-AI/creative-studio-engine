@@ -621,6 +621,46 @@ mod tests {
     }
 
     #[test]
+    fn wasm_facade_updates_text_metadata_and_preserves_image_resource_metadata() {
+        let mut runtime = CreativeStudioRuntime::new(1200, 800).unwrap();
+        let text_id = runtime
+            .add_text("Caption", "Hello", 20.0, 30.0, 32.0, "#112233")
+            .unwrap();
+        runtime.set_node_name(text_id, "Headline").unwrap();
+        runtime.set_text_font_size(text_id, 40.0).unwrap();
+        runtime.set_text(text_id, "Updated").unwrap();
+        let image_id = runtime
+            .add_image(
+                "Photo",
+                "image/webp",
+                &[1, 2, 3],
+                5.0,
+                6.0,
+                180.0,
+                90.0,
+            )
+            .unwrap();
+        let image_resource = runtime
+            .runtime
+            .scene()
+            .nodes
+            .iter()
+            .find(|node| node.id == SceneNodeId(image_id))
+            .and_then(|node| match node.kind {
+                SceneNodeKind::Image { resource_id } => Some(resource_id.0),
+                _ => None,
+            })
+            .unwrap();
+        let snapshot = runtime.scene_snapshot();
+        assert!(snapshot.contains("\\\"name\\\":\\\"Headline\\\""));
+        assert!(snapshot.contains("\\\"text\\\":\\\"Updated\\\""));
+        assert!(snapshot.contains("\\\"fontSize\\\":40"));
+        assert!(snapshot.contains("\\\"w\\\":180"));
+        assert!(snapshot.contains("\\\"h\\\":90"));
+        assert_eq!(runtime.resource_mime(image_resource).unwrap(), "image/webp");
+    }
+
+    #[test]
     fn color_parser_and_json_escaping_are_deterministic() {
         let color = parse_color("#aabbcc").unwrap();
         assert!((color.r - 170.0 / 255.0).abs() < 1e-12);
