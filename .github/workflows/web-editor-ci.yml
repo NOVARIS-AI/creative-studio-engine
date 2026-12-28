@@ -21,10 +21,14 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node --check web/app.js
+        run: |
+          node --check web/app.js
+          node --check web/service-worker.js
       - name: Check required app files
         run: |
           test -s web/index.html
           test -s web/styles.css
           test -s web/app.js
+          test -s web/manifest.webmanifest
+          test -s web/service-worker.js
           test -s web/README.md
