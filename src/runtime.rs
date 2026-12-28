@@ -230,6 +230,20 @@ impl StudioRuntime {
         scene_render::render_scene(&self.scene,background,rasterizer)
     }
 
+    /// Render and encode the authoritative mixed scene as PNG (CPU host feature required).
+    #[cfg(feature="cpu-scene-render")]
+    pub fn export_mixed_scene_png(&self,background:Rgba,host:crate::scene_render_cpu::CpuSceneHostServices)
+        ->Result<Vec<u8>,String> {
+        let target=self.render_mixed_scene_cpu(background,host).map_err(|error|format!("{error:?}"))?;
+        let mut rgba=Vec::with_capacity(target.pixels().len()*4);
+        for pixel in target.pixels(){rgba.extend_from_slice(&[pixel.r,pixel.g,pixel.b,pixel.a]);}
+        let image=image::RgbaImage::from_raw(target.width,target.height,rgba).ok_or("invalid scene PNG surface")?;
+        let mut cursor=std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgba8(image).write_to(&mut cursor,image::ImageFormat::Png)
+            .map_err(|error|error.to_string())?;
+        Ok(cursor.into_inner())
+    }
+
     /// Built-in optional CPU image/font renderer for hosts that register their own font bytes.
     #[cfg(feature="cpu-scene-render")]
     pub fn render_mixed_scene_cpu(&self,background:Rgba,host:crate::scene_render_cpu::CpuSceneHostServices)
