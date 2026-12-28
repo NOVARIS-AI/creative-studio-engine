@@ -38,9 +38,16 @@ and absolute drag transforms. Every accepted transform is written to the
 authoritative runtime and advances its revision. A concurrent runtime mutation
 invalidates the active gesture instead of silently overwriting newer state.
 
-The current hit-region contract intentionally covers geometric shapes and SVG
-placements, whose bounds are available in the engine. Text metrics, decoded
-raster dimensions and arbitrary vector-path hit testing remain host-specific
-and are not approximated as clickable rectangles. Native frontends still own
-pointer capture, selection-handle painting, accessibility and visual viewport
-presentation.
+The runtime-backed adapter hit-tests shapes using their actual geometry, SVG
+placements using their destination bounds, and vector paths using flattened
+contours (even-odd fill and stroke-distance checks). With the optional
+`cpu-scene-render` feature, raster images are decoded through the bounded image
+stack to obtain their hit bounds. Text remains host-specific because accurate
+selection requires the same shaping/font metrics as the frontend renderer.
+
+Drag movement is preview-only: `preview_transform()` exposes the transient
+transform for painting, `pointer_up(runtime)` commits it as one revisioned
+runtime mutation, and `cancel_gesture()` discards it without changing the scene.
+A concurrent runtime mutation invalidates the gesture. Native frontends still
+own pointer capture, selection-handle painting, text hit metrics, accessibility,
+and visual viewport presentation.
