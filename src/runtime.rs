@@ -20,6 +20,7 @@ use crate::{
     math::{Mat3, Vec2},
     render::{self, RenderError, RenderOptions, RenderTarget},
     resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
+    scene::{Scene, SceneError, SceneNode, SceneNodeId},
     spatial_index::{SpatialEntry, SpatialIndex},
     svg_export,
     text_layout::{self, ShapedGlyph, TextAlign, TextLayout},
@@ -79,6 +80,7 @@ pub enum RuntimeError {
     Archive(ArchiveError),
     EngineDispatch(DispatchError),
     StaleEngineContext { expected: u64, actual: u64 },
+    Scene(SceneError),
 }
 
 impl From<ArchiveError> for RuntimeError {
@@ -125,6 +127,7 @@ pub struct StudioRuntime {
     spatial: SpatialIndex,
     resources: ResourceStore,
     assets: Vec<ArchivedAsset>,
+    scene: Scene,
     history: DocumentHistory,
     revision: u64,
     next_layer_id: u64,
@@ -145,6 +148,7 @@ impl StudioRuntime {
             spatial,
             resources: ResourceStore::new(32 * 1024 * 1024).expect("nonzero resource budget"),
             assets: Vec::new(),
+            scene: Scene::new(document.width, document.height).expect("validated document dimensions"),
             history,
             revision: 0,
             next_layer_id: 1,
@@ -167,7 +171,7 @@ impl StudioRuntime {
         &self.resources
     }
 
-    pub fn assets(&self) -> &[ArchivedAsset] {
+    /// Read the first-class mixed-asset scene owned by this runtime.\n    pub fn scene(&self) -> &Scene {\n        &self.scene\n    }\n\n    /// Insert a scene node atomically and advance the runtime revision.\n    pub fn add_scene_node(&mut self, node: SceneNode, index: usize) -> Result<(), RuntimeError> {\n        if let crate::scene::SceneNodeKind::Image { resource_id } | crate::scene::SceneNodeKind::Svg { resource_id, .. } = &node.kind {\n            let resource = self.resources.get(*resource_id).ok_or(RuntimeError::Resource(ResourceError::MissingResource))?;\n            let valid_kind = match &node.kind {\n                crate::scene::SceneNodeKind::Image { .. } => resource.kind == ResourceKind::RasterImage,\n                crate::scene::SceneNodeKind::Svg { .. } => resource.kind == ResourceKind::VectorImage && resource.mime_type.eq_ignore_ascii_case("image/svg+xml"),\n                _ => false,\n            };\n            if !valid_kind { return Err(RuntimeError::InvalidDocument); }\n        }\n        let next_revision = self.next_revision()?;\n        self.scene.insert(node, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    pub fn remove_scene_node(&mut self, id: SceneNodeId) -> Result<SceneNode, RuntimeError> {\n        let next_revision = self.next_revision()?;\n        let node = self.scene.remove(id).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(node)\n    }\n\n    pub fn reorder_scene_node(&mut self, id: SceneNodeId, index: usize) -> Result<(), RuntimeError> {\n        let next_revision = self.next_revision()?;\n        self.scene.reorder(id, index).map_err(RuntimeError::Scene)?;\n        self.revision = next_revision;\n        Ok(())\n    }\n\n    pub fn assets(&self) -> &[ArchivedAsset] {
         &self.assets
     }
 
