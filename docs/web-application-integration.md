@@ -12,9 +12,9 @@ The browser app's in-memory model is a first-slice UI model. It does not yet ins
 
 1. Add a `wasm32-unknown-unknown` build target and a small `wasm-bindgen` host API around a deliberately narrow, versioned runtime facade.
 2. Expose scene snapshot, add/remove/reorder, select, transform, visibility, lock, opacity, project save/load and render/export methods. Keep revision checks in Rust.
-3. Add a typed JavaScript adapter that sends commands and consumes snapshots; no duplicate authoritative document model should remain in the UI.
-4. Use Rust `SceneCanvasAdapter` semantics for preview/commit/cancel and stale-revision recovery.
-5. Add browser integration tests for create/edit/save/reopen/export and stale revision errors.
-6. Verify install and input behavior on Android Chrome and desktop Chromium/Firefox; add native packaging only if native application delivery is required.
+3. [x] Add a typed JavaScript adapter that sends commands and consumes snapshots.\n4. Wire the visible editor controls to this adapter and remove the duplicate authoritative document model from the UI.
+5. Use Rust `SceneCanvasAdapter` semantics for preview/commit/cancel and stale-revision recovery.
+6. Add browser integration tests for create/edit/save/reopen/export and stale revision errors.
+7. Verify install and input behavior on Android Chrome and desktop Chromium/Firefox; add native packaging only if native application delivery is required.
 
 The current local editor is useful and runnable, but Stage 4 remains open until this bridge and acceptance suite pass.
