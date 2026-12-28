@@ -154,4 +154,5 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   window.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();return;}if(e.key==="Delete"||e.key==="Backspace"){deleteSelected();return;}const keys={v:"select",r:"rect",o:"ellipse",t:"text"};if(keys[e.key.toLowerCase()])setTool(keys[e.key.toLowerCase()]);if(e.key==="Escape"){state.drag=null;state.selected=null;render();}});
   render();setTool("select");
   syncEngine().then(()=>toast("Rust creative engine connected.")).catch(error=>{engineSyncFailed=true;console.warn("WASM package unavailable; editor is in local preview mode.",error);toast("Build the WASM package to enable engine-backed projects.");});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./service-worker.js").catch(error=>console.warn("Offline app shell registration failed.",error));
 })();
