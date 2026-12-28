@@ -1210,4 +1210,20 @@ mod tests {
         assert_eq!(rt.revision(),2);
     }
 
+    #[cfg(feature="cpu-scene-render")]
+    #[test]
+    fn mixed_scene_png_export_round_trips_rendered_pixels() {
+        let mut rt=runtime();
+        rt.add_scene_node(SceneNode{id:SceneNodeId(91),name:"export shape".into(),transform:Mat3::IDENTITY,
+            visible:true,locked:false,opacity:1.0,
+            kind:crate::scene::SceneNodeKind::Shape{
+                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(5.0,5.0)).unwrap()),
+                fill:Some(Rgba{r:0.0,g:0.0,b:1.0,a:1.0}),stroke:None}},0).unwrap();
+        let bytes=rt.export_mixed_scene_png(Rgba{r:0.0,g:0.0,b:0.0,a:0.0},
+            crate::scene_render_cpu::CpuSceneHostServices::new()).unwrap();
+        let decoded=image::load_from_memory(&bytes).unwrap().to_rgba8();
+        assert_eq!(decoded.get_pixel(2,2).0,[0,0,255,255]);
+        assert_eq!(decoded.dimensions(),(64,64));
+    }
+
 }
