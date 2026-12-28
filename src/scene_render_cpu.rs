@@ -52,9 +52,6 @@ impl SceneHostServices for CpuSceneHostServices {
         let transform=node.transform;let size=font_size.min(512.0) as f32;
         let max_width=f64::from(width);let mut pen_x=0.0f64;let mut baseline=*font_size;
         let mut line_width=0.0f64;
-        let advances:Vec<f64>=content.chars().map(|c|f64::from(font.metrics(c,size).advance_width)).collect();
-        let total: f64=advances.iter().sum();
-        let _=total;
         for ch in content.chars(){
             if ch=='\n'{pen_x=0.0;baseline+=*line_height;line_width=0.0;continue}
             let (metrics,bitmap)=font.rasterize(ch,size);
