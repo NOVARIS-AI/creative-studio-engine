@@ -22,7 +22,9 @@ fn to_image(target: &RenderTarget) -> Option<RgbaImage> {
 fn from_image(image: RgbaImage) -> Option<RenderTarget> {
     let pixels = image
         .pixels
-        .chunks_exact(4)
+        .as_chunks::<4>()
+        .0
+        .iter()
         .map(|p| Pixel {
             r: p[0],
             g: p[1],
