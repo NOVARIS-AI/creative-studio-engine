@@ -293,8 +293,8 @@ mod tests {
         let id = runtime.add_rectangle("Card", 10.0, 20.0, 200.0, 120.0, "#aabbcc").unwrap();
         assert_eq!(runtime.revision(), 1);
         let snapshot = runtime.scene_snapshot();
-        assert!(snapshot.contains("\\\"id\\\":1"));
-        assert!(snapshot.contains("\\\"fill\\\":\\\"#aabbcc\\\""));
+        assert!(snapshot.contains(r#""id":1"#));
+        assert!(snapshot.contains(r#""fill":"#aabbcc""#));
         let archive = runtime.save_project().unwrap();
         let restored = CreativeStudioRuntime::from_archive(&archive).unwrap();
         assert_eq!(restored.revision(), 0);
