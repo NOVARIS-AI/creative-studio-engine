@@ -90,7 +90,11 @@ mod tests{
  #[test]fn cpu_blur_fallback_preserves_dimensions_and_spreads_alpha(){
   let mut t=RenderTarget::new(5,5,Rgba{r:0.0,g:0.0,b:0.0,a:0.0}).unwrap();
   t.blend_pixel(2,2,Rgba{r:1.0,g:0.0,b:0.0,a:1.0},BlendMode::Normal);
-  let (out,backend)=blur_scene(&t,1.0).unwrap();assert_eq!(backend,EffectBackend::CpuFallback);
+  #[cfg(feature="wgpu-backend")]
+  let (out,backend)=blur_scene(&t,1.0,None).unwrap();
+  #[cfg(not(feature="wgpu-backend"))]
+  let (out,backend)=blur_scene(&t,1.0).unwrap();
+  assert_eq!(backend,EffectBackend::CpuFallback);
   assert_eq!((out.width,out.height),(5,5));assert!(out.get_pixel(1,2).unwrap().a>0);
  }
 }
