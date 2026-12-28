@@ -32,7 +32,7 @@
         <button class="tool" data-tool="ellipse" title="Ellipse (O)"><span>◯</span><small>Ellipse</small></button>
         <button class="tool" data-tool="text" title="Text (T)"><span>T</span><small>Text</small></button>
         <button class="tool" id="imageTool" title="Add image"><span>▧</span><small>Image</small></button>
-        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
         <div class="rail-spacer"></div>
         <button class="tool" id="newProjectBtn" title="New project"><span>＋</span><small>New</small></button>
       </nav>
@@ -80,8 +80,8 @@
       </aside>
     </main>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <input id="projectInput" type="file" accept="application/json,.json" hidden>
+    <input id="projectInput" type="file" accept="application/json,.json,.nvcs" hidden>
   </div>
-  <script src="./app.js" defer></script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
