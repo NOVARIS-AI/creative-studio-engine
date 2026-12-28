@@ -4,6 +4,10 @@ on:
   push:
     branches: [feature/foundation-engines-v2]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
