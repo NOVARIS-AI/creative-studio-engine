@@ -85,6 +85,14 @@ impl SceneCanvasAdapter {
                 SceneNodeKind::Shape { geometry, .. } => geometry.contains_point(local),
                 SceneNodeKind::Svg { placement, .. } => Rect::from_origin_size(placement.origin, placement.size)
                     .is_some_and(|bounds| bounds.contains(local)),
+                SceneNodeKind::VectorPath { path, fill, stroke, tolerance } => {
+                    vector_path_hit(path, local, fill.is_some(), stroke.map(|value| value.width), *tolerance as f64)
+                }
+                #[cfg(feature = "cpu-scene-render")]
+                SceneNodeKind::Image { resource_id } => runtime.resources().get(*resource_id)
+                    .and_then(|resource| image::load_from_memory(&resource.bytes).ok())
+                    .and_then(|image| Rect::from_origin_size(Vec2::ZERO, Vec2::new(image.width() as f64, image.height() as f64)))
+                    .is_some_and(|bounds| bounds.contains(local)),
                 _ => false,
             };
             hit.then_some(node.id)
@@ -136,6 +144,49 @@ impl SceneCanvasAdapter {
 
     /// Discard the transient preview without mutating the runtime.
     pub fn cancel_gesture(&mut self) -> bool { self.drag.take().is_some() }
+}
+
+
+/// Hit-test flattened vector contours in node-local coordinates. Fill uses the
+/// even-odd rule; stroke uses the nearest segment with a half-width tolerance.
+fn vector_path_hit(
+    path: &crate::vector_path::VectorPath,
+    point: Vec2,
+    has_fill: bool,
+    stroke_width: Option<f64>,
+    tolerance: f64,
+) -> bool {
+    let Ok(contours) = path.flatten(tolerance.max(0.05), 16) else { return false; };
+    for contour in &contours {
+        if has_fill && point_in_contour(point, contour) { return true; }
+        if let Some(width) = stroke_width {
+            if contour.windows(2).any(|segment| {
+                point_segment_distance(point, segment[0], segment[1]) <= width * 0.5 + 2.0
+            }) { return true; }
+        }
+    }
+    false
+}
+
+fn point_in_contour(point: Vec2, contour: &[Vec2]) -> bool {
+    if contour.len() < 3 { return false; }
+    let mut inside = false;
+    for edge in contour.windows(2) {
+        let (a, b) = (edge[0], edge[1]);
+        if (a.y > point.y) != (b.y > point.y) {
+            let crossing = (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x;
+            if point.x < crossing { inside = !inside; }
+        }
+    }
+    inside
+}
+
+fn point_segment_distance(point: Vec2, start: Vec2, end: Vec2) -> f64 {
+    let segment = end - start;
+    let length_squared = segment.length_squared();
+    if length_squared <= f64::EPSILON { return point.distance(start); }
+    let t = ((point - start).dot(segment) / length_squared).clamp(0.0, 1.0);
+    point.distance(start + segment * t)
 }
 
 #[cfg(test)]
@@ -190,6 +241,34 @@ mod tests {
         assert_eq!(canvas.pointer_down(&mut runtime, Vec2::new(35.0, 35.0)).unwrap(), None);
         assert!(runtime.scene_selection().is_empty());
         assert!(runtime.scene().get(id).is_some());
+    }
+
+    #[test]
+    fn vector_path_fill_is_selectable_inside_its_contour() {
+        let mut runtime = runtime();
+        let id = SceneNodeId(9);
+        runtime.add_scene_node(SceneNode {
+            id,
+            name: "path".into(),
+            transform: Mat3::IDENTITY,
+            visible: true,
+            locked: false,
+            opacity: 1.0,
+            kind: SceneNodeKind::VectorPath {
+                path: crate::vector_path::VectorPath { commands: vec![
+                    crate::vector_path::PathCommand::MoveTo(Vec2::new(10.0, 10.0)),
+                    crate::vector_path::PathCommand::LineTo(Vec2::new(40.0, 10.0)),
+                    crate::vector_path::PathCommand::LineTo(Vec2::new(40.0, 40.0)),
+                    crate::vector_path::PathCommand::LineTo(Vec2::new(10.0, 40.0)),
+                    crate::vector_path::PathCommand::Close,
+                ]},
+                fill: Some(Rgba { r: 0.2, g: 0.3, b: 0.4, a: 1.0 }),
+                stroke: None,
+                tolerance: 0.5,
+            },
+        }, 0).unwrap();
+        let mut canvas = SceneCanvasAdapter::default();
+        assert_eq!(canvas.pointer_down(&mut runtime, Vec2::new(20.0, 20.0)).unwrap(), Some(id));
     }
 
     #[test]
