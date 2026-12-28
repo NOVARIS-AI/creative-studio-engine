@@ -45,6 +45,7 @@ pub mod render_pipeline;
 pub mod resource_store;
 pub mod runtime;
 pub mod snapping;
+pub mod scene;
 pub mod spatial;
 pub mod spatial_index;
 pub mod svg_export;
