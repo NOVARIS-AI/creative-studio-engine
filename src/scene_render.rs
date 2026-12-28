@@ -195,3 +195,46 @@ fn blit_transformed(target:&mut RenderTarget,image:&crate::image_pipeline::RgbaI
         }
     }} Ok(())
 }
+
+
+#[cfg(test)]
+mod builtin_tests {
+    use super::*;
+    use crate::{geometry::Rect, math::{Mat3,Vec2}, scene::{SceneNodeId,SceneNodeKind}};
+    fn shape_node(transform:Mat3)->SceneNode {
+        SceneNode { id:SceneNodeId(11), name:"rect".into(), transform, visible:true, locked:false, opacity:1.0,
+            kind:SceneNodeKind::Shape {
+                geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(2.0,2.0)).unwrap()),
+                fill:Some(Rgba{r:1.0,g:0.0,b:0.0,a:1.0}), stroke:None
+            }}
+    }
+    #[test]
+    fn builtin_shape_rasterizer_applies_affine_transform() {
+        let resources=ResourceStore::new(1024).unwrap();
+        let mut rasterizer=BuiltinSceneRasterizer::new(&resources);
+        let layer=rasterizer.rasterize_node(&shape_node(Mat3::translation(2.0,1.0)),6,4).unwrap().unwrap();
+        assert_eq!(layer.get_pixel(2,1).unwrap(),Pixel{r:255,g:0,b:0,a:255});
+        assert_eq!(layer.get_pixel(0,0).unwrap(),Pixel::TRANSPARENT);
+    }
+    #[test]
+    fn builtin_shape_rasterizer_handles_ellipse_and_polygon() {
+        let resources=ResourceStore::new(1024).unwrap();
+        let mut rasterizer=BuiltinSceneRasterizer::new(&resources);
+        let mut ellipse=shape_node(Mat3::IDENTITY);
+        ellipse.kind=SceneNodeKind::Shape {
+            geometry:Geometry::Ellipse(Rect::from_origin_size(Vec2::ZERO,Vec2::new(4.0,4.0)).unwrap()),
+            fill:Some(Rgba{r:0.0,g:1.0,b:0.0,a:1.0}),stroke:None
+        };
+        let layer=rasterizer.rasterize_node(&ellipse,4,4).unwrap().unwrap();
+        assert_eq!(layer.get_pixel(0,0).unwrap(),Pixel::TRANSPARENT);
+        assert_eq!(layer.get_pixel(2,2).unwrap().g,255);
+        let mut polygon=shape_node(Mat3::IDENTITY);
+        polygon.kind=SceneNodeKind::Shape {
+            geometry:Geometry::Polygon(vec![Vec2::new(0.0,0.0),Vec2::new(4.0,0.0),Vec2::new(2.0,4.0)]),
+            fill:Some(Rgba{r:0.0,g:0.0,b:1.0,a:1.0}),stroke:None
+        };
+        let layer=rasterizer.rasterize_node(&polygon,4,4).unwrap().unwrap();
+        assert_eq!(layer.get_pixel(2,1).unwrap().b,255);
+        assert_eq!(layer.get_pixel(0,3).unwrap(),Pixel::TRANSPARENT);
+    }
+}
