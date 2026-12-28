@@ -33,3 +33,15 @@ The browser app intentionally has no remote upload, tracking, account or network
 ## Installable browser app
 
 The app includes a web manifest and a small same-origin service worker. On supported browsers it can be installed as a PWA on Android and desktop, and the editor shell is cached for offline launch after the first successful visit. This is a browser/PWA delivery path, not a native Android APK or native desktop package.
+
+## Optional Rust runtime bridge
+
+The repository now exposes an optional `wasm-api` feature through `src/wasm_api.rs`, plus a typed browser adapter in `engine-bridge.js`. Build the generated package from the repository root:
+
+```sh
+sh web/build-wasm.sh
+```
+
+This requires `wasm-pack` and a Rust toolchain with the `wasm32-unknown-unknown` target. The facade exposes revision-checked scene creation, selection, transforms, visibility/lock/opacity, text/fill/geometry edits, resource access and the native versioned project archive.
+
+**Important:** the current `app.js` editor still uses its local SVG-backed state; it does not yet call `engine-bridge.js`. The bridge is implemented and CI-checked as a separate boundary, but UI command routing and browser end-to-end tests are still open acceptance items.
