@@ -999,8 +999,8 @@ mod tests {
             .unwrap();
         let layer = rt.create_layer("Artwork", None).unwrap();
         rt.assign_object_to_layer(id, layer).unwrap();
-        rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4])
-            .unwrap();
+        let raster_id = rt.insert_resource(ResourceKind::RasterImage, "image/test", vec![1, 2, 3, 4]).unwrap();
+        rt.add_scene_node(SceneNode { id: SceneNodeId(41), name: "saved raster".into(), transform: Mat3::translation(5.0, 6.0), visible: true, locked: false, opacity: 0.85, kind: crate::scene::SceneNodeKind::Image { resource_id: raster_id } }, 0).unwrap();
         let svg_id = rt
             .insert_resource(
                 ResourceKind::VectorImage,
@@ -1025,6 +1025,7 @@ mod tests {
         assert_eq!(restored.hit_test(Vec2::new(5.0, 8.0)), Some(id));
         assert!(restored.resources().total_bytes() > 4);
         assert_eq!(restored.assets(), rt.assets());
+        assert_eq!(restored.scene(), rt.scene());
         assert_eq!(restored.revision(), 0);
     }
 
