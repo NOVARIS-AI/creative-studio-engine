@@ -311,6 +311,7 @@ impl CreativeStudioRuntime {
         })
     }
 
+    #[wasm_bindgen(js_name = clearSelection)]
     pub fn clear_selection(&mut self) -> Result<(), JsValue> {
         self.apply(SceneRuntimeAction::Select { ids: Vec::new() })
     }
