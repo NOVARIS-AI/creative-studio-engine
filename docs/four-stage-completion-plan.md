@@ -40,12 +40,15 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add a platform-neutral `SceneCanvasAdapter` over `StudioRuntime` for geometric selection, pan/zoom conversion, transient drag previews, one-shot revisioned commit, cancellation and stale-revision rejection; optional CPU image hit bounds and vector-path hit testing are included.
 - [x] Add the first responsive browser editor UI in `web/` with canvas tools, layers, inspector, local project save/open and PNG export.
 - [x] Add an optional `wasm-bindgen` facade and typed browser bridge for revision-checked scene operations and native project archives.
-- [ ] Connect the Web editor controls/state to that Rust runtime bridge; the current UI is still a local SVG-backed first slice, not yet engine-authoritative.
+- [x] Connect Web editor creation, transforms, geometry, text, fill, layer naming/state, selection, ordering, deletion and native archive save/open to the Rust runtime bridge; keep transient pointer/history state in the browser and reconcile committed edits into `StudioRuntime`.
+- [x] Add WebAssembly build and browser-module syntax checks to the Web editor CI workflow.
 - [ ] Package and verify Android/Desktop delivery (PWA installability is provided as an initial browser route; native wrappers and device acceptance are not yet complete).
 - [ ] Finish native event capture, text shaping hit metrics, selection handles and accessibility.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
 - [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end against the Rust runtime and supported browser/device targets.
 - [ ] Complete compatibility, performance, accessibility and release checks.
+
+**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. The WebAssembly package must be built before local serving; CI now performs that build. Browser end-to-end interaction checks and native Android/Desktop packaging/device checks remain open.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
