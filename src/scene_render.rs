@@ -114,7 +114,7 @@ impl SceneNodeRasterizer for BuiltinSceneRasterizer<'_> {
                     };
                     let mut layer = RenderTarget::new(width,height,Rgba{r:0.0,g:0.0,b:0.0,a:0.0})
                         .ok_or(BuiltinRasterError::InvalidAsset)?;
-                    crate::asset_render::composite_vector_path_for_scene(&mut layer, &placement)
+                    crate::asset_render::composite_vector_path(&mut layer, &placement)
                         .map_err(|_| BuiltinRasterError::InvalidAsset)?;
                     Ok(Some(layer))
                 }
