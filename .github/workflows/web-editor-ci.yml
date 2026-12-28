@@ -24,6 +24,9 @@ jobs:
         run: |
           node --check web/app.js\n          node --check web/engine-bridge.js
           node --check web/service-worker.js
+      - name: Build browser WebAssembly runtime
+        uses: taiki-e/install-action@wasm-pack
+      - run: sh web/build-wasm.sh
       - name: Check required app files
         run: |
           test -s web/index.html
