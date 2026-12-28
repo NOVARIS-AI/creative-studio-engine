@@ -14,6 +14,10 @@ on:
       - "src/wasm_api.rs"
       - "Cargo.toml"
       - ".github/workflows/web-editor-ci.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
