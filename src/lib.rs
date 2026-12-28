@@ -47,6 +47,7 @@ pub mod runtime;
 pub mod snapping;
 pub mod scene;
 pub mod scene_render;
+pub mod scene_effects;
 #[cfg(feature = "cpu-scene-render")]
 pub mod scene_render_cpu;
 pub mod spatial;
