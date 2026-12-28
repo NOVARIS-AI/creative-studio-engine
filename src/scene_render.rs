@@ -154,7 +154,7 @@ fn shape_contains(g:&Geometry,p:Vec2)->bool {
         Geometry::Polygon(points)=>{
             let mut inside=false;let mut j=points.len()-1;
             for i in 0..points.len(){let a=points[i];let b=points[j];
-                if (a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x {inside=!inside}
+                if (a.y>p.y)!=(b.y>p.y) && p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x {inside = !inside}
                 j=i;
             } inside
         }
