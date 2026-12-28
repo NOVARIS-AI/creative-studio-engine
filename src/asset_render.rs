@@ -164,7 +164,7 @@ fn composite_svg(
 }
 
 #[cfg(feature = "lyon-backend")]
-fn composite_vector_path(
+pub(crate) fn composite_vector_path(
     target: &mut RenderTarget,
     placement: &VectorPathPlacement,
 ) -> Result<(), AssetRenderError> {
