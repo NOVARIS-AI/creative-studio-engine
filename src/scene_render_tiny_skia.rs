@@ -121,7 +121,9 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
     fn to_target(pixmap: tiny_skia::Pixmap) -> Result<RenderTarget, BuiltinRasterError> {
         let pixels = pixmap
             .data()
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|rgba| {
                 let alpha = u16::from(rgba[3]);
                 if alpha == 0 {
