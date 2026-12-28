@@ -1,6 +1,6 @@
 //! Platform-neutral first-class scene nodes for mixed creative documents.
 use crate::{
-    asset_render::{PathStroke, SvgPlacement, VectorPathPlacement},
+    asset_render::{PathStroke, SvgPlacement},
     colour::Rgba,
     editor::Geometry,
     math::Mat3,
