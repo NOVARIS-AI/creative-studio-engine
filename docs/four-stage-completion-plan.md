@@ -13,10 +13,14 @@ This is the bounded implementation sequence for completing the unified creative 
 
 ## Stage 2 — Runtime and durable project integration
 
-- Make the scene the runtime's authoritative mixed-asset model while preserving existing document/layer compatibility.
-- Add bounded resource-reference validation and atomic scene edit commands.
-- Persist scene nodes in a versioned archive with migration from existing archive versions.
-- Keep undo/redo, revision checks and resource replacement coherent.
+- [x] Add a runtime-owned mixed-asset scene alongside the existing document/layer model.
+- [x] Add validated scene insertion, removal, reordering and atomic full-scene replacement.
+- [x] Validate raster/SVG resource references and prevent removal of referenced resources.
+- [x] Advance runtime revisions for scene mutations.
+- [ ] Persist all scene node kinds in a new versioned archive and migrate older archive versions.
+- [ ] Add save/load round-trip and malformed-scene archive tests.
+
+**Status:** Runtime integration is implemented; archive persistence is the remaining Stage 2 item.
 
 ## Stage 3 — Complete scene rendering
 
