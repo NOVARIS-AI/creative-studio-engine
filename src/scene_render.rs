@@ -238,6 +238,43 @@ mod builtin_tests {
         assert_eq!(layer.get_pixel(2,1).unwrap().b,255);
         assert_eq!(layer.get_pixel(0,3).unwrap(),Pixel::TRANSPARENT);
     }
+    #[test]
+    fn mixed_scene_composites_bottom_to_top_with_shared_opacity() {
+        let mut scene=Scene::new(2,2).unwrap();
+        let mut bottom=shape_node(Mat3::IDENTITY);
+        bottom.id=SceneNodeId(1);
+        bottom.kind=SceneNodeKind::Shape {
+            geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(2.0,2.0)).unwrap()),
+            fill:Some(Rgba{r:1.0,g:0.0,b:0.0,a:1.0}),stroke:None
+        };
+        let mut top=shape_node(Mat3::IDENTITY);
+        top.id=SceneNodeId(2);top.opacity=0.5;
+        top.kind=SceneNodeKind::Shape {
+            geometry:Geometry::Rectangle(Rect::from_origin_size(Vec2::ZERO,Vec2::new(2.0,2.0)).unwrap()),
+            fill:Some(Rgba{r:0.0,g:0.0,b:1.0,a:1.0}),stroke:None
+        };
+        scene.insert(bottom,0).unwrap();scene.insert(top,1).unwrap();
+        let resources=ResourceStore::new(1024).unwrap();
+        let mut rasterizer=BuiltinSceneRasterizer::new(&resources);
+        let output=render_scene(&scene,Rgba{r:0.0,g:0.0,b:0.0,a:0.0},&mut rasterizer).unwrap();
+        let pixel=output.get_pixel(0,0).unwrap();
+        assert!(pixel.r>=126&&pixel.r<=129);
+        assert!(pixel.b>=126&&pixel.b<=129);
+        assert_eq!(pixel.a,255);
+    }
+
+    #[test]
+    fn mixed_scene_skips_hidden_nodes_and_preserves_empty_background() {
+        let mut scene=Scene::new(2,2).unwrap();
+        let mut hidden=shape_node(Mat3::IDENTITY);hidden.visible=false;
+        scene.insert(hidden,0).unwrap();
+        let resources=ResourceStore::new(1024).unwrap();
+        let mut rasterizer=BuiltinSceneRasterizer::new(&resources);
+        let background=Rgba{r:0.0,g:0.0,b:0.0,a:0.0};
+        let output=render_scene(&scene,background,&mut rasterizer).unwrap();
+        assert_eq!(output.get_pixel(0,0).unwrap(),Pixel::TRANSPARENT);
+    }
+
 }
 
 
