@@ -22,7 +22,7 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
-          node --check web/app.js
+          node --check web/app.js\n          node --check web/engine-bridge.js
           node --check web/service-worker.js
       - name: Check required app files
         run: |
