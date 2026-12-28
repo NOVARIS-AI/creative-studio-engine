@@ -263,6 +263,33 @@ impl CreativeStudioRuntime {
         })
     }
 
+    #[wasm_bindgen(js_name = setNodeName)]
+    pub fn set_node_name(&mut self, id: u64, name: &str) -> Result<(), JsValue> {
+        if name.len() > 4096 {
+            return Err(JsValue::from_str("Layer name is too long."));
+        }
+        self.mutate_node(id, |node| {
+            node.name = name.to_owned();
+            Ok(())
+        })
+    }
+
+    #[wasm_bindgen(js_name = setTextFontSize)]
+    pub fn set_text_font_size(&mut self, id: u64, font_size: f64) -> Result<(), JsValue> {
+        if !font_size.is_finite() || !(1.0..=4096.0).contains(&font_size) {
+            return Err(JsValue::from_str("Font size is outside the supported range."));
+        }
+        self.mutate_node(id, |node| {
+            if let SceneNodeKind::Text { font_size: current, line_height, .. } = &mut node.kind {
+                *current = font_size;
+                *line_height = font_size * 1.2;
+                Ok(())
+            } else {
+                Err(JsValue::from_str("The selected node is not text."))
+            }
+        })
+    }
+
     #[wasm_bindgen(js_name = setText)]
     pub fn set_text(&mut self, id: u64, content: &str) -> Result<(), JsValue> {
         if content.len() > 1_048_576 {
