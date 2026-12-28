@@ -1,0 +1,39 @@
+// Optional Rust/WASM adapter. Build the package with: sh web/build-wasm.sh
+export class CreativeStudioEngineBridge {
+  constructor(runtime, module) {
+    this.runtime = runtime;
+    this.module = module;
+  }
+
+  static async create(width = 1200, height = 800) {
+    const wasm = await import("./pkg/creative_studio_engine.js");
+    await wasm.default();
+    return new CreativeStudioEngineBridge(new wasm.CreativeStudioRuntime(width, height), wasm);
+  }
+
+  static async fromArchive(bytes) {
+    const wasm = await import("./pkg/creative_studio_engine.js");
+    await wasm.default();
+    return new CreativeStudioEngineBridge(wasm.CreativeStudioRuntime.fromArchive(bytes), wasm);
+  }
+
+  get revision() { return this.runtime.revision(); }
+  snapshot() { return JSON.parse(this.runtime.sceneSnapshot()); }
+  addRectangle(name, x, y, width, height, fill) { return this.runtime.addRectangle(name, x, y, width, height, fill); }
+  addEllipse(name, x, y, width, height, fill) { return this.runtime.addEllipse(name, x, y, width, height, fill); }
+  addText(name, content, x, y, fontSize, color) { return this.runtime.addText(name, content, x, y, fontSize, color); }
+  addImage(name, mime, bytes, x, y, scaleX, scaleY) { return this.runtime.addImage(name, mime, bytes, x, y, scaleX, scaleY); }
+  setTransform(id, x, y, scaleX = 1, scaleY = 1, rotation = 0) {
+    return this.runtime.setNodeTransform(id, x, y, scaleX, scaleY, rotation);
+  }
+  setState(id, visible, locked, opacity) { return this.runtime.setNodeState(id, visible, locked, opacity); }
+  setFill(id, color) { return this.runtime.setNodeFill(id, color); }
+  setText(id, content) { return this.runtime.setText(id, content); }
+  setGeometry(id, width, height) { return this.runtime.setNodeGeometry(id, width, height); }
+  select(id) { return this.runtime.select(id); }
+  clearSelection() { return this.runtime.clearSelection(); }
+  reorder(id, index) { return this.runtime.reorder(id, index); }
+  remove(id) { return this.runtime.remove(id); }
+  resourceBytes(id) { return this.runtime.resourceBytes(id); }
+  saveProject() { return this.runtime.saveProject(); }
+}
