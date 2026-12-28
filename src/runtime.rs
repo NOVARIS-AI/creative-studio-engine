@@ -714,6 +714,66 @@ impl StudioRuntime {
         self.revision = next_revision;
         Ok(())
     }
+
+    #[test]
+    fn scene_nodes_are_revisioned_and_keep_stable_order() {
+        use crate::scene::{SceneNode, SceneNodeId, SceneNodeKind};
+        let mut rt = runtime();
+        let node = SceneNode {
+            id: SceneNodeId(40),
+            name: "scene shape".into(),
+            transform: Mat3::IDENTITY,
+            visible: true,
+            locked: false,
+            opacity: 1.0,
+            kind: SceneNodeKind::Shape {
+                geometry: Geometry::Rectangle(
+                    Rect::from_origin_size(Vec2::ZERO, Vec2::new(8.0, 8.0)).unwrap(),
+                ),
+                fill: Some(Rgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }),
+                stroke: None,
+            },
+        };
+        rt.add_scene_node(node, 0).unwrap();
+        assert_eq!(rt.revision(), 1);
+        assert_eq!(rt.scene().nodes[0].id, SceneNodeId(40));
+        rt.reorder_scene_node(SceneNodeId(40), 0).unwrap();
+        assert_eq!(rt.revision(), 2);
+        assert_eq!(rt.remove_scene_node(SceneNodeId(40)).unwrap().id, SceneNodeId(40));
+        assert!(rt.scene().nodes.is_empty());
+    }
+
+    #[test]
+    fn scene_resource_references_are_checked_and_protected() {
+        use crate::scene::{SceneNode, SceneNodeId, SceneNodeKind};
+        let mut rt = runtime();
+        let id = rt.insert_resource(ResourceKind::RasterImage, "image/png", vec![1, 2, 3]).unwrap();
+        let node = SceneNode {
+            id: SceneNodeId(7),
+            name: "image".into(),
+            transform: Mat3::IDENTITY,
+            visible: true,
+            locked: false,
+            opacity: 1.0,
+            kind: SceneNodeKind::Image { resource_id: id },
+        };
+        rt.add_scene_node(node, 0).unwrap();
+        assert_eq!(rt.remove_resource(id), Err(RuntimeError::InvalidDocument));
+        assert!(rt.remove_scene_node(SceneNodeId(7)).is_ok());
+        assert!(rt.remove_resource(id).is_ok());
+    }
+
+    #[test]
+    fn replacing_scene_is_atomic_and_requires_document_dimensions() {
+        let mut rt = runtime();
+        let mut invalid = Scene::new(128, 64).unwrap();
+        assert_eq!(rt.replace_scene(invalid.clone()), Err(RuntimeError::InvalidDocument));
+        assert!(rt.scene().nodes.is_empty());
+        invalid.width = 64;
+        rt.replace_scene(invalid).unwrap();
+        assert_eq!(rt.revision(), 1);
+    }
+
 }
 
 fn build_spatial_index(document: &Document) -> Result<SpatialIndex, RuntimeError> {
