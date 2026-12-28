@@ -27,11 +27,11 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add one ordered scene compositor boundary for all five node kinds; platform rasterizers supply decoded/shaped node surfaces.
 - [x] Enforce canonical painter order, visibility and opacity centrally; rasterizer contract requires shared transforms to be applied before compositing.
 - [x] Add CPU rectangle/ellipse/polygon rasterization with affine transforms; connect optional resvg SVG and Lyon vector-path backends.
-- [x] Add host-service adapter contracts for raster-image decoding and text glyph rasterization, with dimension validation; concrete platform service implementations remain app integration work.
-- [ ] Connect scene-node effects to optional GPU adapters with complete CPU fallback; the existing GPU project renderer still targets legacy document objects.
-- [x] Add pixel-level compositor tests for hidden nodes, opacity and output-size validation.
+- [x] Add an optional in-tree CPU host adapter: bounded raster-image decoding plus registered-font glyph rasterization; the app supplies font bytes explicitly.
+- [x] Add scene-level blur, drop-shadow and blend operations; each attempts its optional WebGPU adapter and falls back to CPU reference processing on adapter/device/limit errors.
+- [x] Add pixel-level mixed-scene tests for painter order, opacity, visibility and output-size validation; add CPU effect fallback coverage.
 
-**Status:** Ordered CPU compositor, built-in shape rasterizer, optional SVG/vector adapters, and host image/text service boundary are implemented. Concrete host services and scene-level GPU effects/fallback remain; Stage 3 is not complete yet.
+**Status:** Stage 3 implementation is complete on `feature/foundation-engines-v2`: ordered scene composition, CPU shapes, optional SVG/vector backends, optional CPU image/font host services, scene-level blur/shadow/blend with GPU acceleration and CPU fallback, and pixel-level tests. Full CI verification is pending.
 
 ## Stage 4 — App integration and release acceptance
 
