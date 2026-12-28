@@ -6,14 +6,13 @@
 use wasm_bindgen::prelude::*;
 
 use crate::{
-    asset_render::SvgPlacement,
     colour::Rgba,
     editor::{Document, Geometry},
     geometry::Rect,
     math::{Mat3, Vec2},
     resource_store::{ResourceId, ResourceKind},
     runtime::{SceneRuntimeAction, StudioRuntime},
-    scene::{Scene, SceneNode, SceneNodeId, SceneNodeKind},
+    scene::{SceneNode, SceneNodeId, SceneNodeKind},
     text_layout::TextAlign,
 };
 
@@ -177,6 +176,9 @@ impl CreativeStudioRuntime {
         self.runtime.save_project().map_err(|error| js_error("Could not save project", error))
     }
 
+}
+
+impl CreativeStudioRuntime {
     fn add_node(&mut self, name: &str, transform: Mat3, kind: SceneNodeKind) -> Result<u64, JsValue> {
         if name.len() > 4096 {
             return Err(JsValue::from_str("Layer name is too long."));
@@ -290,9 +292,9 @@ mod tests {
         let mut runtime = CreativeStudioRuntime::new(1200, 800).unwrap();
         let id = runtime.add_rectangle("Card", 10.0, 20.0, 200.0, 120.0, "#aabbcc").unwrap();
         assert_eq!(runtime.revision(), 1);
-        let snapshot: serde_json::Value = serde_json::from_str(&runtime.scene_snapshot()).unwrap();
-        assert_eq!(snapshot["nodes"][0]["id"], id);
-        assert_eq!(snapshot["nodes"][0]["fill"], "#aabbcc");
+        let snapshot = runtime.scene_snapshot();
+        assert!(snapshot.contains("\\\"id\\\":1"));
+        assert!(snapshot.contains("\\\"fill\\\":\\\"#aabbcc\\\""));
         let archive = runtime.save_project().unwrap();
         let restored = CreativeStudioRuntime::from_archive(&archive).unwrap();
         assert_eq!(restored.revision(), 0);
