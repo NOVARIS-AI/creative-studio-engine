@@ -24,11 +24,13 @@ This is the bounded implementation sequence for completing the unified creative 
 
 ## Stage 3 — Complete scene rendering
 
-- Render every scene-node kind through one ordered pipeline.
-- Apply each node's shared transform and visual state consistently.
-- Resolve raster/SVG resources, shape geometry, vector paths and host-shaped text.
-- Preserve CPU reference rendering and optional GPU acceleration with full CPU fallback.
-- Add pixel-level conformance tests for mixed scenes and effects.
+- [x] Add one ordered scene compositor boundary for all five node kinds; platform rasterizers supply decoded/shaped node surfaces.
+- [x] Enforce canonical painter order, visibility and opacity centrally; rasterizer contract requires shared transforms to be applied before compositing.
+- [ ] Complete concrete resource decoding, shape/vector rasterization and host text rasterization adapters.
+- [ ] Connect CPU reference and optional GPU effect adapters with complete CPU fallback.
+- [x] Add pixel-level compositor tests for hidden nodes, opacity and output-size validation.
+
+**Status:** Core ordered compositor and contract tests are implemented; concrete per-kind rasterizer adapters and GPU fallback integration remain. Stage 3 is not complete yet.
 
 ## Stage 4 — App integration and release acceptance
 
