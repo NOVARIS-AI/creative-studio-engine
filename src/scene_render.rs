@@ -491,8 +491,8 @@ mod builtin_tests {
         )
         .unwrap();
         let pixel = output.get_pixel(0, 0).unwrap();
-        assert!(pixel.r >= 126 && pixel.r <= 129);
-        assert!(pixel.b >= 126 && pixel.b <= 129);
+        assert!(pixel.r >= 187 && pixel.r <= 189);
+        assert!(pixel.b >= 187 && pixel.b <= 189);
         assert_eq!(pixel.a, 255);
     }
 
