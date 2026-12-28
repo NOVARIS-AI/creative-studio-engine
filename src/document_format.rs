@@ -355,7 +355,8 @@ fn decode_scene(r: &mut Reader<'_>) -> Result<Scene, ArchiveError> {
         };
         let node=SceneNode{id,name,transform,visible,locked,opacity,kind};
         if !node.validate() { return Err(ArchiveError::InvalidDocument); }
-        scene.insert(node,scene.nodes.len()).map_err(|_|ArchiveError::InvalidDocument)?;
+        let index = scene.nodes.len();
+        scene.insert(node, index).map_err(|_|ArchiveError::InvalidDocument)?;
     }
     Ok(scene)
 }
