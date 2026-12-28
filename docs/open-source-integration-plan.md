@@ -16,9 +16,9 @@ This project keeps its own document model, command system, stable object IDs, re
 
 1. **SVG adapter (resvg):** integrated behind `resvg-backend`, with malformed-input and size-limit tests. Follow-up: add host-supplied font resolution and stronger SVG golden-image coverage.
 2. **Path tessellation (lyon):** integrated behind `lyon-backend` for fill and stroke meshes. Follow-up: compare output coverage against CPU/GPU golden fixtures and add stroke-cap/join conformance tests.
-3. **CPU raster adapter (tiny-skia):** benchmark and compare only supported operations; retain the current CPU renderer as the reference and fallback until parity is demonstrated.
-4. **Renderer research (Vello):** prototype behind an optional backend feature. Keep backend capability reporting honest and fall back to the existing CPU renderer on unsupported effects or unavailable hardware.
-5. **Layer architecture lessons (Arte-Ogre):** independently implement compatible ideas—sparse/dirty tiles, copy-on-write snapshots and compositing tests—without copying GPL source.
+3. **CPU raster adapter (tiny-skia):** integrated behind `tiny-skia-scene-render`; benchmark antialiased shapes against the deterministic reference and keep it optional until parity and mobile-size checks pass.
+4. **Text shaping (cosmic-text):** next candidate for bidi, script shaping, fallback fonts and color emoji. Keep font loading explicit and avoid depending on machine-specific font discovery for reproducible exports.
+5. **Architecture research:** Vello is a GPU renderer candidate; AGG.rs is a broader CPU alternative. Evaluate only against a concrete missing capability. Arte-Ogre remains an architecture reference only because its GPL-3.0-only license is incompatible with this MIT repository.
 
 ## Connected project renderer
 
@@ -44,4 +44,4 @@ This connects the existing document archive, layer hierarchy and CPU renderer wi
 
 ## Current status
 
-The resvg and Lyon crates are consumed as optional Cargo dependencies; their repositories were not copied into this project. The adapters are implemented with focused unit tests. The latest completed CI checkpoint on commit `877ea1b` passed the default tests, optional renderer-feature tests, formatting and Clippy. The newer project-render-pipeline commit is running its own CI now. Keep optional backends disabled by default until renderer parity and mobile build-size checks pass.
+The resvg, Lyon and tiny-skia crates are consumed as optional Cargo dependencies; their repositories were not copied into this project. Their adapters are implemented with focused unit tests. Cosmic-text remains a reviewed candidate, not an integrated dependency. The latest completed CI checkpoint on commit `877ea1b` passed the default tests, optional renderer-feature tests, formatting and Clippy. The newer project-render-pipeline commit is running its own CI now. Keep optional backends disabled by default until renderer parity and mobile build-size checks pass.
