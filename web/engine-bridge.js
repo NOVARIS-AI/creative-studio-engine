@@ -35,5 +35,6 @@ export class CreativeStudioEngineBridge {
   reorder(id, index) { return this.runtime.reorder(id, index); }
   remove(id) { return this.runtime.remove(id); }
   resourceBytes(id) { return this.runtime.resourceBytes(id); }
+  resourceMime(id) { return this.runtime.resourceMime(id); }
   saveProject() { return this.runtime.saveProject(); }
 }
