@@ -39,6 +39,7 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add a revision-checked scene action gateway shared by interactive canvas clients and AI/automation adapters.
 - [ ] Connect the actual app canvas/editor adapters to this runtime API; this repository currently provides the shared engine boundary, not the platform UI.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
+- [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end in the consuming app.
 - [ ] Complete compatibility, performance, accessibility and release checks.
 
