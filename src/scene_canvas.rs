@@ -35,7 +35,7 @@ impl SceneCanvasView {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SceneCanvasError {
     InvalidPointer,
     InvalidView,
@@ -133,10 +133,10 @@ impl SceneCanvasAdapter {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{colour::Rgba, editor::Geometry, math::Vec2, runtime::StudioRuntime, scene::{SceneNode, SceneNodeKind}};
+    use crate::{colour::Rgba, editor::{Document, Geometry}, math::Vec2, runtime::StudioRuntime, scene::{SceneNode, SceneNodeKind}};
 
     fn runtime() -> StudioRuntime {
-        StudioRuntime::new(100, 100).unwrap()
+        StudioRuntime::new(Document::new(100, 100).unwrap()).unwrap()
     }
     fn add_shape(runtime: &mut StudioRuntime) -> SceneNodeId {
         let id = SceneNodeId(1);
