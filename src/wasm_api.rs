@@ -460,7 +460,7 @@ fn node_json(node: &SceneNode) -> String {
                 node.transform.m[1][2],
                 w,
                 h,
-                fill.map(color_hex).unwrap_or_else(|| "#000000".to_owned()),
+                (*fill).map(color_hex).unwrap_or_else(|| "#000000".to_owned()),
                 String::new(),
                 0.0,
                 None,
