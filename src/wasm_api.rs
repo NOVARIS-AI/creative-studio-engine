@@ -338,6 +338,15 @@ impl CreativeStudioRuntime {
             .ok_or_else(|| JsValue::from_str("Resource does not exist."))
     }
 
+    #[wasm_bindgen(js_name = resourceMime)]
+    pub fn resource_mime(&self, id: u64) -> Result<String, JsValue> {
+        self.runtime
+            .resources()
+            .get(ResourceId(id))
+            .map(|resource| resource.mime_type.clone())
+            .ok_or_else(|| JsValue::from_str("Resource does not exist."))
+    }
+
     #[wasm_bindgen(js_name = saveProject)]
     pub fn save_project(&self) -> Result<Vec<u8>, JsValue> {
         self.runtime
