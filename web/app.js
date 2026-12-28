@@ -1,3 +1,5 @@
+import { CreativeStudioEngineBridge } from "./engine-bridge.js";
+
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -5,12 +7,84 @@
   const stage = $("stage"), artwork = $("artwork"), selectionLayer = $("selectionLayer");
   const state = { name:"Untitled design", background:"#ffffff", objects:[], selected:null, tool:"select", zoom:1, history:[], future:[], drag:null };
   let toastTimer;
+  let engine = null;
+  let engineSyncQueued = false;
+  let engineSyncFailed = false;
+  const engineIds = new Map();
+  const engineState = new Map();
   const clone = (value) => JSON.parse(JSON.stringify(value));
   const uid = () => "node-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
   const safeColor = (v) => /^#[0-9a-f]{6}$/i.test(v) ? v : "#8b7cf6";
   const esc = (s) => String(s ?? "").slice(0,500);
   const svgEl = (tag, attrs={}) => { const el=document.createElementNS(NS,tag); Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v))); return el; };
+
   const selected = () => state.objects.find(o=>o.id===state.selected) || null;
+  function queueEngineSync(){
+    if(engineSyncQueued || engineSyncFailed) return;
+    engineSyncQueued=true;
+    requestAnimationFrame(async()=>{
+      engineSyncQueued=false;
+      try { await syncEngine(); }
+      catch(error){ engineSyncFailed=true; console.error("Creative Studio engine sync failed",error); toast("Engine connection failed. Build the WASM package and reload."); }
+    });
+  }
+  async function syncEngine(){
+    if(!engine) engine=await CreativeStudioEngineBridge.create(1200,800);
+    const currentIds=new Set(state.objects.map(o=>o.id));
+    for(const [localId,runtimeId] of [...engineIds]){
+      if(!currentIds.has(localId)){ engine.remove(runtimeId); engineIds.delete(localId); engineState.delete(localId); }
+    }
+    for(const o of state.objects){
+      let runtimeId=engineIds.get(o.id);
+      if(!runtimeId){
+        if(o.type==="rect") runtimeId=engine.addRectangle(o.name,o.x,o.y,o.w,o.h,o.fill);
+        else if(o.type==="ellipse") runtimeId=engine.addEllipse(o.name,o.x,o.y,o.w,o.h,o.fill);
+        else if(o.type==="text") runtimeId=engine.addText(o.name,o.text,o.x,o.y,o.fontSize,o.fill);
+        else if(o.type==="image"){
+          const response=await fetch(o.src), blob=await response.blob();
+          const mime=blob.type.toLowerCase();
+          if(!["image/png","image/jpeg","image/webp"].includes(mime)) throw new Error("Use PNG, JPEG or WebP images.");
+          const bytes=new Uint8Array(await blob.arrayBuffer());
+          runtimeId=engine.addImage(o.name,mime,bytes,o.x,o.y,o.w,o.h);
+        }
+        if(!runtimeId) throw new Error("Unsupported canvas object.");
+        engineIds.set(o.id,runtimeId);
+        engineState.set(o.id,clone(o));
+        engine.setState(runtimeId,o.visible!==false,false,o.opacity);
+        continue;
+      }
+      const previous=engineState.get(o.id)||{};
+      if(["x","y","w","h"].some(k=>o[k]!==previous[k])){
+        engine.setTransform(runtimeId,o.x,o.y,o.type==="image"?o.w/Math.max(1,previous.w||o.w):1,o.type==="image"?o.h/Math.max(1,previous.h||o.h):1);
+        if(o.type==="rect"||o.type==="ellipse") engine.setGeometry(runtimeId,o.w,o.h);
+      }
+      if(o.fill!==previous.fill && o.type!=="image") engine.setFill(runtimeId,o.fill);
+      if(o.text!==previous.text && o.type==="text") engine.setText(runtimeId,o.text);
+      if(o.name!==previous.name || o.visible!==previous.visible || o.opacity!==previous.opacity)
+        engine.setState(runtimeId,o.visible!==false,false,o.opacity);
+      engineState.set(o.id,clone(o));
+    }
+    state.objects.forEach((o,index)=>{ const id=engineIds.get(o.id); if(id) engine.reorder(id,index); });
+  }
+  async function openEngineArchive(bytes){
+    engine=await CreativeStudioEngineBridge.fromArchive(bytes);
+    engineIds.clear(); engineState.clear();
+    const snapshot=engine.snapshot();
+    state.objects=snapshot.nodes.map(node=>{
+      const id="engine-"+node.id;
+      engineIds.set(id,node.id);
+      const obj={id,type:node.type,name:node.name,x:node.x,y:node.y,w:node.w,h:node.h,fill:node.fill,opacity:node.opacity,text:node.text||"",fontSize:node.fontSize||48,src:"",visible:node.visible!==false};
+      if(node.type==="image" && node.resourceId){
+        const bytes=engine.resourceBytes(node.resourceId);
+        let binary=""; bytes.forEach(value=>binary+=String.fromCharCode(value));
+        obj.src="data:image/png;base64,"+btoa(binary);
+      }
+      engineState.set(id,clone(obj));
+      return obj;
+    });
+    state.selected=null;
+    render();
+  }
   function toast(message){ const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2100); }
   function snapshot(){ state.history.push(JSON.stringify({objects:state.objects,background:state.background,name:state.name})); if(state.history.length>60)state.history.shift(); state.future=[]; updateHistoryButtons(); }
   function updateHistoryButtons(){ $("undoBtn").disabled=!state.history.length; $("redoBtn").disabled=!state.future.length; }
@@ -29,7 +103,7 @@
     if(!el)return null;el.dataset.id=o.id;el.style.cursor="move";return el;
   }
   function renderSelection(o){selectionLayer.replaceChildren();if(!o)return;const box=svgEl("rect",{x:o.x-5,y:o.y-5,width:o.w+10,height:o.h+10,class:"selection-box"});selectionLayer.append(box);[[o.x-5,o.y-5],[o.x+o.w+5,o.y-5],[o.x-5,o.y+o.h+5],[o.x+o.w+5,o.y+o.h+5]].forEach(([x,y])=>selectionLayer.append(svgEl("circle",{cx:x,cy:y,r:4,class:"selection-handle"})));}
-  function render(){ $("artboard").setAttribute("fill",state.background);artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});renderSelection(selected());renderLayers();renderInspector();$("projectName").value=state.name;$("layerCount").textContent=state.objects.length+" OBJECT"+(state.objects.length===1?"":"S");$("selectionStatus").textContent=selected()?selected().name+" selected":"Nothing selected";$("stageHint").classList.toggle("hidden",state.objects.length>0);$("zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("stageShadow").style.width=Math.min(150,state.zoom*100)+"%";}
+  function render(){ queueEngineSync(); $("artboard").setAttribute("fill",state.background);artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});renderSelection(selected());renderLayers();renderInspector();$("projectName").value=state.name;$("layerCount").textContent=state.objects.length+" OBJECT"+(state.objects.length===1?"":"S");$("selectionStatus").textContent=selected()?selected().name+" selected":"Nothing selected";$("stageHint").classList.toggle("hidden",state.objects.length>0);$("zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("stageShadow").style.width=Math.min(150,state.zoom*100)+"%";}
   function renderLayers(){const list=$("layerList");list.replaceChildren();if(!state.objects.length){const empty=document.createElement("div");empty.className="empty-layers";empty.textContent="Your layers will appear here.";list.append(empty);return;}[...state.objects].reverse().forEach(o=>{const row=document.createElement("div");row.className="layer-item"+(o.id===state.selected?" selected":"");row.addEventListener("click",()=>{state.selected=o.id;render();});const icon=document.createElement("span");icon.className="layer-icon";icon.textContent=o.type==="rect"?"▱":o.type==="ellipse"?"◯":o.type==="text"?"T":"▧";const name=document.createElement("span");name.className="layer-name";name.textContent=o.name;const vis=document.createElement("button");vis.className="layer-visibility";vis.textContent=o.visible?"◉":"○";vis.title=o.visible?"Hide layer":"Show layer";vis.addEventListener("click",e=>{e.stopPropagation();snapshot();o.visible=!o.visible;render();});row.append(icon,name,vis);list.append(row);});}
   function field(label,id,value,type="text"){const wrap=document.createElement("div");wrap.className="field-group";const l=document.createElement("label");l.textContent=label;l.htmlFor=id;const input=document.createElement("input");input.id=id;input.type=type;input.value=value;wrap.append(l,input);return {wrap,input};}
   function renderInspector(){const root=$("inspectorContent");root.replaceChildren();const o=selected();if(!o){const empty=document.createElement("div");empty.className="inspector-empty";empty.innerHTML='<div class="empty-icon">✳</div><h3>Select an object</h3><p>Choose any layer on your canvas to edit its properties.</p>';root.append(empty);return;}
@@ -58,14 +132,15 @@
   $("zoomIn").addEventListener("click",()=>{state.zoom=Math.min(1.5,state.zoom+.1);render();});$("zoomOut").addEventListener("click",()=>{state.zoom=Math.max(.5,state.zoom-.1);render();});$("fitCanvas").addEventListener("click",()=>{state.zoom=1;render();});
   function download(name,data,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
   function projectData(){return {format:"NOVARIS-CREATIVE-STUDIO",version:1,name:state.name,canvas:{width:1200,height:800,background:state.background},objects:state.objects};}
-  $("saveBtn").addEventListener("click",()=>{download((state.name||"creative-project").replace(/[^a-z0-9-_]+/gi,"-")+".novaris.json",JSON.stringify(projectData(),null,2),"application/json");toast("Project file saved.");});
+  $("saveBtn").addEventListener("click",async()=>{try{await syncEngine();const bytes=engine.saveProject();download((state.name||"creative-project").replace(/[^a-z0-9-_]+/gi,"-")+".nvcs",bytes,"application/octet-stream");toast("Native Creative Studio project saved.");}catch(error){console.error(error);toast("Could not save the engine project.");}});
   function exportSvg(){const cloneSvg=stage.cloneNode(true);cloneSvg.querySelector("#selectionLayer")?.remove();cloneSvg.setAttribute("xmlns",NS);cloneSvg.setAttribute("width","1200");cloneSvg.setAttribute("height","800");return new XMLSerializer().serializeToString(cloneSvg);}
   $("exportBtn").addEventListener("click",()=>{const svg=exportSvg(),blob=new Blob([svg],{type:"image/svg+xml;charset=utf-8"}),url=URL.createObjectURL(blob),img=new Image();img.onload=()=>{const canvas=document.createElement("canvas");canvas.width=1200;canvas.height=800;const ctx=canvas.getContext("2d");ctx.drawImage(img,0,0);canvas.toBlob(png=>{if(!png){toast("PNG export failed.");return;}const a=document.createElement("a");a.href=URL.createObjectURL(png);a.download=(state.name||"creative-design").replace(/[^a-z0-9-_]+/gi,"-")+".png";a.click();URL.revokeObjectURL(a.href);toast("PNG exported at 1200 × 800.");URL.revokeObjectURL(url);}, "image/png");};img.onerror=()=>{toast("Could not export this design.");URL.revokeObjectURL(url);};img.src=url;});
   function newProject(){if(state.objects.length&&!confirm("Start a new project? Save your current work first if you need it."))return;snapshot();state.objects=[];state.selected=null;state.background="#ffffff";state.name="Untitled design";state.zoom=1;render();toast("New canvas ready.");}
   $("newProjectBtn").title="New project";
   const openBtn=document.createElement("button");openBtn.className="button secondary";openBtn.textContent="Open";openBtn.title="Open a saved .novaris.json project";$("saveBtn").before(openBtn);openBtn.addEventListener("click",()=>$("projectInput").click());
-  $("projectInput").addEventListener("change",evt=>{const file=evt.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(data.format!=="NOVARIS-CREATIVE-STUDIO"||!Array.isArray(data.objects)||data.objects.length>500)throw Error("Unsupported project file");const objects=data.objects.map(o=>{if(!["rect","ellipse","text","image"].includes(o.type)||![o.x,o.y,o.w,o.h,o.opacity].every(Number.isFinite)||o.w<=0||o.h<=0||o.opacity<0||o.opacity>1)throw Error("Invalid object data");if(o.type==="image"&&(typeof o.src!=="string"||!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(o.src)||o.src.length>16*1024*1024))throw Error("Invalid image data");return {...o,id:uid(),name:esc(o.name),fill:safeColor(o.fill),visible:o.visible!==false};});snapshot();state.objects=objects;state.background=safeColor(data.canvas?.background||"#ffffff");state.name=esc(data.name)||"Imported design";state.selected=null;render();toast("Project opened successfully.");}catch(e){toast("Could not open that project file.");} };reader.readAsText(file);evt.target.value="";});
+  $("projectInput").addEventListener("change",evt=>{const file=evt.target.files?.[0];if(!file)return;if(file.name.toLowerCase().endsWith(".nvcs")){file.arrayBuffer().then(bytes=>openEngineArchive(new Uint8Array(bytes))).then(()=>toast("Native project opened.")).catch(error=>{console.error(error);toast("Could not open native project.");});evt.target.value="";return;}const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(data.format!=="NOVARIS-CREATIVE-STUDIO"||!Array.isArray(data.objects)||data.objects.length>500)throw Error("Unsupported project file");const objects=data.objects.map(o=>{if(!["rect","ellipse","text","image"].includes(o.type)||![o.x,o.y,o.w,o.h,o.opacity].every(Number.isFinite)||o.w<=0||o.h<=0||o.opacity<0||o.opacity>1)throw Error("Invalid object data");if(o.type==="image"&&(typeof o.src!=="string"||!/^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(o.src)||o.src.length>16*1024*1024))throw Error("Invalid image data");return {...o,id:uid(),name:esc(o.name),fill:safeColor(o.fill),visible:o.visible!==false};});snapshot();state.objects=objects;state.background=safeColor(data.canvas?.background||"#ffffff");state.name=esc(data.name)||"Imported design";state.selected=null;render();toast("Project opened successfully.");}catch(e){toast("Could not open that project file.");} };reader.readAsText(file);evt.target.value="";});
   $("mobileMenu").addEventListener("click",()=>{const left=$("layersPanel"),right=$("inspectorPanel");if(left.classList.contains("open")){left.classList.remove("open");right.classList.add("open");}else if(right.classList.contains("open")){right.classList.remove("open");}else left.classList.add("open");});
   window.addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="y"){e.preventDefault();redo();return;}if(e.key==="Delete"||e.key==="Backspace"){deleteSelected();return;}const keys={v:"select",r:"rect",o:"ellipse",t:"text"};if(keys[e.key.toLowerCase()])setTool(keys[e.key.toLowerCase()]);if(e.key==="Escape"){state.drag=null;state.selected=null;render();}});
   render();setTool("select");
+  syncEngine().then(()=>toast("Rust creative engine connected.")).catch(error=>{engineSyncFailed=true;console.warn("WASM package unavailable; editor is in local preview mode.",error);toast("Build the WASM package to enable engine-backed projects.");});
 })();
