@@ -27,7 +27,10 @@ impl<'a> TinySkiaSceneRasterizer<'a> {
         tiny_skia::Point::from_xy(point.x as f32, point.y as f32)
     }
 
-    fn shape_path(node: &SceneNode, geometry: &Geometry) -> Result<tiny_skia::Path, BuiltinRasterError> {
+    fn shape_path(
+        node: &SceneNode,
+        geometry: &Geometry,
+    ) -> Result<tiny_skia::Path, BuiltinRasterError> {
         let mut builder = tiny_skia::PathBuilder::new();
         match geometry {
             Geometry::Rectangle(rect) => {
@@ -204,11 +207,8 @@ mod tests {
                     opacity: 1.0,
                     kind: SceneNodeKind::Shape {
                         geometry: Geometry::Rectangle(
-                            Rect::from_origin_size(
-                                Vec2::new(0.25, 0.25),
-                                Vec2::new(2.5, 2.5),
-                            )
-                            .unwrap(),
+                            Rect::from_origin_size(Vec2::new(0.25, 0.25), Vec2::new(2.5, 2.5))
+                                .unwrap(),
                         ),
                         fill: Some(Rgba {
                             r: 1.0,

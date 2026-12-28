@@ -46,11 +46,11 @@ pub mod resource_store;
 pub mod runtime;
 pub mod scene;
 pub mod scene_effects;
-#[cfg(feature = "tiny-skia-scene-render")]
-pub mod scene_render_tiny_skia;
 pub mod scene_render;
 #[cfg(feature = "cpu-scene-render")]
 pub mod scene_render_cpu;
+#[cfg(feature = "tiny-skia-scene-render")]
+pub mod scene_render_tiny_skia;
 pub mod snapping;
 pub mod spatial;
 pub mod spatial_index;
