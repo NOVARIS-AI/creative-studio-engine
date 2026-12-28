@@ -308,7 +308,9 @@ fn composite_project_assets(
                 }
             }
             ProjectAsset::VectorPath(placement) => {
-                if !placement.validate() { return Err(AssetRenderError::InvalidAsset); }
+                if !placement.validate() {
+                    return Err(AssetRenderError::InvalidAsset);
+                }
                 #[cfg(feature = "lyon-backend")]
                 {
                     composite_vector_path(target, placement)?;
