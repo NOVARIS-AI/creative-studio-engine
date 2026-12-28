@@ -1,5 +1,5 @@
 const CACHE = "creative-studio-shell-v1";
-const CORE = ["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icons/creative-studio.svg"];
+const CORE = ["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./engine-bridge.js","./icons/creative-studio.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
