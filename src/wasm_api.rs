@@ -655,8 +655,8 @@ mod tests {
         assert!(snapshot.contains(r#""name":"Headline""#));
         assert!(snapshot.contains(r#""text":"Updated""#));
         assert!(snapshot.contains(r#""fontSize":40"#));
-        assert!(snapshot.contains("\\\"w\\\":180"));
-        assert!(snapshot.contains("\\\"h\\\":90"));
+        assert!(snapshot.contains(r#""w":180"#));
+        assert!(snapshot.contains(r#""h":90"#));
         assert_eq!(runtime.resource_mime(image_resource).unwrap(), "image/webp");
     }
 
