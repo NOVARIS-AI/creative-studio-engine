@@ -80,13 +80,13 @@ impl SceneCanvasAdapter {
             if !node.visible || node.locked { return None; }
             let inverse = inverse_affine(node.transform)?;
             let local = inverse.transform_point(world);
-            let bounds = match &node.kind {
-                SceneNodeKind::Shape { geometry, .. } => geometry.bounds(),
-                SceneNodeKind::Svg { placement, .. } =>
-                    Rect::from_origin_size(placement.origin, placement.size),
-                _ => None,
-            }?;
-            bounds.contains(local).then_some(node.id)
+            let hit = match &node.kind {
+                SceneNodeKind::Shape { geometry, .. } => geometry.contains_point(local),
+                SceneNodeKind::Svg { placement, .. } => Rect::from_origin_size(placement.origin, placement.size)
+                    .is_some_and(|bounds| bounds.contains(local)),
+                _ => false,
+            };
+            hit.then_some(node.id)
         });
         self.drag = None;
         runtime.select_scene_nodes(hit.into_iter().collect())?;
