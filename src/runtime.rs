@@ -21,6 +21,7 @@ use crate::{
     render::{self, RenderError, RenderOptions, RenderTarget},
     resource_store::{Resource, ResourceError, ResourceId, ResourceKind, ResourceStore},
     scene::{Scene, SceneError, SceneNode, SceneNodeId},
+    scene_render::{self, SceneNodeRasterizer, SceneRenderError},
     spatial_index::{SpatialEntry, SpatialIndex},
     svg_export,
     text_layout::{self, ShapedGlyph, TextAlign, TextLayout},
@@ -128,6 +129,7 @@ pub struct StudioRuntime {
     resources: ResourceStore,
     assets: Vec<ArchivedAsset>,
     scene: Scene,
+    scene_selection: Vec<SceneNodeId>,
     history: DocumentHistory,
     revision: u64,
     next_layer_id: u64,
@@ -151,6 +153,7 @@ impl StudioRuntime {
             resources: ResourceStore::new(32 * 1024 * 1024).expect("nonzero resource budget"),
             assets: Vec::new(),
             scene,
+            scene_selection: Vec::new(),
             history,
             revision: 0,
             next_layer_id: 1,
@@ -176,6 +179,45 @@ impl StudioRuntime {
     /// Read the first-class mixed-asset scene owned by this runtime.
     pub fn scene(&self) -> &Scene {
         &self.scene
+    }
+
+    /// Current selection in the first-class scene, shared by canvas and automation adapters.
+    pub fn scene_selection(&self) -> &[SceneNodeId] { &self.scene_selection }
+
+    /// Select existing, visible and unlocked scene nodes without mutating document revision.
+    pub fn select_scene_nodes(&mut self, ids: Vec<SceneNodeId>) -> Result<(), RuntimeError> {
+        let mut unique=HashSet::new();
+        for id in &ids {
+            let node=self.scene.get(*id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+            if !node.visible || node.locked || !unique.insert(*id) {
+                return Err(RuntimeError::InvalidDocument);
+            }
+        }
+        self.scene_selection=ids;
+        Ok(())
+    }
+
+    /// Set the authoritative transform for a scene node as one revisioned mutation.
+    pub fn set_scene_node_transform(&mut self,id:SceneNodeId,transform:Mat3)->Result<(),RuntimeError>{
+        let next=self.next_revision()?;
+        let node=self.scene.nodes.iter_mut().find(|node|node.id==id).ok_or(RuntimeError::Scene(SceneError::MissingNode))?;
+        let before=node.transform;node.transform=transform;
+        if !node.validate(){node.transform=before;return Err(RuntimeError::InvalidDocument)}
+        self.revision=next;Ok(())
+    }
+
+    /// Render the runtime-owned mixed scene through the same ordered compositor used by app adapters.
+    pub fn render_mixed_scene<R:SceneNodeRasterizer>(&self,background:Rgba,rasterizer:&mut R)
+        ->Result<RenderTarget,SceneRenderError<R::Error>> {
+        scene_render::render_scene(&self.scene,background,rasterizer)
+    }
+
+    /// Built-in optional CPU image/font renderer for hosts that register their own font bytes.
+    #[cfg(feature="cpu-scene-render")]
+    pub fn render_mixed_scene_cpu(&self,background:Rgba,host:crate::scene_render_cpu::CpuSceneHostServices)
+        ->Result<RenderTarget,SceneRenderError<crate::scene_render::HostedRasterError<crate::scene_render_cpu::CpuHostError>>> {
+        let mut rasterizer=crate::scene_render::HostedSceneRasterizer::new(&self.resources,host);
+        scene_render::render_scene(&self.scene,background,&mut rasterizer)
     }
 
     /// Insert a scene node atomically and advance the runtime revision.
@@ -226,6 +268,7 @@ impl StudioRuntime {
         }
         let next_revision = self.next_revision()?;
         self.scene = scene;
+        self.scene_selection.retain(|id| self.scene.get(*id).is_some());
         self.revision = next_revision;
         Ok(())
     }
@@ -233,6 +276,7 @@ impl StudioRuntime {
     pub fn remove_scene_node(&mut self, id: SceneNodeId) -> Result<SceneNode, RuntimeError> {
         let next_revision = self.next_revision()?;
         let node = self.scene.remove(id).map_err(RuntimeError::Scene)?;
+        self.scene_selection.retain(|selected| *selected != id);
         self.revision = next_revision;
         Ok(node)
     }
