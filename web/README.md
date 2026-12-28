@@ -4,15 +4,17 @@ A lightweight, responsive browser editor shipped inside the Creative Studio Engi
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve this directory with any static HTTP server:
+Build the Rust/WASM runtime once, then serve this directory from localhost (ES modules and WebAssembly are not available from `file://` URLs):
 
 ```sh
+# From the repository root; requires Rust, wasm32-unknown-unknown and wasm-pack
+sh web/build-wasm.sh
 python -m http.server 8080 --directory web
 ```
 
 Then visit `http://localhost:8080`.
 
-No package install, API key, account, backend, or build step is required.
+No JavaScript package manager, API key, account or backend is required. The Rust/WASM build is required for engine-backed editing.
 
 ## Included in this first application slice
 
@@ -20,14 +22,14 @@ No package install, API key, account, backend, or build step is required.
 - Rectangle, ellipse, text and local image placement.
 - Select and drag objects; edit names, fill, text, font size, position, size and opacity.
 - Layer visibility, ordering, deletion and selection.
-- Undo/redo, zoom, background colour, project JSON save/open and PNG export.
+- Undo/redo, zoom, background colour, native `.nvcs` save/open, legacy `.novaris.json` import and PNG export.
 - All project data is local to the browser unless the user exports a file.
 
-## Engine integration boundary
+## Rust runtime integration
 
-This first browser application slice is a working standalone UI and local SVG-backed editor. It does **not** yet call the Rust `StudioRuntime` or `SceneCanvasAdapter`: the repository does not currently expose those APIs as a browser/WASM package. The next integration change must add a versioned WASM/host bridge and route document mutations through the engine's revision-checked runtime rather than claiming this local UI state is already engine-authoritative.
+The browser editor loads the generated `wasm-api` package through `engine-bridge.js`. Shape, ellipse, text and image creation; transforms; geometry; text content and size; fill; layer names; visibility; selection; ordering; deletion; and native project persistence are routed to the revisioned Rust `StudioRuntime`. The browser keeps transient pointer/history state for responsive interaction and reconciles committed edits into the runtime. Native `.nvcs` files use the engine's versioned archive; legacy `.novaris.json` files can still be imported.
 
-The browser app intentionally has no remote upload, tracking, account or network dependency. Google Fonts are an optional visual enhancement; system fonts are used if unavailable.
+The browser app intentionally has no remote upload, tracking or account dependency. Google Fonts are an optional visual enhancement; system fonts are used if unavailable.
 
 
 ## Installable browser app
@@ -44,4 +46,4 @@ sh web/build-wasm.sh
 
 This requires `wasm-pack` and a Rust toolchain with the `wasm32-unknown-unknown` target. The facade exposes revision-checked scene creation, selection, transforms, visibility/lock/opacity, text/fill/geometry edits, resource access and the native versioned project archive.
 
-**Important:** the current `app.js` editor still uses its local SVG-backed state; it does not yet call `engine-bridge.js`. The bridge is implemented and CI-checked as a separate boundary, but UI command routing and browser end-to-end tests are still open acceptance items.
+The Web UI-to-runtime command path is implemented. Full browser interaction tests, Android/Desktop native packaging, and physical-device acceptance remain open Stage 4 release checks.
