@@ -42,8 +42,7 @@ The runtime-backed adapter hit-tests shapes using their actual geometry, SVG
 placements using their destination bounds, and vector paths using flattened
 contours (even-odd fill and stroke-distance checks). With the optional
 `cpu-scene-render` feature, raster images are decoded through the bounded image
-stack to obtain their hit bounds. Text remains host-specific because accurate
-selection requires the same shaping/font metrics as the frontend renderer.
+stack to obtain their hit bounds. Text hit testing is supplied through `pointer_down_with_text_hit_test` so the frontend can provide the exact shaping/font metrics used by its renderer. The default `pointer_down` intentionally leaves text unselected until a host callback is wired.
 
 Drag movement is preview-only: `preview_transform()` exposes the transient
 transform for painting, `pointer_up(runtime)` commits it as one revisioned
