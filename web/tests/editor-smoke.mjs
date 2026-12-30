@@ -34,11 +34,14 @@ try {
     throw new Error("The canvas did not create the expected first layer.");
   }
 
-  const firstLayer = page.locator("#layerList .layer-item").first();
-  await firstLayer.focus();
+  await page.locator("#addLayerBtn").click();
+  await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 2);
+  const lowerLayer = page.locator("#layerList .layer-item").nth(1);
+  await lowerLayer.focus();
   await page.keyboard.press("Enter");
-  if (await firstLayer.getAttribute("aria-pressed") !== "true") {
-    throw new Error("Keyboard layer selection was not exposed accessibly.");
+  const refreshedRows = page.locator("#layerList .layer-item");
+  if (await refreshedRows.nth(1).getAttribute("aria-pressed") !== "true") {
+    throw new Error("Keyboard layer selection did not select the focused layer.");
   }
   const resizeHandle = page.locator("#selectionLayer [data-resize='se']");
   const handleBox = await resizeHandle.boundingBox();
@@ -93,7 +96,7 @@ try {
   await page.getByRole("button", { name: "Open" }).click();
   await page.locator("#projectInput").setInputFiles(archivePath);
   await page.getByRole("status").filter({ hasText: "Native project opened." }).waitFor({ timeout: 15000 });
-  if (await page.locator("#layerList .layer-item").count() !== 2) {
+  if (await page.locator("#layerList .layer-item").count() !== 3) {
     throw new Error("The native project did not restore its saved layers.");
   }
   await page.locator("#layerList .layer-item").first().click();
