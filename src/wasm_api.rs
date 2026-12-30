@@ -161,6 +161,7 @@ impl CreativeStudioRuntime {
     }
 
     #[wasm_bindgen(js_name = addImage)]
+    #[allow(clippy::too_many_arguments)] // Mirrors the browser bridge's explicit image-placement arguments.
     pub fn add_image(
         &mut self,
         name: &str,
@@ -614,7 +615,7 @@ mod tests {
     #[test]
     fn wasm_facade_creates_revisioned_scene_and_round_trips_archive() {
         let mut runtime = CreativeStudioRuntime::new(1200, 800).unwrap();
-        let id = runtime
+        runtime
             .add_rectangle("Card", 10.0, 20.0, 200.0, 120.0, "#aabbcc")
             .unwrap();
         assert_eq!(runtime.revision(), 1);
