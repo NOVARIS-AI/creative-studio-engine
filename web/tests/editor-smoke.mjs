@@ -34,6 +34,23 @@ try {
     throw new Error("The canvas did not create the expected first layer.");
   }
 
+  const imageData = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 100;
+    canvas.height = 50;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#e63946";
+    context.fillRect(0, 0, 100, 50);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await page.locator("#imageInput").setInputFiles({
+    name: "fixture.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(imageData, "base64"),
+  });
+  await page.locator("#layerList .layer-item").nth(0).waitFor();
+  await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 2);
+
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator("#saveBtn").click(),
@@ -50,8 +67,14 @@ try {
   await page.getByRole("button", { name: "Open" }).click();
   await page.locator("#projectInput").setInputFiles(archivePath);
   await page.getByRole("status").filter({ hasText: "Native project opened." }).waitFor({ timeout: 15000 });
-  if (await page.locator("#layerList .layer-item").count() !== 1) {
-    throw new Error("The native project did not restore its saved layer.");
+  if (await page.locator("#layerList .layer-item").count() !== 2) {
+    throw new Error("The native project did not restore its saved layers.");
+  }
+  await page.locator("#layerList .layer-item").first().click();
+  const restoredWidth = Number(await page.locator("#wField").inputValue());
+  const restoredHeight = Number(await page.locator("#hField").inputValue());
+  if (restoredWidth !== 100 || restoredHeight !== 50) {
+    throw new Error(`Image dimensions changed after archive reopen: ${restoredWidth}x${restoredHeight}`);
   }
   if (errors.length) throw new Error("Browser errors: " + errors.join("; "));
   process.stdout.write("PASS: WASM runtime boot, layer creation, native save and native reopen.\n");
