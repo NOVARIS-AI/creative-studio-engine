@@ -20,14 +20,16 @@ android {
     }
 }
 
+val buildWebWasm by tasks.registering(Exec::class) {
+    workingDir(rootProject.file(".."))
+    commandLine("sh", "web/build-wasm.sh")
+}
+
 val syncWebAssets by tasks.registering(Sync::class) {
     from(rootProject.file("../web"))
     into(layout.buildDirectory.dir("generated/web-assets/creative-studio"))
     exclude("tests/**", "README.md", "build-wasm.sh")
-    dependsOn(tasks.register("buildWebWasm", Exec::class) {
-        workingDir(rootProject.file(".."))
-        commandLine("sh", "web/build-wasm.sh")
-    })
+    dependsOn(buildWebWasm)
 }
 
 tasks.named("preBuild").configure { dependsOn(syncWebAssets) }
