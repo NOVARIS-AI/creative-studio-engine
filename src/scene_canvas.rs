@@ -66,18 +66,10 @@ struct Drag {
 /// Shapes, SVG placements and vector paths are hit-tested geometrically; raster
 /// images are hit-tested from decoded dimensions when cpu-scene-render is enabled.
 /// Text hit testing is left to host adapters because font shaping metrics are host-provided.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct SceneCanvasAdapter {
     pub view: SceneCanvasView,
     drag: Option<Drag>,
-}
-impl Default for SceneCanvasAdapter {
-    fn default() -> Self {
-        Self {
-            view: SceneCanvasView::default(),
-            drag: None,
-        }
-    }
 }
 impl SceneCanvasAdapter {
     pub fn is_dragging(&self) -> bool {
@@ -334,7 +326,17 @@ mod tests {
     fn pointer_uses_pan_and_zoom_and_ignores_locked_nodes() {
         let mut runtime = runtime();
         let id = add_shape(&mut runtime);
-        runtime.scene.nodes[0].locked = true;
+        runtime
+            .execute_scene_action(
+                runtime.revision(),
+                crate::runtime::SceneRuntimeAction::SetState {
+                    id,
+                    visible: true,
+                    locked: true,
+                    opacity: 1.0,
+                },
+            )
+            .unwrap();
         let mut canvas = SceneCanvasAdapter {
             view: SceneCanvasView {
                 pan: Vec2::new(5.0, 5.0),
