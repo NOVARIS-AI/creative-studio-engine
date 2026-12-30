@@ -34,6 +34,25 @@ try {
     throw new Error("The canvas did not create the expected first layer.");
   }
 
+  const firstLayer = page.locator("#layerList .layer-item").first();
+  await firstLayer.focus();
+  await page.keyboard.press("Enter");
+  if (await firstLayer.getAttribute("aria-pressed") !== "true") {
+    throw new Error("Keyboard layer selection was not exposed accessibly.");
+  }
+  const resizeHandle = page.locator("#selectionLayer [data-resize='se']");
+  const handleBox = await resizeHandle.boundingBox();
+  if (!handleBox) throw new Error("The selected object has no southeast resize handle.");
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + 30, handleBox.y + handleBox.height / 2 + 20);
+  await page.mouse.up();
+  const resizedWidth = Number(await page.locator("#wField").inputValue());
+  const resizedHeight = Number(await page.locator("#hField").inputValue());
+  if (resizedWidth <= 220 || resizedHeight <= 150) {
+    throw new Error(`Canvas resize handle did not update object dimensions: ${resizedWidth}x${resizedHeight}`);
+  }
+
   const imageData = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 100;
