@@ -59,7 +59,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
           const mime=blob.type.toLowerCase();
           if(!["image/png","image/jpeg","image/webp"].includes(mime)) throw new Error("Use PNG, JPEG or WebP images.");
           const bytes=new Uint8Array(await blob.arrayBuffer());
-          runtimeId=engine.addImage(o.name,mime,bytes,o.x,o.y,o.w,o.h);
+          runtimeId=engine.addImage(o.name,mime,bytes,o.x,o.y,o.w/(o.sourceWidth||o.w),o.h/(o.sourceHeight||o.h));
         }
         if(!runtimeId) throw new Error("Unsupported canvas object.");
         engineIds.set(o.id,runtimeId);
@@ -69,7 +69,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       }
       const previous=engineState.get(o.id)||{};
       if(["x","y","w","h"].some(k=>o[k]!==previous[k])){
-        engine.setTransform(runtimeId,o.x,o.y,o.type==="image"?o.w:1,o.type==="image"?o.h:1);
+        engine.setTransform(runtimeId,o.x,o.y,o.type==="image"?o.w/(o.sourceWidth||o.w):1,o.type==="image"?o.h/(o.sourceHeight||o.h):1);
         if(o.type==="rect"||o.type==="ellipse") engine.setGeometry(runtimeId,o.w,o.h);
       }
       if(o.fill!==previous.fill && o.type!=="image") engine.setFill(runtimeId,o.fill);
@@ -102,6 +102,9 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
         const mime=engine.resourceMime(node.resourceId);
         let binary=""; bytes.forEach(value=>binary+=String.fromCharCode(value));
         obj.src="data:"+mime+";base64,"+btoa(binary);
+        const decoded=new Image();decoded.src=obj.src;await decoded.decode();
+        obj.sourceWidth=decoded.naturalWidth;obj.sourceHeight=decoded.naturalHeight;
+        obj.w=node.w*decoded.naturalWidth;obj.h=node.h*decoded.naturalHeight;
       }
       engineState.set(id,clone(obj));
       return obj;
@@ -148,7 +151,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   stage.addEventListener("pointercancel",()=>{state.drag=null;render();});
   document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>setTool(b.dataset.tool)));
   $("imageTool").addEventListener("click",()=>$("imageInput").click());
-  $("imageInput").addEventListener("change",evt=>{const file=evt.target.files?.[0];if(!file)return;if(file.size>12*1024*1024){toast("Image is too large (12 MB max).");return;}const reader=new FileReader();reader.onload=()=>{snapshot();const img=new Image();img.onload=()=>{const scale=Math.min(1,500/img.width,360/img.height);const o={id:uid(),type:"image",name:file.name.slice(0,80),x:350,y:220,w:img.width*scale,h:img.height*scale,fill:"#ffffff",opacity:1,text:"",fontSize:48,src:reader.result,visible:true};state.objects.push(o);state.selected=o.id;render();toast("Image added to your canvas.");};img.src=reader.result;};reader.readAsDataURL(file);evt.target.value="";});
+  $("imageInput").addEventListener("change",evt=>{const file=evt.target.files?.[0];if(!file)return;if(file.size>12*1024*1024){toast("Image is too large (12 MB max).");return;}const reader=new FileReader();reader.onload=()=>{snapshot();const img=new Image();img.onload=()=>{const scale=Math.min(1,500/img.width,360/img.height);const o={id:uid(),type:"image",name:file.name.slice(0,80),x:350,y:220,w:img.width*scale,h:img.height*scale,sourceWidth:img.width,sourceHeight:img.height,fill:"#ffffff",opacity:1,text:"",fontSize:48,src:reader.result,visible:true};state.objects.push(o);state.selected=o.id;render();toast("Image added to your canvas.");};img.src=reader.result;};reader.readAsDataURL(file);evt.target.value="";});
   $("addLayerBtn").addEventListener("click",()=>addObject("rect"));$("newProjectBtn").addEventListener("click",newProject);$("clearSelectionBtn").addEventListener("click",()=>{state.selected=null;render();});
   $("projectName").addEventListener("change",e=>{snapshot();state.name=esc(e.target.value)||"Untitled design";});
   $("bgColor").addEventListener("pointerdown",snapshot);$("bgColor").addEventListener("keydown",snapshot);$("bgColor").addEventListener("input",e=>{state.background=e.target.value;$("artboard").setAttribute("fill",state.background);});
