@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "build:web": "sh ../web/build-wasm.sh",
+    "web:dev": "vite --config vite.config.js",
     "tauri": "tauri",
-    "dev": "npm run build:web && tauri dev",
-    "build": "npm run build:web && tauri build"
+    "dev": "tauri dev",
+    "build": "tauri build"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.2.5"
+    "@tauri-apps/cli": "^2.2.5",
+    "vite": "^6.0.5"
   }
 }
