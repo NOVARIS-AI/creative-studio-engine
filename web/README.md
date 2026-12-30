@@ -47,3 +47,6 @@ sh web/build-wasm.sh
 This requires `wasm-pack` and a Rust toolchain with the `wasm32-unknown-unknown` target. The facade exposes revision-checked scene creation, selection, transforms, visibility/lock/opacity, text/fill/geometry edits, resource access and the native versioned project archive.
 
 The Web UI-to-runtime command path is implemented. Full browser interaction tests, Android/Desktop native packaging, and physical-device acceptance remain open Stage 4 release checks.
+
+
+Canvas selection supports corner resizing with pointer drag or keyboard arrow keys; hold Shift for larger keyboard steps. Layer selection is keyboard operable with Enter or Space. The browser CI smoke test covers these interactions alongside native project image round-tripping.
