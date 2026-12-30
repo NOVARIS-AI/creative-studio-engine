@@ -10,6 +10,8 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
   let engine = null;
   let engineInitPromise = null;
   let engineSyncQueued = false;
+  let engineSyncPromise = null;
+  let uiRevision = 0;
   let engineSyncFailed = false;
   const engineIds = new Map();
   const engineState = new Map();
@@ -31,7 +33,16 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       catch(error){ engineSyncFailed=true; console.error("Creative Studio engine sync failed",error); toast("Engine connection failed. Build the WASM package and reload."); }
     });
   }
-  async function syncEngine(){
+  function syncEngine(){
+    if(engineSyncPromise) return engineSyncPromise;
+    const revisionAtStart=uiRevision;
+    engineSyncPromise=syncEngineNow().finally(()=>{
+      engineSyncPromise=null;
+      if(uiRevision!==revisionAtStart) queueEngineSync();
+    });
+    return engineSyncPromise;
+  }
+  async function syncEngineNow(){
     if(!engine){ if(!engineInitPromise) engineInitPromise=CreativeStudioEngineBridge.create(1200,800); engine=await engineInitPromise; }
     const currentIds=new Set(state.objects.map(o=>o.id));
     for(const [localId,runtimeId] of [...engineIds]){
@@ -116,7 +127,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
     if(!el)return null;el.dataset.id=o.id;el.style.cursor="move";return el;
   }
   function renderSelection(o){selectionLayer.replaceChildren();if(!o)return;const box=svgEl("rect",{x:o.x-5,y:o.y-5,width:o.w+10,height:o.h+10,class:"selection-box"});selectionLayer.append(box);[[o.x-5,o.y-5],[o.x+o.w+5,o.y-5],[o.x-5,o.y+o.h+5],[o.x+o.w+5,o.y+o.h+5]].forEach(([x,y])=>selectionLayer.append(svgEl("circle",{cx:x,cy:y,r:4,class:"selection-handle"})));}
-  function render(){ queueEngineSync(); $("artboard").setAttribute("fill",state.background);artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});renderSelection(selected());renderLayers();renderInspector();$("projectName").value=state.name;$("layerCount").textContent=state.objects.length+" OBJECT"+(state.objects.length===1?"":"S");$("selectionStatus").textContent=selected()?selected().name+" selected":"Nothing selected";$("stageHint").classList.toggle("hidden",state.objects.length>0);$("zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("stageShadow").style.width=Math.min(150,state.zoom*100)+"%";}
+  function render(){ uiRevision++; queueEngineSync(); $("artboard").setAttribute("fill",state.background);artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});renderSelection(selected());renderLayers();renderInspector();$("projectName").value=state.name;$("layerCount").textContent=state.objects.length+" OBJECT"+(state.objects.length===1?"":"S");$("selectionStatus").textContent=selected()?selected().name+" selected":"Nothing selected";$("stageHint").classList.toggle("hidden",state.objects.length>0);$("zoomLabel").textContent=Math.round(state.zoom*100)+"%";$("stageShadow").style.width=Math.min(150,state.zoom*100)+"%";}
   function renderLayers(){const list=$("layerList");list.replaceChildren();if(!state.objects.length){const empty=document.createElement("div");empty.className="empty-layers";empty.textContent="Your layers will appear here.";list.append(empty);return;}[...state.objects].reverse().forEach(o=>{const row=document.createElement("div");row.className="layer-item"+(o.id===state.selected?" selected":"");row.addEventListener("click",()=>{state.selected=o.id;render();});const icon=document.createElement("span");icon.className="layer-icon";icon.textContent=o.type==="rect"?"▱":o.type==="ellipse"?"◯":o.type==="text"?"T":"▧";const name=document.createElement("span");name.className="layer-name";name.textContent=o.name;const vis=document.createElement("button");vis.className="layer-visibility";vis.textContent=o.visible?"◉":"○";vis.title=o.visible?"Hide layer":"Show layer";vis.addEventListener("click",e=>{e.stopPropagation();snapshot();o.visible=!o.visible;render();});row.append(icon,name,vis);list.append(row);});}
   function field(label,id,value,type="text"){const wrap=document.createElement("div");wrap.className="field-group";const l=document.createElement("label");l.textContent=label;l.htmlFor=id;const input=document.createElement("input");input.id=id;input.type=type;input.value=value;wrap.append(l,input);return {wrap,input};}
   function renderInspector(){const root=$("inspectorContent");root.replaceChildren();const o=selected();if(!o){const empty=document.createElement("div");empty.className="inspector-empty";empty.innerHTML='<div class="empty-icon">✳</div><h3>Select an object</h3><p>Choose any layer on your canvas to edit its properties.</p>';root.append(empty);return;}
@@ -127,7 +138,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
     const opacity=document.createElement("div");opacity.className="field-group";const ol=document.createElement("label");ol.textContent="Opacity · "+Math.round(o.opacity*100)+"%";const range=document.createElement("input");range.type="range";range.min="0";range.max="100";range.value=Math.round(o.opacity*100);range.addEventListener("pointerdown",snapshot);range.addEventListener("keydown",snapshot);range.addEventListener("input",()=>{o.opacity=Number(range.value)/100;ol.textContent="Opacity · "+range.value+"%";renderArtworkOnly();});opacity.append(ol,range);root.append(opacity);
     const actions=document.createElement("div");actions.className="inspector-actions";const up=document.createElement("button");up.className="small-action";up.textContent="Bring forward";up.addEventListener("click",()=>moveLayer(1));const down=document.createElement("button");down.className="small-action";down.textContent="Send back";down.addEventListener("click",()=>moveLayer(-1));const del=document.createElement("button");del.className="small-action danger";del.textContent="Delete";del.addEventListener("click",deleteSelected);actions.append(up,down,del);root.append(actions);
   }
-  function renderArtworkOnly(){queueEngineSync();artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});}
+  function renderArtworkOnly(){uiRevision++;queueEngineSync();artwork.replaceChildren();state.objects.forEach(o=>{const el=renderObject(o);if(el)artwork.append(el);});}
   function moveLayer(direction){const i=state.objects.findIndex(o=>o.id===state.selected);const j=i+direction;if(i<0||j<0||j>=state.objects.length)return;snapshot();[state.objects[i],state.objects[j]]=[state.objects[j],state.objects[i]];render();}
   function deleteSelected(){if(!selected())return;snapshot();state.objects=state.objects.filter(o=>o.id!==state.selected);state.selected=null;render();}
   function point(evt){const p=stage.createSVGPoint();p.x=evt.clientX;p.y=evt.clientY;return p.matrixTransform(stage.getScreenCTM().inverse());}
