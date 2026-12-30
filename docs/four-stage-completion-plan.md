@@ -47,7 +47,8 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add an Android debug-APK CI workflow and document native build requirements and artifact locations.
 - [ ] Verify Android APK and desktop bundles compile successfully in CI; install and exercise both on supported devices/OS targets.
 - [x] Add browser canvas corner resize handles with pointer and keyboard-arrow control; expose focusable, labelled resize controls and keyboard-operable, labelled layer selection.
-- [ ] Finish native event capture, text shaping hit metrics and full assistive-technology acceptance across Android/Desktop/browser.
+- [x] Add a host-provided text-shaping hit-test callback to the runtime canvas adapter, with local-coordinate contract and unit coverage.
+- [ ] Wire native pointer/touch capture and host text-layout metrics into Android/Desktop/browser frontends; complete full assistive-technology acceptance.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
 - [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end against the Rust runtime and supported browser/device targets.
