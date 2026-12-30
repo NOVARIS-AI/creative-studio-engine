@@ -42,6 +42,12 @@ jobs:
           node --check web/service-worker.js
       - name: Build browser WebAssembly runtime
         run: sh web/build-wasm.sh
+      - name: Install browser test runner
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end smoke test
+        run: node web/tests/editor-smoke.mjs
       - name: Check required app files
         run: |
           test -s web/index.html
