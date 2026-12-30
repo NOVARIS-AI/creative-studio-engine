@@ -34,7 +34,7 @@ jobs:
       - name: Install wasm-pack
         uses: taiki-e/install-action@v2
         with:
-          tool: wasm-pack
+          tool: wasm-pack@0.13.1
       - name: Check browser module syntax
         run: |
           node --input-type=module --check < web/app.js
