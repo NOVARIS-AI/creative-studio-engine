@@ -1,4 +1,5 @@
 name: Web editor smoke checks
+# Browser acceptance covers Rust/WASM startup, native archive round-trip, image sizing and accessible canvas controls.
 on:
   pull_request:
     paths:
