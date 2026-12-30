@@ -620,7 +620,7 @@ mod tests {
         assert_eq!(runtime.revision(), 1);
         let snapshot = runtime.scene_snapshot();
         assert!(snapshot.contains(r#""id":1"#));
-        assert!(snapshot.contains(r#""fill":"#aabbcc""#));
+        assert!(snapshot.contains(r##""fill":"#aabbcc""##));
         let archive = runtime.save_project().unwrap();
         let restored = CreativeStudioRuntime::from_archive(&archive).unwrap();
         assert_eq!(restored.revision(), 0);
