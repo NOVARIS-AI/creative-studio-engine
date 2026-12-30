@@ -55,3 +55,5 @@ and visual viewport presentation.
 ## Browser selection and resize accessibility
 
 The browser editor paints four corner resize handles for the active object. Handles are focusable, labelled controls and support pointer dragging plus arrow-key resizing (hold Shift for larger steps). Layer rows expose button semantics, a selected state and Enter/Space activation. Browser smoke coverage checks keyboard layer selection, pointer resizing and keyboard resizing. Native screen-reader acceptance and text shaping hit metrics remain host-level release checks.
+
+Browser gesture cancellation is rollback-safe: pointer-cancel and Escape restore the original position and dimensions rather than leaving a partially applied preview. The browser smoke test covers this recovery path.
