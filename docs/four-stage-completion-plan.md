@@ -42,13 +42,16 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add an optional `wasm-bindgen` facade and typed browser bridge for revision-checked scene operations and native project archives.
 - [x] Connect Web editor creation, transforms, geometry, text, fill, layer naming/state, selection, ordering, deletion and native archive save/open to the Rust runtime bridge; keep transient pointer/history state in the browser and reconcile committed edits into `StudioRuntime`.
 - [x] Add WebAssembly build and browser-module syntax checks to the Web editor CI workflow.
-- [ ] Package and verify Android/Desktop delivery (PWA installability is provided as an initial browser route; native wrappers and device acceptance are not yet complete).
+- [x] Add an Android WebView shell using AndroidX WebViewAssetLoader and stage the same WASM-backed web editor into generated APK assets.
+- [x] Add a Tauri 2 desktop shell with a Vite development server and the same web editor as its frontend.
+- [x] Add an Android debug-APK CI workflow and document native build requirements and artifact locations.
+- [ ] Verify Android APK and desktop bundles compile successfully in CI; install and exercise both on supported devices/OS targets.
 - [ ] Finish native event capture, text shaping hit metrics, selection handles and accessibility.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
 - [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end against the Rust runtime and supported browser/device targets.
 - [ ] Complete compatibility, performance, accessibility and release checks.
 
-**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. The WebAssembly package must be built before local serving; CI now performs that build. Browser end-to-end interaction checks and native Android/Desktop packaging/device checks remain open.
+**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. Android and Tauri desktop shell projects now exist and both package the same editor; Android APK CI has been added. Native build verification, browser end-to-end checks, native event/selection/accessibility work and real-device acceptance remain open.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
