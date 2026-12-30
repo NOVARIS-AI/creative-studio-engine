@@ -52,6 +52,13 @@ try {
   if (resizedWidth <= 220 || resizedHeight <= 150) {
     throw new Error(`Canvas resize handle did not update object dimensions: ${resizedWidth}x${resizedHeight}`);
   }
+  const keyboardHandle = page.locator("#selectionLayer [data-resize='se']");
+  await keyboardHandle.focus();
+  await page.keyboard.press("ArrowRight");
+  const keyboardWidth = Number(await page.locator("#wField").inputValue());
+  if (keyboardWidth !== resizedWidth + 1) {
+    throw new Error("Keyboard arrow did not resize the selected object by one canvas unit.");
+  }
 
   const imageData = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
