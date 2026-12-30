@@ -93,7 +93,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
     engineInitPromise=Promise.resolve(engine);
     engineIds.clear(); engineState.clear(); lastEngineOrder=[]; lastEngineSelection=null;
     const snapshot=engine.snapshot();
-    state.objects=snapshot.nodes.map(node=>{
+    state.objects=await Promise.all(snapshot.nodes.map(async node=>{
       const id="engine-"+node.id;
       engineIds.set(id,node.id);
       const obj={id,type:node.type,name:node.name,x:node.x,y:node.y,w:node.w,h:node.h,fill:node.fill,opacity:node.opacity,text:node.text||"",fontSize:node.fontSize||48,src:"",visible:node.visible!==false};
@@ -108,7 +108,7 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       }
       engineState.set(id,clone(obj));
       return obj;
-    });
+    }));
     state.selected=null;
     render();
   }
