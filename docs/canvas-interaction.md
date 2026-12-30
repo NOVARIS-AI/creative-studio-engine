@@ -51,3 +51,8 @@ runtime mutation, and `cancel_gesture()` discards it without changing the scene.
 A concurrent runtime mutation invalidates the gesture. Native frontends still
 own pointer capture, selection-handle painting, text hit metrics, accessibility,
 and visual viewport presentation.
+
+
+## Browser selection and resize accessibility
+
+The browser editor paints four corner resize handles for the active object. Handles are focusable, labelled controls and support pointer dragging plus arrow-key resizing (hold Shift for larger steps). Layer rows expose button semantics, a selected state and Enter/Space activation. Browser smoke coverage checks keyboard layer selection, pointer resizing and keyboard resizing. Native screen-reader acceptance and text shaping hit metrics remain host-level release checks.
