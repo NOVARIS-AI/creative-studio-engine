@@ -62,6 +62,18 @@ try {
   if (keyboardWidth !== resizedWidth + 1) {
     throw new Error("Keyboard arrow did not resize the selected object by one canvas unit.");
   }
+  const cancelHandle = await page.locator("#selectionLayer [data-resize='se']").boundingBox();
+  if (!cancelHandle) throw new Error("Resize handle disappeared before cancellation test.");
+  await page.mouse.move(cancelHandle.x + cancelHandle.width / 2, cancelHandle.y + cancelHandle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(cancelHandle.x + cancelHandle.width / 2 + 45, cancelHandle.y + cancelHandle.height / 2 + 25);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  const cancelledWidth = Number(await page.locator("#wField").inputValue());
+  const cancelledHeight = Number(await page.locator("#hField").inputValue());
+  if (cancelledWidth !== keyboardWidth || cancelledHeight !== resizedHeight) {
+    throw new Error("Cancelling a resize gesture did not restore the original dimensions.");
+  }
 
   const imageData = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
