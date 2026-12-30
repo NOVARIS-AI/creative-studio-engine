@@ -46,12 +46,13 @@ This is the bounded implementation sequence for completing the unified creative 
 - [x] Add a Tauri 2 desktop shell with a Vite development server and the same web editor as its frontend.
 - [x] Add an Android debug-APK CI workflow and document native build requirements and artifact locations.
 - [ ] Verify Android APK and desktop bundles compile successfully in CI; install and exercise both on supported devices/OS targets.
-- [ ] Finish native event capture, text shaping hit metrics, selection handles and accessibility.
+- [x] Add browser canvas corner resize handles with pointer and keyboard-arrow control; expose focusable, labelled resize controls and keyboard-operable, labelled layer selection.
+- [ ] Finish native event capture, text shaping hit metrics and full assistive-technology acceptance across Android/Desktop/browser.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
 - [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end against the Rust runtime and supported browser/device targets.
 - [ ] Complete compatibility, performance, accessibility and release checks.
 
-**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. Android and Tauri desktop shell projects now exist and both package the same editor; Android APK CI has been added. Native build verification, browser end-to-end checks, native event/selection/accessibility work and real-device acceptance remain open.
+**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. Android and Tauri desktop shell projects now exist and both package the same editor; Android APK CI has been added. Native build verification, browser end-to-end checks, host-specific text shaping hit metrics, full native event/accessibility acceptance and real-device acceptance remain open. The browser editor now has pointer/keyboard resize handles and keyboard-accessible layer selection; its smoke test exercises these controls.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
