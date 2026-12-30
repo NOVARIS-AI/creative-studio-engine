@@ -371,6 +371,53 @@ mod tests {
     }
 
     #[test]
+    fn host_text_metrics_can_select_text_in_local_coordinates() {
+        let mut runtime = runtime();
+        let id = SceneNodeId(12);
+        runtime
+            .add_scene_node(
+                SceneNode {
+                    id,
+                    name: "label".into(),
+                    transform: Mat3::translation(10.0, 20.0),
+                    visible: true,
+                    locked: false,
+                    opacity: 1.0,
+                    kind: SceneNodeKind::Text {
+                        content: "Accessible text".into(),
+                        font_family: Some("Host Sans".into()),
+                        font_size: 20.0,
+                        line_height: 24.0,
+                        align: crate::scene::TextAlign::Left,
+                        color: Rgba {
+                            r: 1.0,
+                            g: 1.0,
+                            b: 1.0,
+                            a: 1.0,
+                        },
+                    },
+                },
+                0,
+            )
+            .unwrap();
+        let mut canvas = SceneCanvasAdapter::default();
+        let selected = canvas
+            .pointer_down_with_text_hit_test(
+                &mut runtime,
+                Vec2::new(25.0, 28.0),
+                |node, local| {
+                    matches!(&node.kind, SceneNodeKind::Text { content, .. } if content == "Accessible text")
+                        && local.x >= 0.0
+                        && local.x <= 80.0
+                        && local.y >= 0.0
+                        && local.y <= 24.0
+                },
+            )
+            .unwrap();
+        assert_eq!(selected, Some(id));
+    }
+
+    #[test]
     fn vector_path_fill_is_selectable_inside_its_contour() {
         let mut runtime = runtime();
         let id = SceneNodeId(9);
