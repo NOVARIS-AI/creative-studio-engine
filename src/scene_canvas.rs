@@ -7,7 +7,7 @@ use crate::{
     geometry::Rect,
     math::{Mat3, Vec2},
     runtime::{RuntimeError, StudioRuntime},
-    scene::{SceneNodeId, SceneNodeKind},
+    scene::{SceneNode, SceneNodeId, SceneNodeKind},
 };
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,6 +87,21 @@ impl SceneCanvasAdapter {
         runtime: &mut StudioRuntime,
         screen: Vec2,
     ) -> Result<Option<SceneNodeId>, SceneCanvasError> {
+        self.pointer_down_with_text_hit_test(runtime, screen, |_, _| false)
+    }
+
+    /// Select using host-provided text shaping bounds. The callback receives
+    /// each text node and its local-space pointer position, allowing the host
+    /// to use the exact font/layout metrics used by its renderer.
+    pub fn pointer_down_with_text_hit_test<F>(
+        &mut self,
+        runtime: &mut StudioRuntime,
+        screen: Vec2,
+        mut text_hit_test: F,
+    ) -> Result<Option<SceneNodeId>, SceneCanvasError>
+    where
+        F: FnMut(&SceneNode, Vec2) -> bool,
+    {
         if !screen.is_finite() {
             return Err(SceneCanvasError::InvalidPointer);
         }
@@ -118,6 +133,7 @@ impl SceneCanvasAdapter {
                     stroke.map(|value| value.width),
                     *tolerance as f64,
                 ),
+                SceneNodeKind::Text { .. } => text_hit_test(node, local),
                 #[cfg(feature = "cpu-scene-render")]
                 SceneNodeKind::Image { resource_id } => runtime
                     .resources()
