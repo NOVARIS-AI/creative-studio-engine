@@ -25,8 +25,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Install wasm-pack
-        run: cargo install wasm-pack --version 0.13.1 --locked
+      - name: Install wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
       - name: Build Android debug APK
         working-directory: android
         run: gradle :app:assembleDebug
