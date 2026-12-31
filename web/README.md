@@ -4,10 +4,10 @@ A lightweight, responsive browser editor shipped inside the Creative Studio Engi
 
 ## Run locally
 
-Build the Rust/WASM runtime once, then serve this directory from localhost (ES modules and WebAssembly are not available from `file://` URLs):
+Build the Rust/WASM runtime once with the checked-in script (Rust, the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` are required), then serve this directory from localhost (ES modules and WebAssembly are not available from `file://` URLs):
 
 ```sh
-# From the repository root; requires Rust, wasm32-unknown-unknown and wasm-pack
+# From the repository root
 sh web/build-wasm.sh
 python -m http.server 8080 --directory web
 ```
