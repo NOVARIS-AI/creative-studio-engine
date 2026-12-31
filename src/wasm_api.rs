@@ -12,8 +12,8 @@ use crate::{
     math::{Mat3, Vec2},
     resource_store::{ResourceId, ResourceKind},
     runtime::{SceneRuntimeAction, StudioRuntime},
-    scene_canvas::SceneCanvasAdapter,
     scene::{SceneNode, SceneNodeId, SceneNodeKind},
+    scene_canvas::SceneCanvasAdapter,
     text_layout::TextAlign,
 };
 
@@ -371,18 +371,11 @@ impl CreativeStudioRuntime {
     /// Start a host-captured pointer gesture. The host passes the scene-node ID
     /// whose native text/image bounds were hit; zero means no host-only hit.
     #[wasm_bindgen(js_name = pointerDown)]
-    pub fn pointer_down(
-        &mut self,
-        x: f64,
-        y: f64,
-        host_hit_node_id: u64,
-    ) -> Result<u64, JsValue> {
+    pub fn pointer_down(&mut self, x: f64, y: f64, host_hit_node_id: u64) -> Result<u64, JsValue> {
         self.canvas
-            .pointer_down_with_text_hit_test(
-                &mut self.runtime,
-                Vec2::new(x, y),
-                |node, _local| host_hit_node_id != 0 && node.id.0 == host_hit_node_id,
-            )
+            .pointer_down_with_text_hit_test(&mut self.runtime, Vec2::new(x, y), |node, _local| {
+                host_hit_node_id != 0 && node.id.0 == host_hit_node_id
+            })
             .map(|id| id.map(|value| value.0).unwrap_or(0))
             .map_err(|error| js_error("Canvas pointer-down was rejected", error))
     }
@@ -714,11 +707,7 @@ mod tests {
         assert_eq!(runtime.pointer_down(15.0, 15.0, 0).unwrap(), shape);
         runtime.pointer_move(25.0, 20.0).unwrap();
         assert!(runtime.pointer_up().unwrap());
-        let moved = runtime
-            .runtime
-            .scene()
-            .get(SceneNodeId(shape))
-            .unwrap();
+        let moved = runtime.runtime.scene().get(SceneNodeId(shape)).unwrap();
         assert_eq!(moved.transform, Mat3::translation(10.0, 5.0));
 
         let text = runtime

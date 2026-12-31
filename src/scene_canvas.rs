@@ -135,18 +135,20 @@ impl SceneCanvasAdapter {
                 ),
                 SceneNodeKind::Text { .. } => text_hit_test(node, local),
                 #[cfg(feature = "cpu-scene-render")]
-                SceneNodeKind::Image { resource_id } => runtime
-                    .resources()
-                    .get(*resource_id)
-                    .and_then(|resource| image::load_from_memory(&resource.bytes).ok())
-                    .and_then(|image| {
-                        Rect::from_origin_size(
-                            Vec2::ZERO,
-                            Vec2::new(image.width() as f64, image.height() as f64),
-                        )
-                    })
-                    .is_some_and(|bounds| bounds.contains(local))
-                    || text_hit_test(node, local),
+                SceneNodeKind::Image { resource_id } => {
+                    runtime
+                        .resources()
+                        .get(*resource_id)
+                        .and_then(|resource| image::load_from_memory(&resource.bytes).ok())
+                        .and_then(|image| {
+                            Rect::from_origin_size(
+                                Vec2::ZERO,
+                                Vec2::new(image.width() as f64, image.height() as f64),
+                            )
+                        })
+                        .is_some_and(|bounds| bounds.contains(local))
+                        || text_hit_test(node, local)
+                }
                 #[cfg(not(feature = "cpu-scene-render"))]
                 SceneNodeKind::Image { .. } => text_hit_test(node, local),
             };
