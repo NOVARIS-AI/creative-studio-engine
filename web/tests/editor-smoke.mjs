@@ -191,6 +191,7 @@ try {
   const cancelTouchX = cancelTouchBox.x + cancelTouchBox.width / 2;
   const cancelTouchY = cancelTouchBox.y + cancelTouchBox.height / 2;
   const committedBeforeCancel = Number(await page.locator("#xField").inputValue());
+  const renderedXBeforeCancel = Number(await textObject.getAttribute("x"));
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchStart",
     touchPoints: [{ id: 2, x: cancelTouchX, y: cancelTouchY }],
@@ -199,13 +200,17 @@ try {
     type: "touchMove",
     touchPoints: [{ id: 2, x: cancelTouchX + 35, y: cancelTouchY + 18 }],
   });
+  await page.waitForFunction(
+    previous => Number(document.querySelector("#artwork [data-id]:last-child")?.getAttribute("x")) > previous,
+    renderedXBeforeCancel,
+  );
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchCancel",
     touchPoints: [],
   });
   await page.waitForFunction(
-    previous => Number(document.querySelector("#xField")?.value) === previous,
-    committedBeforeCancel,
+    previous => Number(document.querySelector("#artwork [data-id]:last-child")?.getAttribute("x")) === previous,
+    renderedXBeforeCancel,
   );
   if (Number(await page.locator("#xField").inputValue()) !== committedBeforeCancel) {
     throw new Error("Cancelling a touchscreen gesture committed its preview unexpectedly.");
