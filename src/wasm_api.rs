@@ -12,6 +12,7 @@ use crate::{
     math::{Mat3, Vec2},
     resource_store::{ResourceId, ResourceKind},
     runtime::{SceneRuntimeAction, StudioRuntime},
+    scene_canvas::SceneCanvasAdapter,
     scene::{SceneNode, SceneNodeId, SceneNodeKind},
     text_layout::TextAlign,
 };
@@ -19,6 +20,7 @@ use crate::{
 #[wasm_bindgen]
 pub struct CreativeStudioRuntime {
     runtime: StudioRuntime,
+    canvas: SceneCanvasAdapter,
     next_node_id: u64,
 }
 
@@ -32,6 +34,7 @@ impl CreativeStudioRuntime {
             .map_err(|error| js_error("Could not create project", error))?;
         Ok(Self {
             runtime,
+            canvas: SceneCanvasAdapter::default(),
             next_node_id: 1,
         })
     }
@@ -51,6 +54,7 @@ impl CreativeStudioRuntime {
             .ok_or_else(|| JsValue::from_str("Scene node ID space is exhausted."))?;
         Ok(Self {
             runtime,
+            canvas: SceneCanvasAdapter::default(),
             next_node_id,
         })
     }
@@ -364,6 +368,47 @@ impl CreativeStudioRuntime {
         })
     }
 
+    /// Start a host-captured pointer gesture. The host passes the scene-node ID
+    /// whose native text/image bounds were hit; zero means no host-only hit.
+    #[wasm_bindgen(js_name = pointerDown)]
+    pub fn pointer_down(
+        &mut self,
+        x: f64,
+        y: f64,
+        host_hit_node_id: u64,
+    ) -> Result<u64, JsValue> {
+        self.canvas
+            .pointer_down_with_text_hit_test(
+                &mut self.runtime,
+                Vec2::new(x, y),
+                |node, _local| host_hit_node_id != 0 && node.id.0 == host_hit_node_id,
+            )
+            .map(|id| id.map(|value| value.0).unwrap_or(0))
+            .map_err(|error| js_error("Canvas pointer-down was rejected", error))
+    }
+
+    /// Update the transient drag preview using host canvas coordinates.
+    #[wasm_bindgen(js_name = pointerMove)]
+    pub fn pointer_move(&mut self, x: f64, y: f64) -> Result<(), JsValue> {
+        self.canvas
+            .pointer_move(&mut self.runtime, Vec2::new(x, y))
+            .map_err(|error| js_error("Canvas pointer-move was rejected", error))
+    }
+
+    /// Commit the active pointer gesture as one runtime revision.
+    #[wasm_bindgen(js_name = pointerUp)]
+    pub fn pointer_up(&mut self) -> Result<bool, JsValue> {
+        self.canvas
+            .pointer_up(&mut self.runtime)
+            .map_err(|error| js_error("Canvas pointer-up was rejected", error))
+    }
+
+    /// Cancel an active gesture without committing its preview.
+    #[wasm_bindgen(js_name = cancelPointer)]
+    pub fn cancel_pointer(&mut self) -> bool {
+        self.canvas.cancel_gesture()
+    }
+
     #[wasm_bindgen(js_name = resourceBytes)]
     pub fn resource_bytes(&self, id: u64) -> Result<Vec<u8>, JsValue> {
         self.runtime
@@ -658,6 +703,30 @@ mod tests {
         assert!(snapshot.contains(r#""w":180"#));
         assert!(snapshot.contains(r#""h":90"#));
         assert_eq!(runtime.resource_mime(image_resource).unwrap(), "image/webp");
+    }
+
+    #[test]
+    fn wasm_pointer_api_commits_drag_and_uses_host_hit_for_text() {
+        let mut runtime = CreativeStudioRuntime::new(120, 100).unwrap();
+        let shape = runtime
+            .add_rectangle("Card", 10.0, 10.0, 30.0, 30.0, "#aabbcc")
+            .unwrap();
+        assert_eq!(runtime.pointer_down(15.0, 15.0, 0).unwrap(), shape);
+        runtime.pointer_move(25.0, 20.0).unwrap();
+        assert!(runtime.pointer_up().unwrap());
+        let moved = runtime
+            .runtime
+            .scene()
+            .get(SceneNodeId(shape))
+            .unwrap();
+        assert_eq!(moved.transform, Mat3::translation(10.0, 5.0));
+
+        let text = runtime
+            .add_text("Label", "Host shaped", 50.0, 20.0, 18.0, "#ffffff")
+            .unwrap();
+        assert_eq!(runtime.pointer_down(200.0, 200.0, text).unwrap(), text);
+        assert!(runtime.cancel_pointer());
+        assert!(!runtime.pointer_up().unwrap());
     }
 
     #[test]
