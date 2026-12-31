@@ -43,6 +43,20 @@ try {
   if (await refreshedRows.nth(1).getAttribute("aria-pressed") !== "true") {
     throw new Error("Keyboard layer selection did not select the focused layer.");
   }
+  const topLayer = page.locator("#layerList .layer-item").first();
+  await topLayer.focus();
+  await page.keyboard.press("Enter");
+  const topObject = page.locator("#artwork [data-id]").last();
+  const topBox = await topObject.boundingBox();
+  if (!topBox) throw new Error("The selected scene node has no browser hit area.");
+  const initialX = Number(await page.locator("#xField").inputValue());
+  await page.mouse.move(topBox.x + topBox.width / 2, topBox.y + topBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(topBox.x + topBox.width / 2 + 30, topBox.y + topBox.height / 2 + 15);
+  await page.mouse.up();
+  const movedX = Number(await page.locator("#xField").inputValue());
+  if (movedX <= initialX) throw new Error("Browser pointer drag did not commit through the Rust scene runtime.");
+
   const resizeHandle = page.locator("#selectionLayer [data-resize='se']");
   const handleBox = await resizeHandle.boundingBox();
   if (!handleBox) throw new Error("The selected object has no southeast resize handle.");
@@ -90,7 +104,20 @@ try {
     buffer: Buffer.from(imageData, "base64"),
   });
   await page.locator("#layerList .layer-item").nth(0).waitFor();
-  await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 2);
+  await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 3);
+  const textTool = page.locator('[data-tool="text"]');
+  await textTool.click();
+  const stageBox = await page.locator("#stage").boundingBox();
+  if (!stageBox) throw new Error("The browser canvas has no visible stage.");
+  await page.mouse.click(stageBox.x + stageBox.width * 0.55, stageBox.y + stageBox.height * 0.45);
+  await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 4);
+  const textObject = page.locator("#artwork [data-id]").last();
+  const textBox = await textObject.boundingBox();
+  if (!textBox) throw new Error("The text node has no browser-rendered glyph bounds.");
+  await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+  if (!(await page.locator("#selectionStatus").textContent()).includes("Text selected")) {
+    throw new Error("Browser-native text glyph hit testing did not select the text node in Rust.");
+  }
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
@@ -108,7 +135,7 @@ try {
   await page.getByRole("button", { name: "Open" }).click();
   await page.locator("#projectInput").setInputFiles(archivePath);
   await page.getByRole("status").filter({ hasText: "Native project opened." }).waitFor({ timeout: 15000 });
-  if (await page.locator("#layerList .layer-item").count() !== 3) {
+  if (await page.locator("#layerList .layer-item").count() !== 4) {
     throw new Error("The native project did not restore its saved layers.");
   }
   await page.locator("#layerList .layer-item").first().click();
