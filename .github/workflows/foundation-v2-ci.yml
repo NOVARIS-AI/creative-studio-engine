@@ -1,8 +1,6 @@
 name: Foundation Engines v2 CI
 
 on:
-  push:
-    branches: [feature/foundation-engines-v2]
   pull_request:
     branches: [feature/advanced-mathematical-core]
 
