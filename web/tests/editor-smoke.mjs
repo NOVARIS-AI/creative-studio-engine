@@ -145,6 +145,11 @@ try {
   if (await page.locator("#layerList .layer-item").count() !== 4) {
     throw new Error("The native project did not restore its saved layers.");
   }
+  await page.locator("#layerList .layer-item").nth(2).click();
+  const restoredX = Number(await page.locator("#xField").inputValue());
+  if (restoredX !== movedX) {
+    throw new Error(`Runtime-backed pointer transform was not preserved by native archive round-trip: ${restoredX} vs ${movedX}`);
+  }
   await page.locator("#layerList .layer-item").first().click();
   const restoredWidth = Number(await page.locator("#wField").inputValue());
   const restoredHeight = Number(await page.locator("#hField").inputValue());
