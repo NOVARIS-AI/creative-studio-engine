@@ -98,6 +98,10 @@ try {
   await page.mouse.move(cancelHandle.x + cancelHandle.width / 2 + 45, cancelHandle.y + cancelHandle.height / 2 + 25);
   await page.keyboard.press("Escape");
   await page.mouse.up();
+  // Escape can clear transient selection while cancelling; reselect the
+  // object before reading inspector values so this tests rollback, not focus.
+  await page.locator("#layerList .layer-item .layer-select").first().click();
+  await page.locator("#wField").waitFor({ state: "visible" });
   const cancelledWidth = Number(await page.locator("#wField").inputValue());
   const cancelledHeight = Number(await page.locator("#hField").inputValue());
   if (cancelledWidth !== keyboardWidth || cancelledHeight !== resizedHeight) {
