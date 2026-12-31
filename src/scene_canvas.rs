@@ -146,7 +146,8 @@ impl SceneCanvasAdapter {
                         )
                     })
                     .is_some_and(|bounds| bounds.contains(local)),
-                _ => false,
+                #[cfg(not(feature = "cpu-scene-render"))]
+                SceneNodeKind::Image { .. } => false,
             };
             hit.then_some(node.id)
         });
@@ -388,7 +389,7 @@ mod tests {
                         font_family: Some("Host Sans".into()),
                         font_size: 20.0,
                         line_height: 24.0,
-                        align: crate::scene::TextAlign::Left,
+                        align: crate::text_layout::TextAlign::Left,
                         color: Rgba {
                             r: 1.0,
                             g: 1.0,
