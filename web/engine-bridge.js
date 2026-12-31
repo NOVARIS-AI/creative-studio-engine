@@ -32,7 +32,7 @@ export class CreativeStudioEngineBridge {
   setTextFontSize(id, size) { return this.runtime.setTextFontSize(id, size); }
   setName(id, name) { return this.runtime.setNodeName(id, name); }
   setGeometry(id, width, height) { return this.runtime.setNodeGeometry(id, width, height); }
-  pointerDown(x, y, hostHitNodeId = 0) { return this.runtime.pointerDown(x, y, hostHitNodeId); }
+  pointerDown(x, y, hostHitNodeId = 0n) { return this.runtime.pointerDown(x, y, hostHitNodeId); }
   pointerMove(x, y) { return this.runtime.pointerMove(x, y); }
   pointerUp() { return this.runtime.pointerUp(); }
   cancelPointer() { return this.runtime.cancelPointer(); }
