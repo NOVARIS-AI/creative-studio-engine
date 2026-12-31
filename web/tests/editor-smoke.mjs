@@ -164,7 +164,7 @@ try {
   if (restoredX !== movedX) {
     throw new Error(`Runtime-backed pointer transform was not preserved by native archive round-trip: ${restoredX} vs ${movedX}`);
   }
-  await page.locator("#layerList .layer-item").first().click();
+  await page.locator("#layerList .layer-item").nth(1).click();
   const restoredWidth = Number(await page.locator("#wField").inputValue());
   const restoredHeight = Number(await page.locator("#hField").inputValue());
   if (restoredWidth !== 100 || restoredHeight !== 50) {
