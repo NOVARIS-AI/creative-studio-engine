@@ -3,8 +3,6 @@ name: Native desktop package
 on:
   pull_request:
     branches: [feature/advanced-mathematical-core]
-  push:
-    branches: [feature/foundation-engines-v2]
   workflow_dispatch:
 
 permissions:
