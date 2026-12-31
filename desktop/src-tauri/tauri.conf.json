@@ -11,11 +11,21 @@
   },
   "app": {
     "windows": [
-      { "title": "Creative Studio", "width": 1440, "height": 960, "minWidth": 900, "minHeight": 640 }
+      {
+        "title": "Creative Studio",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 900,
+        "minHeight": 640
+      }
     ],
     "security": {
       "csp": "default-src 'self' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
-  "bundle": { "active": true, "targets": "all" }
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": []
+  }
 }
