@@ -23,7 +23,8 @@ try {
   if (!ready) throw new Error("The local editor server did not start.");
 
   browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ acceptDownloads: true });
+  const context = await browser.newContext({ acceptDownloads: true, hasTouch: true });
+  const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.getByRole("status").filter({ hasText: "Rust creative engine connected." }).waitFor({ timeout: 30000 });
@@ -153,6 +154,34 @@ try {
   await page.waitForFunction(() => document.querySelector("#selectionStatus")?.textContent.includes("Text selected"));
   if (!(await page.locator("#selectionStatus").textContent()).includes("Text selected")) {
     throw new Error("Browser-native text glyph hit testing did not select the text node in Rust.");
+  }
+
+  // Exercise the same pointer bridge with emulated touchscreen input, not only mouse events.
+  const touch = await context.newCDPSession(page);
+  const textXBeforeTouch = Number(await page.locator("#xField").inputValue());
+  const touchBox = await textObject.boundingBox();
+  if (!touchBox) throw new Error("The text node has no touch target.");
+  const touchX = touchBox.x + touchBox.width / 2;
+  const touchY = touchBox.y + touchBox.height / 2;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ id: 1, x: touchX, y: touchY }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ id: 1, x: touchX + 24, y: touchY + 12 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForFunction(
+    previous => Number(document.querySelector("#xField")?.value) > previous,
+    textXBeforeTouch,
+  );
+  const textXAfterTouch = Number(await page.locator("#xField").inputValue());
+  if (textXAfterTouch <= textXBeforeTouch) {
+    throw new Error("Touchscreen drag did not commit through the Rust scene runtime.");
   }
 
   const [download] = await Promise.all([
