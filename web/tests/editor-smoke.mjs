@@ -35,6 +35,22 @@ try {
     throw new Error("The canvas did not create the expected first layer.");
   }
 
+  // Verify the layer controls expose real, labelled button semantics and that
+  // visibility changes reach the Rust-backed scene rather than only the DOM.
+  const firstLayerSelect = page.locator("#layerList .layer-item .layer-select").first();
+  if (await firstLayerSelect.getAttribute("aria-pressed") !== "true") {
+    throw new Error("The newly created layer does not expose its selected state.");
+  }
+  const hideLayer = page.getByRole("button", { name: "Hide layer Rectangle" });
+  await hideLayer.click();
+  await page.waitForFunction(() => document.querySelectorAll("#artwork [data-id]").length === 0);
+  const showLayer = page.getByRole("button", { name: "Show layer Rectangle" });
+  if (await showLayer.getAttribute("aria-pressed") !== "false") {
+    throw new Error("A hidden layer does not expose its pressed state.");
+  }
+  await showLayer.click();
+  await page.waitForFunction(() => document.querySelectorAll("#artwork [data-id]").length === 1);
+
   await page.locator("#addLayerBtn").click();
   await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 2);
   const lowerLayer = page.locator("#layerList .layer-item .layer-select").nth(1);
