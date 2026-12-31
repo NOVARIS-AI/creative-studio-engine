@@ -48,12 +48,13 @@ This is the bounded implementation sequence for completing the unified creative 
 - [ ] Verify Android APK and desktop bundles compile successfully in CI; install and exercise both on supported devices/OS targets.
 - [x] Add browser canvas corner resize handles with pointer and keyboard-arrow control; expose focusable, labelled resize controls and keyboard-operable, labelled layer selection.
 - [x] Add a host-provided text-shaping hit-test callback to the runtime canvas adapter, with local-coordinate contract and unit coverage.
-- [ ] Wire native pointer/touch capture and host text-layout metrics into Android/Desktop/browser frontends; complete full assistive-technology acceptance.
+- [x] Wire browser pointer capture/move/release/cancel into the WASM-backed `SceneCanvasAdapter`; pass browser-native SVG text/image hit IDs so host glyph and image bounds drive selection. Android and Tauri WebView shells inherit the same event path.
+- [ ] Complete native device pointer/touch testing, host-specific text-layout validation and full assistive-technology acceptance.
 - [x] Add engine-level conformance coverage for scene save/load, revision-checked selection/transforms, mixed-scene rendering and PNG export.
 - [x] Integrate optional tiny-skia antialiased CPU rasterization for geometric scene nodes, with bounded output surfaces and fallback for other node types.
 - [ ] Verify the same flows, including failure recovery, end-to-end against the Rust runtime and supported browser/device targets.
 - [ ] Complete compatibility, performance, accessibility and release checks.
 
-**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented. Android and Tauri desktop shell projects now exist and both package the same editor; Android APK CI has been added. Native build verification, browser end-to-end checks, host-specific text shaping hit metrics, full native event/accessibility acceptance and real-device acceptance remain open. The browser editor now has pointer/keyboard resize handles and keyboard-accessible layer selection; its smoke test exercises these controls.
+**Current integration note:** The responsive Web editor and Rust/WASM command bridge are implemented, including runtime-backed browser pointer gestures and host SVG text/image hit testing. Android and Tauri desktop shell projects now exist and both package the same editor; Android APK CI has been added. Native build verification, browser end-to-end checks, host-specific text shaping hit metrics, full native event/accessibility acceptance and real-device acceptance remain open. The browser editor now has pointer/keyboard resize handles and keyboard-accessible layer selection; its smoke test exercises these controls.
 
 **Finish condition:** Stage 4 is complete only when its end-to-end acceptance checks pass. At that point this four-stage app workstream is considered done; no extra stage is implied.
