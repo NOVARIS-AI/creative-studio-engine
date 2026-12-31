@@ -120,9 +120,17 @@ try {
   await page.locator("#layerList .layer-item").nth(0).waitFor();
   await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 3);
   const imageObject = page.locator("#artwork [data-id]").last();
+  await page.waitForFunction(() => {
+    const image = document.querySelector("#artwork [data-id]:last-child");
+    return image?.dataset.runtimeId;
+  });
+  // Deliberately select a different layer first: otherwise the image's default
+  // selection on creation would make this hit-test assertion pass falsely.
+  await page.locator("#layerList .layer-item .layer-select").nth(1).click();
   const imageBox = await imageObject.boundingBox();
   if (!imageBox) throw new Error("The raster image has no browser hit area.");
   await page.mouse.click(imageBox.x + imageBox.width / 2, imageBox.y + imageBox.height / 2);
+  await page.waitForFunction(() => document.querySelector("#selectionStatus")?.textContent.includes("fixture.png selected"));
   if (!(await page.locator("#selectionStatus").textContent()).includes("fixture.png selected")) {
     throw new Error("Browser-native image hit testing did not select the image node in Rust.");
   }
@@ -133,9 +141,16 @@ try {
   await page.mouse.click(stageBox.x + stageBox.width * 0.55, stageBox.y + stageBox.height * 0.45);
   await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 4);
   const textObject = page.locator("#artwork [data-id]").last();
+  await page.waitForFunction(() => {
+    const text = document.querySelector("#artwork [data-id]:last-child");
+    return text?.dataset.runtimeId;
+  });
+  // Move selection away from the newly created text before testing glyph targeting.
+  await page.locator("#layerList .layer-item .layer-select").nth(1).click();
   const textBox = await textObject.boundingBox();
   if (!textBox) throw new Error("The text node has no browser-rendered glyph bounds.");
   await page.mouse.click(textBox.x + textBox.width / 2, textBox.y + textBox.height / 2);
+  await page.waitForFunction(() => document.querySelector("#selectionStatus")?.textContent.includes("Text selected"));
   if (!(await page.locator("#selectionStatus").textContent()).includes("Text selected")) {
     throw new Error("Browser-native text glyph hit testing did not select the text node in Rust.");
   }
