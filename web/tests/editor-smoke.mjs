@@ -184,6 +184,33 @@ try {
     throw new Error("Touchscreen drag did not commit through the Rust scene runtime.");
   }
 
+  // A cancelled touch must discard the Rust preview and leave the committed
+  // inspector position unchanged.
+  const cancelTouchBox = await textObject.boundingBox();
+  if (!cancelTouchBox) throw new Error("The text node has no target for touch-cancel coverage.");
+  const cancelTouchX = cancelTouchBox.x + cancelTouchBox.width / 2;
+  const cancelTouchY = cancelTouchBox.y + cancelTouchBox.height / 2;
+  const committedBeforeCancel = Number(await page.locator("#xField").inputValue());
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ id: 2, x: cancelTouchX, y: cancelTouchY }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ id: 2, x: cancelTouchX + 35, y: cancelTouchY + 18 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await page.waitForFunction(
+    previous => Number(document.querySelector("#xField")?.value) === previous,
+    committedBeforeCancel,
+  );
+  if (Number(await page.locator("#xField").inputValue()) !== committedBeforeCancel) {
+    throw new Error("Cancelling a touchscreen gesture committed its preview unexpectedly.");
+  }
+
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.locator("#saveBtn").click(),
