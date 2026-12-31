@@ -90,9 +90,9 @@ impl SceneCanvasAdapter {
         self.pointer_down_with_text_hit_test(runtime, screen, |_, _| false)
     }
 
-    /// Select using host-provided text shaping bounds. The callback receives
-    /// each text node and its local-space pointer position, allowing the host
-    /// to use the exact font/layout metrics used by its renderer.
+    /// Select using host-provided hit bounds for text or raster images. The callback receives
+    /// the node and local-space pointer position; a browser/native host can report the
+    /// exact glyph/image target identified by its own renderer.
     pub fn pointer_down_with_text_hit_test<F>(
         &mut self,
         runtime: &mut StudioRuntime,
