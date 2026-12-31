@@ -57,6 +57,20 @@ try {
   const movedX = Number(await page.locator("#xField").inputValue());
   if (movedX <= initialX) throw new Error("Browser pointer drag did not commit through the Rust scene runtime.");
 
+  const dragBox = await page.locator("#artwork [data-id]").last().boundingBox();
+  if (!dragBox) throw new Error("The scene node disappeared before cancellation coverage.");
+  await page.mouse.move(dragBox.x + dragBox.width / 2, dragBox.y + dragBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dragBox.x + dragBox.width / 2 + 40, dragBox.y + dragBox.height / 2 + 20);
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await page.locator("#layerList .layer-item").first().focus();
+  await page.keyboard.press("Enter");
+  const afterRuntimeCancel = Number(await page.locator("#xField").inputValue());
+  if (afterRuntimeCancel !== movedX) {
+    throw new Error("Escape did not roll back the runtime-backed pointer gesture.");
+  }
+
   const resizeHandle = page.locator("#selectionLayer [data-resize='se']");
   const handleBox = await resizeHandle.boundingBox();
   if (!handleBox) throw new Error("The selected object has no southeast resize handle.");
