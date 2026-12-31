@@ -105,6 +105,13 @@ try {
   });
   await page.locator("#layerList .layer-item").nth(0).waitFor();
   await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 3);
+  const imageObject = page.locator("#artwork [data-id]").last();
+  const imageBox = await imageObject.boundingBox();
+  if (!imageBox) throw new Error("The raster image has no browser hit area.");
+  await page.mouse.click(imageBox.x + imageBox.width / 2, imageBox.y + imageBox.height / 2);
+  if (!(await page.locator("#selectionStatus").textContent()).includes("fixture.png selected")) {
+    throw new Error("Browser-native image hit testing did not select the image node in Rust.");
+  }
   const textTool = page.locator('[data-tool="text"]');
   await textTool.click();
   const stageBox = await page.locator("#stage").boundingBox();
