@@ -87,6 +87,13 @@ import { CreativeStudioEngineBridge } from "./engine-bridge.js";
       order.forEach((id,index)=>{ if(id) engine.reorder(id,index); });
       lastEngineOrder=order;
     }
+    // Keep a DOM-visible readiness marker so hosts and end-to-end tests can distinguish
+    // a rendered object from one that has actually been committed to the Rust runtime.
+    artwork.querySelectorAll("[data-id]").forEach(element=>{
+      const runtimeId=engineIds.get(element.dataset.id);
+      if(runtimeId) element.dataset.runtimeId=String(runtimeId);
+      else delete element.dataset.runtimeId;
+    });
   }
   async function openEngineArchive(bytes){
     engine=await CreativeStudioEngineBridge.fromArchive(bytes);
