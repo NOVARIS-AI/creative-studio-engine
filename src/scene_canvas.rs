@@ -145,9 +145,10 @@ impl SceneCanvasAdapter {
                             Vec2::new(image.width() as f64, image.height() as f64),
                         )
                     })
-                    .is_some_and(|bounds| bounds.contains(local)),
+                    .is_some_and(|bounds| bounds.contains(local))
+                    || text_hit_test(node, local),
                 #[cfg(not(feature = "cpu-scene-render"))]
-                SceneNodeKind::Image { .. } => false,
+                SceneNodeKind::Image { .. } => text_hit_test(node, local),
             };
             hit.then_some(node.id)
         });
