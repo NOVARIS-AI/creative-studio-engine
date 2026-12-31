@@ -36,14 +36,14 @@ try {
 
   await page.locator("#addLayerBtn").click();
   await page.waitForFunction(() => document.querySelectorAll("#layerList .layer-item").length === 2);
-  const lowerLayer = page.locator("#layerList .layer-item").nth(1);
+  const lowerLayer = page.locator("#layerList .layer-item .layer-select").nth(1);
   await lowerLayer.focus();
   await page.keyboard.press("Enter");
-  const refreshedRows = page.locator("#layerList .layer-item");
+  const refreshedRows = page.locator("#layerList .layer-item .layer-select");
   if (await refreshedRows.nth(1).getAttribute("aria-pressed") !== "true") {
     throw new Error("Keyboard layer selection did not select the focused layer.");
   }
-  const topLayer = page.locator("#layerList .layer-item").first();
+  const topLayer = page.locator("#layerList .layer-item .layer-select").first();
   await topLayer.focus();
   await page.keyboard.press("Enter");
   const topObject = page.locator("#artwork [data-id]").last();
@@ -64,7 +64,7 @@ try {
   await page.mouse.move(dragBox.x + dragBox.width / 2 + 40, dragBox.y + dragBox.height / 2 + 20);
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  await page.locator("#layerList .layer-item").first().focus();
+  await page.locator("#layerList .layer-item .layer-select").first().focus();
   await page.keyboard.press("Enter");
   const afterRuntimeCancel = Number(await page.locator("#xField").inputValue());
   if (afterRuntimeCancel !== movedX) {
@@ -159,12 +159,12 @@ try {
   if (await page.locator("#layerList .layer-item").count() !== 4) {
     throw new Error("The native project did not restore its saved layers.");
   }
-  await page.locator("#layerList .layer-item").nth(2).click();
+  await page.locator("#layerList .layer-item .layer-select").nth(2).click();
   const restoredX = Number(await page.locator("#xField").inputValue());
   if (restoredX !== movedX) {
     throw new Error(`Runtime-backed pointer transform was not preserved by native archive round-trip: ${restoredX} vs ${movedX}`);
   }
-  await page.locator("#layerList .layer-item").nth(1).click();
+  await page.locator("#layerList .layer-item .layer-select").nth(1).click();
   const restoredWidth = Number(await page.locator("#wField").inputValue());
   const restoredHeight = Number(await page.locator("#hField").inputValue());
   if (restoredWidth !== 100 || restoredHeight !== 50) {
