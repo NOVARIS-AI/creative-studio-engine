@@ -255,7 +255,7 @@ try {
   await page.waitForFunction(() => {
     const message = document.querySelector("#toast")?.textContent || "";
     return message === "Native project opened." || message === "Could not open native project.";
-  }, { timeout: 15000 });
+  }, null, { timeout: 15000 });
   if ((await page.locator("#toast").textContent()) !== "Native project opened.") {
     throw new Error("Native archive reopen failed: " + await page.locator("#toast").textContent());
   }
