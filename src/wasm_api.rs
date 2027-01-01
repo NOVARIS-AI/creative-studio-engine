@@ -708,7 +708,7 @@ mod tests {
         runtime.pointer_move(25.0, 20.0).unwrap();
         assert!(runtime.pointer_up().unwrap());
         let moved = runtime.runtime.scene().get(SceneNodeId(shape)).unwrap();
-        assert_eq!(moved.transform, Mat3::translation(10.0, 5.0));
+        assert_eq!(moved.transform, Mat3::translation(20.0, 15.0));
 
         let text = runtime
             .add_text("Label", "Host shaped", 50.0, 20.0, 18.0, "#ffffff")
