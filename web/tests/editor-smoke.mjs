@@ -26,6 +26,7 @@ try {
   const context = await browser.newContext({ acceptDownloads: true, hasTouch: true });
   const page = await context.newPage();
   page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle" });
   await page.getByRole("status").filter({ hasText: "Rust creative engine connected." }).waitFor({ timeout: 30000 });
 
@@ -251,7 +252,13 @@ try {
 
   await page.getByRole("button", { name: "Open" }).click();
   await page.locator("#projectInput").setInputFiles(archivePath);
-  await page.getByRole("status").filter({ hasText: "Native project opened." }).waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => {
+    const message = document.querySelector("#toast")?.textContent || "";
+    return message === "Native project opened." || message === "Could not open native project.";
+  }, { timeout: 15000 });
+  if ((await page.locator("#toast").textContent()) !== "Native project opened.") {
+    throw new Error("Native archive reopen failed: " + await page.locator("#toast").textContent());
+  }
   if (await page.locator("#layerList .layer-item").count() !== 4) {
     throw new Error("The native project did not restore its saved layers.");
   }
