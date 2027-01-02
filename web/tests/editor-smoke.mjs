@@ -257,7 +257,7 @@ try {
     return message === "Native project opened." || message === "Could not open native project.";
   }, null, { timeout: 15000 });
   if ((await page.locator("#toast").textContent()) !== "Native project opened.") {
-    throw new Error("Native archive reopen failed: " + await page.locator("#toast").textContent());
+    throw new Error("Native archive reopen failed: " + await page.locator("#toast").textContent() + (errors.length ? " Browser diagnostics: " + errors.join("; ") : ""));
   }
   if (await page.locator("#layerList .layer-item").count() !== 4) {
     throw new Error("The native project did not restore its saved layers.");
