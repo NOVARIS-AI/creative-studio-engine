@@ -40,7 +40,9 @@ export class CreativeStudioEngineBridge {
   clearSelection() { return this.runtime.clearSelection(); }
   reorder(id, index) { return this.runtime.reorder(id, index); }
   remove(id) { return this.runtime.remove(id); }
-  resourceBytes(id) { return this.runtime.resourceBytes(id); }
-  resourceMime(id) { return this.runtime.resourceMime(id); }
+  // wasm-bindgen maps Rust u64 parameters to BigInt. Archive JSON snapshots
+  // expose resource IDs as JS numbers, so normalize at this boundary.
+  resourceBytes(id) { return this.runtime.resourceBytes(BigInt(id)); }
+  resourceMime(id) { return this.runtime.resourceMime(BigInt(id)); }
   saveProject() { return this.runtime.saveProject(); }
 }
