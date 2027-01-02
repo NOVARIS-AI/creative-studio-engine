@@ -1,0 +1,39 @@
+name: Native desktop package
+
+on:
+  pull_request:
+    branches: [feature/advanced-mathematical-core]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux-desktop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libwebkit2gtk-4.1-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm install
+      - name: Build Linux desktop bundle
+        working-directory: desktop
+        run: npm run build
+      - name: Upload desktop bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: creative-studio-linux-desktop
+          path: desktop/src-tauri/target/release/bundle/**
+          if-no-files-found: error

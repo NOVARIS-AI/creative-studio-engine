@@ -1,0 +1,50 @@
+name: Web editor smoke checks
+# Browser acceptance covers Rust/WASM startup, native archive round-trip, image sizing and accessible canvas controls.
+on:
+  pull_request:
+    paths:
+      - "web/**"
+      - "src/wasm_api.rs"
+      - "Cargo.toml"
+      - ".github/workflows/web-editor-ci.yml"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - name: Check browser module syntax
+        run: |
+          node --input-type=module --check < web/app.js
+          node --input-type=module --check < web/engine-bridge.js
+          node --check web/service-worker.js
+      - name: Build browser WebAssembly runtime
+        run: sh web/build-wasm.sh
+      - name: Install browser test runner
+        run: npm install --no-save playwright@1.55.0
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser end-to-end smoke test
+        run: node web/tests/editor-smoke.mjs
+      - name: Check required app files
+        run: |
+          test -s web/index.html
+          test -s web/styles.css
+          test -s web/app.js
+          test -s web/engine-bridge.js
+          test -s web/manifest.webmanifest
+          test -s web/service-worker.js
+          test -s web/README.md

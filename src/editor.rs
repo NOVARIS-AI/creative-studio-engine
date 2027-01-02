@@ -28,6 +28,11 @@ impl Geometry {
             Self::Polygon(p) => p.len() >= 3 && p.iter().all(|v| v.is_finite()),
         }
     }
+    /// Test a point in object-local coordinates against the actual geometry.
+    pub fn contains_point(&self, p: Vec2) -> bool {
+        p.is_finite() && self.contains_local(p)
+    }
+
     fn contains_local(&self, p: Vec2) -> bool {
         match self {
             Self::Rectangle(r) => r.contains(p),

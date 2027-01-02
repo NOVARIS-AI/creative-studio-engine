@@ -1,0 +1,17 @@
+{
+  "name": "creative-studio-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build:web": "sh ../web/build-wasm.sh",
+    "web:dev": "vite --config vite.config.js",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.5",
+    "vite": "^6.0.5"
+  }
+}

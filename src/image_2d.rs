@@ -47,7 +47,7 @@ pub fn fft2d(
 }
 
 fn morphology(input: &Plane, rx: usize, ry: usize, dilate: bool) -> Option<Plane> {
-    if rx > isize::MAX as usize || ry > isize::MAX as usize {
+    if rx > 64 || ry > 64 {
         return None;
     }
     let mut out = vec![0.0; input.data.len()];
